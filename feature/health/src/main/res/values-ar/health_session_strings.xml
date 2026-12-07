@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H3 Santé : session par lot (arabe, RTL). -->
+<resources>
+    <string name="health_session_treat_lot">علاج المجموعة</string>
+    <string name="health_session_start">بدء الجلسة</string>
+    <string name="health_session_medication">الدواء</string>
+    <string name="health_session_dose">الجرعة</string>
+    <string name="health_session_unit">الوحدة</string>
+    <string name="health_session_route">طريقة الإعطاء</string>
+    <string name="health_session_date">التاريخ (YYYY-MM-DD)</string>
+    <string name="health_session_duration">المدة (أيام)</string>
+    <string name="health_session_meat">انتظار اللحم (أيام)</string>
+    <string name="health_session_milk">انتظار الحليب (أيام)</string>
+    <string name="health_session_prescriber">الواصف</string>
+    <string name="health_session_notes">ملاحظات</string>
+    <string name="health_session_block_name">اسم الدواء مطلوب.</string>
+    <string name="health_session_block_vaccine">اللقاح مطلوب.</string>
+    <string name="health_session_block_duration">مدة غير صالحة (≥ 1 يوم).</string>
+    <string name="health_session_block_withdrawal">فترة انتظار غير صالحة (≥ 0).</string>
+    <string name="health_session_block_future">لا يمكن أن يكون التاريخ في المستقبل.</string>
+    <string name="health_session_block_no_animals">لا حيوان حي في هذه المجموعة.</string>
+    <string name="health_session_success">تم تسجيل %1$d حيوانًا.</string>
+    <string name="health_session_partial">تم تسجيل %1$d، فشل %2$d — أعد الإطلاق للإكمال.</string>
+    <string name="health_session_already_done">%1$d مسجّلة مسبقًا (تم تجاهلها).</string>
+</resources>

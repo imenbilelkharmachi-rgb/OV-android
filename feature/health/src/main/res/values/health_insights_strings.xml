@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H2 Santé : chaînes INDÉPENDANTES du module (français). -->
+<resources>
+    <string name="health_tab_insights">Pilotage</string>
+    <string name="insights_kpi_title">Indicateurs (30 jours)</string>
+    <string name="insights_incidence">Morbidité (effectif vivant)</string>
+    <string name="insights_refugia">Refugia (FAMACHA 1–2)</string>
+    <string name="insights_boosters_due">Rappels vaccinaux en retard</string>
+    <string name="insights_withdrawals_active">Animaux sous délai d’attente</string>
+    <string name="insights_triage_title">Traitement ciblé (FAMACHA / OPG)</string>
+    <string name="insights_triage_empty">Aucun candidat : pas de coprologie exploitable.</string>
+    <string name="insights_treat_now">À traiter (FAMACHA 4–5) — laisser les autres en refugia</string>
+    <string name="insights_recheck">À recontrôler (FAMACHA 3 ou OPG élevé)</string>
+    <string name="insights_famacha">Score FAMACHA</string>
+    <string name="insights_epg">OPG (œufs/g)</string>
+    <string name="insights_test_date">Date du test</string>
+    <string name="insights_fecrt_title">Efficacité vermifuge (FECRT, 10–14 j)</string>
+    <string name="insights_fecrt_empty">Aucune paire de coprologies espacée de 10–14 jours.</string>
+    <string name="insights_fecrt_effective">Efficace (≥ 95 %)</string>
+    <string name="insights_fecrt_suspect">Résistance suspectée (&lt; 95 %) — avis vétérinaire</string>
+    <string name="insights_fecrt_pair">OPG avant → après</string>
+    <string name="insights_recurrence_title">Récidives (≤ 30 jours, même médicament)</string>
+    <string name="insights_recurrence_empty">Aucune récidive.</string>
+    <string name="insights_recurrence_days">Retraité après %1$d j</string>
+    <string name="insights_quarantine_title">Quarantaines à revoir</string>
+    <string name="insights_quarantine_empty">Aucune quarantaine échue.</string>
+    <string name="insights_quarantine_overdue">Fin prévue dépassée de %1$d j</string>
+    <string name="insights_withdrawal_title">Sécurité sanitaire : délais d’attente</string>
+    <string name="insights_withdrawal_empty">Aucun animal sous délai d’attente.</string>
+    <string name="insights_meat">Viande</string>
+    <string name="insights_milk">Lait</string>
+    <string name="insights_days_left">%1$d j restants</string>
+</resources>

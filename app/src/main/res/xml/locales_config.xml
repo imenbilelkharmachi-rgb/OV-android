@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Langues supportées : français (défaut), arabe (RTL), anglais (LTR).
+     Permet le choix de langue par application (Android 13+, LocaleManager au LOT 4). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="fr" />
+    <locale android:name="ar" />
+    <locale android:name="en" />
+</locale-config>

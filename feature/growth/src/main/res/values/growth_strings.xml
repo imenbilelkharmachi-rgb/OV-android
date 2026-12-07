@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT G1/G2/G3 Croissance : chaînes INDÉPENDANTES du module (français). -->
+<resources>
+    <string name="growth_tab_targets">Objectifs</string>
+    <!-- Lot -->
+    <string name="growth_lot_select">Sélectionnez un lot pour piloter la pesée, le tri et la vente.</string>
+    <string name="growth_lot_no_animals">Aucun animal vivant dans ce lot.</string>
+    <string name="growth_lot_animals">Animaux du lot</string>
+    <string name="growth_lot_weighed">Animaux pesés</string>
+    <string name="growth_lot_mean_weight">Poids moyen (dernier)</string>
+    <string name="growth_lot_mean_gmq">GMQ moyen</string>
+    <string name="growth_lot_sample">n=%1$d</string>
+    <string name="growth_lot_homogeneity">Homogénéité (±20 % médiane)</string>
+    <string name="growth_lot_ready">Prêts à vendre</string>
+    <string name="growth_lot_ready_soon">Bientôt prêts (≤ 30 j) : %1$d</string>
+    <string name="growth_lot_laggards">Retardataires</string>
+    <string name="growth_lot_laggards_hint">Poids &lt; 80 % du poids médian du lot : lot de rattrapage recommandé (ration plus dense, contrôle sanitaire).</string>
+    <string name="growth_lot_stale">Sans pesée récente (&gt; 30 j)</string>
+    <string name="growth_lot_never_weighed">Jamais pesé</string>
+    <string name="growth_lot_detail">Détail du lot</string>
+    <string name="growth_lot_default_target">Cible par défaut : %1$s kg pour certains animaux — définissez vos objectifs par race/sexe/âge.</string>
+    <string name="growth_col_gmq">GMQ (kg/j)</string>
+    <string name="growth_col_target">Cible (kg)</string>
+    <!-- Session -->
+    <string name="growth_session_title">Pesée du lot</string>
+    <string name="growth_session_hint">Date commune, un poids par animal. Champ vide = ignoré. Une pesée déjà saisie ce jour est affichée ; enregistrer ajoute une nouvelle ligne.</string>
+    <string name="growth_session_save">Enregistrer la session</string>
+    <string name="growth_session_saved">%1$d pesées enregistrées.</string>
+    <string name="growth_session_existing">déjà : %1$s kg</string>
+    <!-- Erreurs locales -->
+    <string name="growth_error_session_empty">Saisissez au moins un poids.</string>
+    <string name="growth_error_session_invalid">Poids invalides : corrigez les lignes signalées (nombre positif).</string>
+    <string name="growth_error_no_lot">Sélectionnez un lot.</string>
+    <string name="growth_error_target_duplicate">Un objectif actif existe déjà pour cette race, ce sexe et cet âge.</string>
+    <!-- IC -->
+    <string name="growth_fcr_title">Indice de consommation (estimé)</string>
+    <string name="growth_fcr_hint">kg MS distribuée tracée / kg de gain mesuré, entre la première et la dernière pesée du lot. Seules les distributions avec aliment résolu comptent.</string>
+    <string name="growth_fcr_ratio">Indice de consommation</string>
+    <string name="growth_fcr_value">%1$s kg MS / kg gain</string>
+    <string name="growth_fcr_gain">Gain mesuré</string>
+    <string name="growth_fcr_dm">MS distribuée tracée</string>
+    <string name="growth_fcr_coverage">Distributions tracées : %1$d / %2$d</string>
+    <string name="growth_fcr_window">Fenêtre : %1$s → %2$s</string>
+    <string name="growth_fcr_none">Aucune distribution enregistrée pour ce lot entre deux pesées : IC non calculable.</string>
+    <string name="growth_fcr_no_gain">Gain nul ou négatif sur la fenêtre : IC sans objet.</string>
+    <!-- Objectif animal -->
+    <string name="growth_target_progress_title">Objectif à l’âge de la dernière pesée</string>
+    <string name="growth_target_expected">Poids attendu (interpolé)</string>
+    <string name="growth_target_deviation">Écart : %1$s %%</string>
+    <string name="growth_target_alert">Écart &gt; 10 % : corrigez maintenant (ration, parasites), pas à la fin.</string>
+    <string name="growth_target_ok">Dans la cible (±10 %).</string>
+    <string name="growth_target_no_birthdate">Date de naissance inconnue : comparaison à l’objectif indisponible.</string>
+    <string name="growth_target_none_hint">Aucun objectif pour cette race/sexe : définissez une cible datée pour piloter la croissance.</string>
+    <string name="growth_target_open">Définir des objectifs</string>
+    <string name="growth_required_gmq">GMQ requis</string>
+    <string name="growth_required_gmq_value">%1$s kg/j pour atteindre %2$s kg le %3$s</string>
+    <string name="growth_required_gmq_overdue">Échéance de l’objectif dépassée (%1$s).</string>
+    <string name="growth_commercial_target">Cible commerciale</string>
+    <string name="growth_commercial_target_user">objectif saisi</string>
+    <string name="growth_commercial_target_default">défaut documenté</string>
+    <!-- Courbe -->
+    <string name="growth_curve_weight">Poids</string>
+    <string name="growth_curve_targets">Objectifs</string>
+    <string name="growth_curve_hint_tap">Touchez un point pour le détail</string>
+    <!-- Pesée -->
+    <string name="growth_weighing_edit">Modifier la pesée</string>
+    <string name="growth_weighing_duplicate">Une pesée existe déjà ce jour (%1$s kg). Enregistrer ajoute une nouvelle ligne.</string>
+    <string name="growth_weighing_delete">Supprimer la pesée</string>
+    <string name="growth_weighing_delete_message">Supprimer logiquement cette pesée ? La donnée reste synchronisable (tombstone).</string>
+    <!-- Objectifs CRUD -->
+    <string name="growth_target_edit">Modifier l’objectif</string>
+    <string name="growth_target_delete">Supprimer l’objectif</string>
+    <string name="growth_target_delete_message">Supprimer logiquement l’objectif %1$d j · %2$s kg ? Il reste synchronisable.</string>
+</resources>

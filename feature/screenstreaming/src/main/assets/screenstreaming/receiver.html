@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<title>OVIGEST — Récepteur</title>
+<style>
+:root{--green:#2E7D32;--bg:#101410;--card:#1b221b;--ink:#E2E3DD;--muted:#9aa79a;--err:#ff8a80}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%}html{overscroll-behavior:none}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow:hidden;height:100vh;height:100dvh;overscroll-behavior:none}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--card);flex-wrap:wrap;padding-top:calc(8px + env(safe-area-inset-top));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+#dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+#dot.live{background:var(--green)}#dot.err{background:var(--err)}
+#status{font-weight:600}#stats{color:var(--muted);font-size:12px;margin-inline-start:auto}
+.hbtn{background:#2a332a;color:var(--ink);border:0;border-radius:6px;padding:4px 9px;font-size:13px;cursor:pointer;flex:none}
+#stage{flex:1;position:relative;background:#000;touch-action:none;overflow:hidden;min-height:0}
+video{width:100%;height:100%;object-fit:contain;display:block}
+body.fill video{object-fit:cover}
+#veil{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);text-align:center;padding:20px}
+#veil.show{display:flex}
+#toolbar{display:none;gap:8px;padding:8px 12px;background:var(--card);align-items:center;flex-wrap:wrap;padding-bottom:calc(8px + env(safe-area-inset-bottom));padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+#toolbar.show{display:flex}
+button{background:var(--green);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}
+button.ghost{background:#2a332a}
+#textrow{display:none;gap:8px;padding:0 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);padding-left:calc(12px + env(safe-area-inset-left));padding-right:calc(12px + env(safe-area-inset-right))}
+#textrow.show{display:flex}
+#textinput{flex:1;background:#0d110d;color:var(--ink);border:1px solid #334033;border-radius:8px;padding:8px}
+#toast{position:fixed;bottom:70px;inset-inline:0;margin:auto;width:max-content;max-width:90%;background:#332020;color:var(--err);padding:8px 14px;border-radius:8px;display:none;font-size:13px;z-index:80}
+#ended{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:60}
+#ended.show{display:flex}
+#debug{display:none;position:fixed;left:0;right:0;bottom:0;max-height:46%;overflow:auto;background:#000;color:#9fe89f;font:11px/1.55 ui-monospace,monospace;padding:8px;border-top:2px solid var(--green);z-index:90;white-space:pre-wrap;word-break:break-word}
+#debug.show{display:block}
+#debug .err{color:var(--err)}#debug .warn{color:#ffd54f}#debug .ok{color:#69f0ae}
+#debughead{position:sticky;top:0;background:#000;display:flex;gap:6px;padding-bottom:6px}
+#debughead button{padding:3px 9px;font-size:11px;background:#2a332a}
+body.immersive header{display:none}
+#fsctrl{display:none;position:fixed;top:calc(8px + env(safe-area-inset-top));inset-inline-end:calc(8px + env(safe-area-inset-right));gap:6px;z-index:45;pointer-events:none}
+body.immersive #fsctrl{display:flex}
+#fsctrl button{pointer-events:auto;background:rgba(27,34,27,.78);color:var(--ink);border:1px solid #334033;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.1;cursor:pointer;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+</style>
+</head>
+<body>
+<header><span id="dot"></span><span id="status" data-i18n="connecting">Connexion…</span><span id="stats"></span><button id="fillbtn" class="hbtn" title="Remplir">Remplir</button><button id="fsbtn" class="hbtn" title="Plein écran">⛶</button><button id="dbgbtn" class="hbtn" title="Debug">🐞</button></header>
+<div id="stage"><video id="v" autoplay playsinline muted></video><div id="veil"><span data-i18n="pausedNote">Diffusion suspendue — image noire. La session reste active.</span></div></div>
+<div id="fsctrl"><button id="fillbtn2" title="Remplir">Remplir</button><button id="fsbtn2" title="Quitter le plein écran">✕</button><button id="dbgbtn2" title="Debug">🐞</button></div>
+<div id="toolbar">
+ <button id="back" class="ghost" data-i18n="back">Retour</button>
+ <button id="home" class="ghost" data-i18n="home">Accueil</button>
+ <button id="recents" class="ghost" data-i18n="recents">Récents</button>
+ <button id="textbtn" class="ghost" data-i18n="text">Texte</button>
+</div>
+<div id="textrow"><input id="textinput" maxlength="500" data-i18n-ph="textPh" placeholder="Texte à envoyer…"><button id="sendtext" data-i18n="send">Envoyer</button></div>
+<div id="toast"></div>
+<div id="ended"><p data-i18n="ended">La session est terminée.</p><button onclick="location.reload()" data-i18n="reload">Recharger</button></div>
+<div id="debug"><div id="debughead"><button id="dbgclear">Clear</button><button id="dbgcopy">Copy</button><button id="dbgclose">✕</button></div><div id="dbglog"></div></div>
+<script>
+"use strict";
+const I18N={
+ fr:{connecting:"Connexion…",waiting:"En attente de la vidéo…",live:"En direct",paused:"Suspendu",reconnecting:"Reconnexion…",ended:"La session est terminée.",reload:"Recharger",pausedNote:"Diffusion suspendue — image noire. La session reste active.",back:"Retour",home:"Accueil",recents:"Récents",text:"Texte",textPh:"Texte à envoyer…",send:"Envoyer",failed:"Connexion impossible. Vérifiez le lien et le réseau.",full:"Un récepteur est déjà connecté.",gesture:"Geste refusé.",access:"Contrôle désactivé côté émetteur.",fullscreen:"Plein écran",exitFullscreen:"Quitter le plein écran",fill:"Remplir",fit:"Ajuster"},
+ en:{connecting:"Connecting…",waiting:"Waiting for video…",live:"Live",paused:"Paused",reconnecting:"Reconnecting…",ended:"The session has ended.",reload:"Reload",pausedNote:"Stream paused — black frame. The session stays active.",back:"Back",home:"Home",recents:"Recents",text:"Text",textPh:"Text to send…",send:"Send",failed:"Connection failed. Check the link and network.",full:"A receiver is already connected.",gesture:"Gesture rejected.",access:"Control disabled on sender.",fullscreen:"Full screen",exitFullscreen:"Exit full screen",fill:"Fill",fit:"Fit"},
+ ar:{connecting:"جارٍ الاتصال…",waiting:"بانتظار الفيديو…",live:"مباشر",paused:"معلّق",reconnecting:"إعادة الاتصال…",ended:"انتهت الجلسة.",reload:"إعادة التحميل",pausedNote:"البث معلّق — صورة سوداء. تبقى الجلسة نشطة.",back:"رجوع",home:"الرئيسية",recents:"التطبيقات الأخيرة",text:"نص",textPh:"النص المراد إرساله…",send:"إرسال",failed:"تعذّر الاتصال. تحقق من الرابط والشبكة.",full:"جهاز مستقبِل متصل بالفعل.",gesture:"رُفضت الإيماءة.",access:"التحكم معطّل على جهاز الإرسال.",fullscreen:"ملء الشاشة",exitFullscreen:"إنهاء ملء الشاشة",fill:"ملء",fit:"ملاءمة"}
+};
+const lang=(navigator.language||"fr").slice(0,2);const L=I18N[lang]||I18N.fr;
+function applyLang(){document.documentElement.lang=lang;if(lang==="ar")document.documentElement.dir="rtl";
+ document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=L[e.dataset.i18n]||e.textContent);
+ document.querySelectorAll("[data-i18n-ph]").forEach(e=>e.placeholder=L[e.dataset.i18nPh]||e.placeholder);updateDynLabels();}
+const token=new URLSearchParams(location.search).get("t")||"";
+const video=document.getElementById("v"),stage=document.getElementById("stage"),dot=document.getElementById("dot"),
+ statusEl=document.getElementById("status"),statsEl=document.getElementById("stats"),veil=document.getElementById("veil"),
+ toolbar=document.getElementById("toolbar"),textrow=document.getElementById("textrow"),toast=document.getElementById("toast"),
+ fillbtn=document.getElementById("fillbtn"),fsbtn=document.getElementById("fsbtn"),
+ fillbtn2=document.getElementById("fillbtn2"),fsbtn2=document.getElementById("fsbtn2"),dbgbtn2=document.getElementById("dbgbtn2");
+
+// ==================== Couche de debug (panneau + console) ====================
+const dbgPanel=document.getElementById("debug"),dbgLog=document.getElementById("dbglog");
+let dbgOpen=new URLSearchParams(location.search).get("debug")==="1",dbgLines=[];
+function dbgToggle(v){dbgOpen=(v==null)?!dbgOpen:v;dbgPanel.classList.toggle("show",dbgOpen);}
+function dbg(msg,cls){
+ const t=new Date().toISOString().substr(11,12),line=t+" "+msg;
+ dbgLines.push(line);if(dbgLines.length>500)dbgLines.shift();
+ console.log("[OVIGEST] "+msg);
+ const d=document.createElement("div");if(cls)d.className=cls;d.textContent=line;dbgLog.appendChild(d);
+ while(dbgLog.childNodes.length>500)dbgLog.removeChild(dbgLog.firstChild);
+ dbgLog.scrollTop=dbgLog.scrollHeight;
+ if(cls==="err"||cls==="warn")dbgToggle(true);
+}
+document.getElementById("dbgbtn").onclick=()=>dbgToggle();
+document.getElementById("dbgclose").onclick=()=>dbgToggle(false);
+document.getElementById("dbgclear").onclick=()=>{dbgLines=[];dbgLog.innerHTML="";};
+document.getElementById("dbgcopy").onclick=()=>{const txt=dbgLines.join("\n");
+ const ok=()=>showToast("Log copié");
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok).catch(()=>fallbackCopy(txt,ok));}
+ else fallbackCopy(txt,ok);};
+function fallbackCopy(txt,ok){const ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+ document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok();}catch(e){}ta.remove();}
+function candSummary(c){if(!c)return "(vide)";const p=c.split(" ");
+ const typ=(c.match(/typ (\w+)/)||[])[1]||"?";return typ+" "+(p[2]||"?")+" "+(p[4]||"?")+":"+(p[5]||"?");}
+function sdpSummary(sdp){if(!sdp)return "";
+ const codecs=[...new Set([...sdp.matchAll(/a=rtpmap:\d+ ([\w-]+)\//g)].map(m=>m[1]))].join(",");
+ const msid=/a=msid:/.test(sdp),setup=(sdp.match(/a=setup:(\w+)/)||[])[1]||"?";
+ return "[codecs="+codecs+" msid="+(msid?"oui":"NON")+" setup="+setup+"]";}
+
+// ==================== État ====================
+let ws=null,pc=null,ended=false,attempts=0,ctrl={enabled:false,mode:"off",paused:false};
+let pendingIce=[],lastBytes=0,lastTs=0,watchdog=null,firstFrame=false;
+let fill=false,lastOrient="";
+function setStatus(key,live){statusEl.textContent=L[key]||key;dot.className=live?"live":"";}
+function showToast(msg){toast.textContent=msg;toast.style.display="block";setTimeout(()=>toast.style.display="none",3000);}
+function send(m){if(ws&&ws.readyState===1){if(m.type!=="ice")dbg("WS envoi: "+m.type);ws.send(JSON.stringify(m));}}
+function updateCtrl(){toolbar.classList.toggle("show",ctrl.enabled&&!ended);
+ textrow.classList.remove("show");veil.classList.toggle("show",ctrl.paused);
+ document.getElementById("home").style.display=ctrl.mode==="global"?"":"none";
+ document.getElementById("recents").style.display=ctrl.mode==="global"?"":"none";
+ if(ctrl.paused)setStatus("paused",true);}
+function teardown(){if(pc){try{pc.close();}catch(e){}pc=null;}pendingIce=[];clearTimeout(watchdog);lastBytes=0;lastTs=0;statsEl.textContent="";}
+function armWatchdog(){firstFrame=false;clearTimeout(watchdog);
+ watchdog=setTimeout(()=>{if(pc&&!firstFrame){
+   dbg("⚠ Aucune image après 10 s — iceConnection="+(pc.iceConnectionState||"?")+" connection="+(pc.connectionState||"?"),"warn");
+   dbg("Vérifier: answer reçu ? ICE appliqués ? candidats serveur non .local ? framesReceived>0 mais framesDecoded=0 → codec/encodeur.","warn");
+   dbgToggle(true);}},10000);}
+
+// ==================== WebRTC ====================
+async function setupPeer(){teardown();dbg("setupPeer: RTCPeerConnection (iceServers=[] — LAN host-only)");
+ pc=new RTCPeerConnection({iceServers:[]});pendingIce=[];
+ pc.ontrack=e=>{const n=e.streams.length;
+  dbg("ontrack: kind="+e.track.kind+" id="+e.track.id+" muted="+e.track.muted+" streams="+n,"ok");
+  if(n===0)dbg("ontrack: aucun MediaStream (pas de a=msid émetteur) → repli new MediaStream([track])","warn");
+  video.srcObject=e.streams[0]||new MediaStream([e.track]);
+  video.play().then(()=>dbg("video.play() OK","ok")).catch(err=>dbg("video.play() échec: "+err,"warn"));
+  setStatus(ctrl.paused?"paused":"live",true);};
+ pc.onicecandidate=e=>{if(e.candidate){dbg("ICE local → envoi: "+candSummary(e.candidate.candidate));
+   send({type:"ice",candidate:e.candidate.candidate,mid:e.candidate.sdpMid||"",index:e.candidate.sdpMLineIndex||0});}
+  else dbg("ICE local: gathering terminé");};
+ pc.onicegatheringstatechange=()=>dbg("iceGatheringState="+pc.iceGatheringState);
+ pc.oniceconnectionstatechange=()=>{const s=pc.iceConnectionState;
+  dbg("iceConnectionState="+s,s==="failed"?"err":(s==="connected"||s==="completed"?"ok":""));};
+ pc.onsignalingstatechange=()=>dbg("signalingState="+pc.signalingState);
+ pc.onconnectionstatechange=()=>{const s=pc.connectionState;
+  dbg("connectionState="+s,s==="failed"?"err":(s==="connected"?"ok":""));
+  if(pc&&(s==="failed"||s==="disconnected"))setStatus("reconnecting",false);};
+ pc.addTransceiver("video",{direction:"recvonly"});
+ const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+ dbg("offer créé + setLocalDescription OK ("+offer.sdp.length+" o) → envoi");
+ send({type:"offer",sdp:offer.sdp});armWatchdog();}
+
+// ==================== WebSocket + traitement sérialisé ====================
+function connect(){if(ended)return;setStatus(attempts?"reconnecting":"connecting",false);
+ dbg("WS connexion: ws://"+location.host+"/ws?t="+(token?token.slice(0,4)+"…":"(VIDE)"));
+ ws=new WebSocket("ws://"+location.host+"/ws?t="+encodeURIComponent(token));
+ let queue=Promise.resolve();
+ ws.onopen=()=>{attempts=0;dbg("WS ouvert","ok");send({type:"hello",agent:(navigator.userAgent||"Browser").slice(0,80)});setStatus("waiting",false);};
+ ws.onmessage=ev=>{queue=queue.then(()=>handleMessage(ev)).catch(err=>dbg("handleMessage erreur: "+err,"err"));};
+ ws.onclose=ev=>{dbg("WS fermé code="+ev.code+" reason="+(ev.reason||"")+" clean="+ev.wasClean,ev.wasClean?"":"warn");
+  teardown();if(ended)return;dot.className="err";
+  if(attempts>=6){setStatus("failed",false);dbg("Abandon après 7 tentatives","err");return;}
+  attempts++;const d=Math.min(8000,1000*Math.pow(2,attempts-1));dbg("Reconnexion dans "+d+" ms (tentative "+attempts+")");setTimeout(connect,d);};
+ ws.onerror=()=>{dbg("WS erreur","err");try{ws.close();}catch(e){}};}
+async function handleMessage(ev){let m;try{m=JSON.parse(ev.data);}catch(e){dbg("message JSON invalide","warn");return;}
+ if(m.type!=="state")dbg("WS reçu: "+m.type);
+ switch(m.type){
+  case "welcome":ctrl={enabled:m.control,mode:m.mode,paused:m.paused};
+   dbg("welcome: control="+m.control+" mode="+m.mode+" paused="+m.paused+" res="+(m.width||"?")+"×"+(m.height||"?"),"ok");
+   updateCtrl();await setupPeer();break;
+  case "answer":if(!pc){dbg("answer reçu mais pc=null (ignoré)","warn");break;}
+   dbg("answer reçu ("+(m.sdp?m.sdp.length:0)+" o) "+sdpSummary(m.sdp));
+   await pc.setRemoteDescription({type:"answer",sdp:m.sdp});
+   dbg("setRemoteDescription(answer) OK ; flush "+pendingIce.length+" ICE tamponnés","ok");
+   for(const c of pendingIce){try{await pc.addIceCandidate(c);}catch(e){dbg("addIceCandidate(flush) échec: "+e,"warn");}}
+   pendingIce=[];break;
+  case "ice":{if(!pc)break;const c={candidate:m.candidate,sdpMid:m.mid,sdpMLineIndex:m.index};
+   const md=/\.local/.test(m.candidate||"");dbg("ICE reçu: "+candSummary(m.candidate)+(md?" [mDNS .local]":""));
+   if(pc.remoteDescription){try{await pc.addIceCandidate(c);dbg("ICE appliqué","ok");}catch(e){dbg("addIceCandidate échec: "+e,"warn");}}
+   else{pendingIce.push(c);dbg("ICE tamponné (remoteDescription absente)");}break;}
+  case "state":ctrl={enabled:m.control,mode:m.mode,paused:m.paused};updateCtrl();
+   if(!ctrl.paused&&video.srcObject)setStatus("live",true);break;
+  case "bye":ended=true;dbg("bye reçu → session terminée","warn");teardown();document.getElementById("ended").classList.add("show");break;
+  case "error":dbg("error reçu: "+m.code,"err");
+   showToast(m.code==="screen_streaming_error_receiver_full"?L.full:m.code==="screen_streaming_error_accessibility"?L.access:L.gesture);break;
+  default:dbg("message inconnu: "+m.type,"warn");}}
+
+// ==================== Stats + diagnostics (toutes les 2 s) ====================
+setInterval(async()=>{if(!pc)return;try{const report=await pc.getStats();
+ let bytes=null,fps=null,w=null,h=null,rtt=null,fr=null,fd=null,dtls=null,pair=null;const cands={};
+ report.forEach(s=>{
+  if(s.type==="inbound-rtp"&&(s.kind==="video"||s.mediaType==="video")){bytes=s.bytesReceived;fps=s.framesPerSecond;w=s.frameWidth;h=s.frameHeight;fr=s.framesReceived;fd=s.framesDecoded;}
+  if(s.type==="candidate-pair"&&s.nominated){rtt=s.currentRoundTripTime;pair=s;}
+  if(s.type==="transport")dtls=s.dtlsState;
+  if(s.type==="local-candidate"||s.type==="remote-candidate")cands[s.id]=s;});
+ const now=performance.now();let kbps=null;if(bytes!=null&&lastBytes>0&&now>lastTs)kbps=Math.round((bytes-lastBytes)*8/(now-lastTs));
+ if(bytes!=null){lastBytes=bytes;lastTs=now;}
+ statsEl.textContent=[kbps!=null?kbps+" kb/s":null,rtt!=null?Math.round(rtt*1000)+" ms":null,fps!=null?Math.round(fps)+" fps":null,(w&&h)?w+"×"+h:null].filter(Boolean).join(" · ");
+ let pinfo="";if(pair){const lc=cands[pair.localCandidateId],rc=cands[pair.remoteCandidateId];
+  pinfo=" pair="+(lc?lc.candidateType:"?")+"/"+(rc?rc.candidateType:"?")+(rc&&rc.address?" "+rc.address:"");}
+ dbg("stats: bytes="+(bytes||0)+" framesRecv="+(fr||0)+" framesDec="+(fd||0)+" fps="+(fps!=null?Math.round(fps):"?")+" res="+(w&&h?w+"×"+h:"?")+" dtls="+(dtls||"?")+pinfo);
+ if(fd>0&&!firstFrame){firstFrame=true;dbg("✓ Première image décodée ("+w+"×"+h+")","ok");clearTimeout(watchdog);}
+ if(fr>0&&fd===0)dbg("⚠ framesReceived>0 mais framesDecoded=0 → codec/encodeur (H264/VP8/VP9)","warn");
+}catch(e){dbg("getStats erreur: "+e,"warn");}},2000);
+
+// ---- Entrées : coordonnées normalisées relatives au CONTENU vidéo (letterbox déduit) ----
+function contentRect(){const r=video.getBoundingClientRect();const vw=video.videoWidth||16,vh=video.videoHeight||9;
+ const s=fill?Math.max(r.width/vw,r.height/vh):Math.min(r.width/vw,r.height/vh);const dw=vw*s,dh=vh*s;
+ return{left:r.left+(r.width-dw)/2,top:r.top+(r.height-dh)/2,w:dw,h:dh};}
+function norm(e){const c=contentRect();const x=(e.clientX-c.left)/c.w,y=(e.clientY-c.top)/c.h;
+ if(x<0||x>1||y<0||y>1)return null;return{x,y};}
+function input(m){if(ctrl.enabled&&!ctrl.paused)send(Object.assign({type:"input"},m));}
+const pointers=new Map();let longTimer=null,pinchStart=0,pinchEnd=0,lastTap=null;
+stage.addEventListener("pointerdown",e=>{const p=norm(e);if(!p)return;stage.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:p.x,y:p.y,sx:p.x,sy:p.y,t:performance.now(),moved:false,long:false});
+ if(pointers.size===1){const pt=pointers.get(e.pointerId);
+  longTimer=setTimeout(()=>{if(!pt.moved&&pointers.size===1){pt.long=true;input({action:"longPress",x:pt.sx,y:pt.sy});}},550);}
+ else if(pointers.size===2){clearTimeout(longTimer);const pts=[...pointers.values()];
+  pinchStart=pinchEnd=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);}});
+stage.addEventListener("pointermove",e=>{const pt=pointers.get(e.pointerId);if(!pt)return;const p=norm(e);if(!p)return;
+ pt.x=p.x;pt.y=p.y;if(Math.hypot(pt.x-pt.sx,pt.y-pt.sy)>0.03){pt.moved=true;clearTimeout(longTimer);}
+ if(pointers.size===2){const pts=[...pointers.values()];pinchEnd=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);}});
+function pointerEnd(e){const pt=pointers.get(e.pointerId);if(!pt)return;pointers.delete(e.pointerId);clearTimeout(longTimer);
+ if(pinchStart>0&&pointers.size<2){const scale=Math.max(0.2,Math.min(5,pinchEnd/pinchStart));
+  input({action:"pinch",x:pt.x,y:pt.y,scale});pinchStart=0;return;}
+ if(pointers.size>0||pt.long)return;
+ const dt=performance.now()-pt.t;
+ if(pt.moved){input({action:"swipe",x:pt.sx,y:pt.sy,x2:pt.x,y2:pt.y,durationMs:Math.max(50,Math.min(3000,Math.round(dt)))});return;}
+ if(dt<300){const now=performance.now();
+  if(lastTap&&now-lastTap.t<300&&Math.hypot(pt.x-lastTap.x,pt.y-lastTap.y)<0.05){input({action:"doubleTap",x:pt.x,y:pt.y});lastTap=null;}
+  else{input({action:"tap",x:pt.x,y:pt.y});lastTap={t:now,x:pt.x,y:pt.y};}}}
+stage.addEventListener("pointerup",pointerEnd);stage.addEventListener("pointercancel",pointerEnd);
+video.addEventListener("click",()=>video.play().catch(()=>{}));
+["loadedmetadata","resize","playing","waiting","stalled","error","emptied"].forEach(ev=>
+ video.addEventListener(ev,()=>{dbg("video event: "+ev+" readyState="+video.readyState+" size="+video.videoWidth+"×"+video.videoHeight,ev==="error"?"err":"");
+  if(ev==="resize"||ev==="loadedmetadata")relayout();}));
+document.getElementById("back").onclick=()=>input({action:"key",key:"back"});
+document.getElementById("home").onclick=()=>input({action:"key",key:"home"});
+document.getElementById("recents").onclick=()=>input({action:"key",key:"recents"});
+document.getElementById("textbtn").onclick=()=>textrow.classList.toggle("show");
+document.getElementById("sendtext").onclick=()=>{const el=document.getElementById("textinput");const t=el.value.trim();
+ if(t){input({action:"text",text:t.slice(0,500)});el.value="";}};
+// ==================== Affichage adaptatif : plein écran + rotation ====================
+function updateDynLabels(){const on=document.body.classList.contains("immersive");const fl=fill?L.fit:L.fill;
+ fillbtn.textContent=fl;fillbtn2.textContent=fl;fillbtn.title=fl;fillbtn2.title=fl;
+ fillbtn.setAttribute("aria-pressed",fill?"true":"false");
+ fsbtn.textContent=on?"\u2715":"\u26F6";fsbtn.title=on?L.exitFullscreen:L.fullscreen;fsbtn2.title=L.exitFullscreen;}
+function setFill(v){fill=v;document.body.classList.toggle("fill",fill);updateDynLabels();
+ dbg("Affichage: "+(fill?"remplir (cover)":"ajuster (contain)"));relayout();}
+fillbtn.onclick=()=>setFill(!fill);fillbtn2.onclick=()=>setFill(!fill);
+function fsEl(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function setImmersive(on){document.body.classList.toggle("immersive",on);updateDynLabels();
+ if(on&&video.srcObject)video.play().catch(()=>{});relayout();}
+function toggleFullscreen(){const on=!document.body.classList.contains("immersive");
+ if(on){const el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(fn){try{const r=fn.call(el);if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+  else dbg("Plein écran natif indisponible \u2192 immersif CSS","warn");
+  setImmersive(true);}
+ else{const fn=document.exitFullscreen||document.webkitExitFullscreen;
+  if(fn){try{const r=fn.call(document);if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+  setImmersive(false);}}
+fsbtn.onclick=toggleFullscreen;fsbtn2.onclick=toggleFullscreen;dbgbtn2.onclick=()=>dbgToggle();
+document.addEventListener("fullscreenchange",()=>setImmersive(!!fsEl()));
+document.addEventListener("webkitfullscreenchange",()=>setImmersive(!!fsEl()));
+function relayout(){const o=matchMedia("(orientation: portrait)").matches?"portrait":"landscape";
+ document.body.dataset.orientation=o;
+ if(video.srcObject&&video.paused)video.play().catch(()=>{});
+ const sig=o+" "+window.innerWidth+"\u00D7"+window.innerHeight+" src="+video.videoWidth+"\u00D7"+video.videoHeight+(fill?" fill":" fit");
+ if(sig!==lastOrient){lastOrient=sig;dbg("relayout: "+sig);}}
+window.addEventListener("resize",relayout);
+window.addEventListener("orientationchange",()=>setTimeout(relayout,120));
+if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener("change",relayout);
+if(window.visualViewport){visualViewport.addEventListener("resize",relayout);visualViewport.addEventListener("scroll",relayout);}
+relayout();
+
+applyLang();
+dbg("Page chargée: "+location.href.replace(/t=[^&]+/,"t=…")+" lang="+lang);
+dbg("UA: "+(navigator.userAgent||"").slice(0,90));
+if(!token)dbg("⚠ Jeton absent de l'URL (?t=…) — le serveur refusera la connexion","warn");
+if(dbgOpen)dbgToggle(true);
+connect();
+</script>
+</body>
+</html>

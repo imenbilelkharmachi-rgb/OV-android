@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT G1/G2/G3 Growth: independent module strings (English). -->
+<resources>
+    <string name="growth_tab_targets">Targets</string>
+    <string name="growth_lot_select">Select a lot to drive weighing, sorting and sale.</string>
+    <string name="growth_lot_no_animals">No live animal in this lot.</string>
+    <string name="growth_lot_animals">Animals in lot</string>
+    <string name="growth_lot_weighed">Animals weighed</string>
+    <string name="growth_lot_mean_weight">Mean weight (latest)</string>
+    <string name="growth_lot_mean_gmq">Mean ADG</string>
+    <string name="growth_lot_sample">n=%1$d</string>
+    <string name="growth_lot_homogeneity">Homogeneity (±20% of median)</string>
+    <string name="growth_lot_ready">Ready to sell</string>
+    <string name="growth_lot_ready_soon">Ready soon (≤ 30 d): %1$d</string>
+    <string name="growth_lot_laggards">Laggards</string>
+    <string name="growth_lot_laggards_hint">Weight &lt; 80% of the lot median: a dedicated catch-up group is recommended (denser ration, health check).</string>
+    <string name="growth_lot_stale">No recent weighing (&gt; 30 d)</string>
+    <string name="growth_lot_never_weighed">Never weighed</string>
+    <string name="growth_lot_detail">Lot detail</string>
+    <string name="growth_lot_default_target">Default target: %1$s kg for some animals — define your targets by breed/sex/age.</string>
+    <string name="growth_col_gmq">ADG (kg/d)</string>
+    <string name="growth_col_target">Target (kg)</string>
+    <string name="growth_session_title">Lot weighing</string>
+    <string name="growth_session_hint">Common date, one weight per animal. Blank field = skipped. A weight already recorded today is shown; saving adds a new row.</string>
+    <string name="growth_session_save">Save session</string>
+    <string name="growth_session_saved">%1$d weighings recorded.</string>
+    <string name="growth_session_existing">already: %1$s kg</string>
+    <string name="growth_error_session_empty">Enter at least one weight.</string>
+    <string name="growth_error_session_invalid">Invalid weights: fix the flagged rows (positive number).</string>
+    <string name="growth_error_no_lot">Select a lot.</string>
+    <string name="growth_error_target_duplicate">An active target already exists for this breed, sex and age.</string>
+    <string name="growth_fcr_title">Feed conversion ratio (estimated)</string>
+    <string name="growth_fcr_hint">Traced kg DM distributed / measured kg gain, between the first and last weighing of the lot. Only distributions with a resolved feed count.</string>
+    <string name="growth_fcr_value">%1$s kg DM / kg gain</string>
+    <string name="growth_fcr_gain">Measured gain</string>
+    <string name="growth_fcr_dm">Traced DM distributed</string>
+    <string name="growth_fcr_coverage">Traced distributions: %1$d / %2$d</string>
+    <string name="growth_fcr_window">Window: %1$s → %2$s</string>
+    <string name="growth_fcr_none">No distribution recorded for this lot between two weighings: FCR not computable.</string>
+    <string name="growth_fcr_no_gain">Zero or negative gain over the window: FCR meaningless.</string>
+    <string name="growth_target_progress_title">Target at the age of the last weighing</string>
+    <string name="growth_target_expected">Expected weight (interpolated)</string>
+    <string name="growth_target_deviation">Deviation: %1$s %%</string>
+    <string name="growth_target_alert">Deviation &gt; 10%: correct now (ration, parasites), not at the end.</string>
+    <string name="growth_target_ok">Within target (±10%).</string>
+    <string name="growth_target_no_birthdate">Unknown birth date: target comparison unavailable.</string>
+    <string name="growth_target_none_hint">No target for this breed/sex: define a dated target to steer growth.</string>
+    <string name="growth_target_open">Define targets</string>
+    <string name="growth_required_gmq">Required ADG</string>
+    <string name="growth_required_gmq_value">%1$s kg/d to reach %2$s kg on %3$s</string>
+    <string name="growth_required_gmq_overdue">Target deadline passed (%1$s).</string>
+    <string name="growth_commercial_target">Market target</string>
+    <string name="growth_commercial_target_user">entered target</string>
+    <string name="growth_commercial_target_default">documented default</string>
+    <string name="growth_curve_weight">Weight</string>
+    <string name="growth_curve_targets">Targets</string>
+    <string name="growth_curve_hint_tap">Tap a point for details</string>
+    <string name="growth_weighing_edit">Edit weighing</string>
+    <string name="growth_weighing_duplicate">A weighing already exists today (%1$s kg). Saving adds a new row.</string>
+    <string name="growth_weighing_delete">Delete weighing</string>
+    <string name="growth_weighing_delete_message">Logically delete this weighing? Data remains syncable (tombstone).</string>
+    <string name="growth_target_edit">Edit target</string>
+    <string name="growth_target_delete">Delete target</string>
+    <string name="growth_target_delete_message">Logically delete target %1$d d · %2$s kg? It remains syncable.</string>
+</resources>

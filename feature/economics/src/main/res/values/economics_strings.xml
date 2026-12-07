@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E3/E4 Économie : chaînes INDÉPENDANTES du module (français). Additif. -->
+<resources>
+    <string name="economics_tab_planning">Budget &amp; Trésorerie</string>
+    <!-- Budget -->
+    <string name="economics_budget_title">Budget mensuel (mois en cours)</string>
+    <string name="economics_budget_hint">Enveloppes par catégorie de dépense, comparées au réel du mois en cours (indépendamment de la période affichée).</string>
+    <string name="economics_budget_set">Définir une enveloppe</string>
+    <string name="economics_budget_edit">Modifier l’enveloppe</string>
+    <string name="economics_budget_amount">Montant mensuel</string>
+    <string name="economics_budget_empty">Aucune enveloppe ni dépense ce mois-ci.</string>
+    <string name="economics_budget_none">Pas d’enveloppe</string>
+    <string name="economics_budget_remove">Retirer</string>
+    <string name="economics_budget_remaining">Restant</string>
+    <string name="economics_budget_over">Dépassé</string>
+    <string name="economics_budget_spent">%1$s / %2$s</string>
+    <string name="economics_budget_total">Total des enveloppes / mois</string>
+    <!-- Trésorerie -->
+    <string name="economics_cash_title">Trésorerie prévisionnelle</string>
+    <string name="economics_cash_on_hand">Trésorerie disponible actuelle</string>
+    <string name="economics_cash_set">Définir la trésorerie</string>
+    <string name="economics_cash_hint">Point de départ de la projection. Laissez vide pour effacer.</string>
+    <string name="economics_cash_none">Non renseignée</string>
+    <string name="economics_sales_title">Ventes attendues</string>
+    <string name="economics_sale_add">Ajouter une vente attendue</string>
+    <string name="economics_sale_label">Libellé (ex. Vente Aïd)</string>
+    <string name="economics_sale_amount">Montant attendu</string>
+    <string name="economics_sale_empty">Aucune vente attendue.</string>
+    <string name="economics_sale_delete">Supprimer la vente attendue</string>
+    <string name="economics_sale_delete_message">Supprimer « %1$s » de la planification ? Aucune recette enregistrée n’est touchée.</string>
+    <string name="economics_projection_title">Projection sur 6 mois</string>
+    <string name="economics_projection_hint">Estimation : trésorerie saisie + ventes attendues − enveloppes mensuelles, à partir du mois suivant.</string>
+    <string name="economics_projection_insufficient">Renseignez la trésorerie disponible et au moins une enveloppe mensuelle pour projeter.</string>
+    <string name="economics_projection_trough">Creux de trésorerie prévu : %1$s</string>
+    <string name="economics_col_month">Mois</string>
+    <string name="economics_col_income">Entrées</string>
+    <string name="economics_col_expense">Sorties</string>
+    <string name="economics_col_balance">Solde</string>
+    <!-- Carnet de prix -->
+    <string name="economics_prices_title">Carnet de prix marché</string>
+    <string name="economics_prices_hint">Relevez les prix observés (date, produit, unité) : votre référence saisonnière personnelle, plus fiable qu’un bruit de marché.</string>
+    <string name="economics_price_add">Relever un prix</string>
+    <string name="economics_price_product">Produit (ex. Agneau vif)</string>
+    <string name="economics_price_unit">Unité (ex. kg vif, L)</string>
+    <string name="economics_price_amount">Prix</string>
+    <string name="economics_price_empty">Aucun prix relevé.</string>
+    <string name="economics_price_latest">Dernier : %1$s (%2$s)</string>
+    <string name="economics_price_mean">Moyenne : %1$s · n=%2$d</string>
+    <string name="economics_price_delete">Supprimer le relevé</string>
+    <string name="economics_price_delete_message">Supprimer le relevé « %1$s » ?</string>
+    <!-- E4 : visualisation -->
+    <string name="economics_expense_donut">Répartition des dépenses (période)</string>
+    <string name="economics_trend_title">Recettes &amp; dépenses (12 mois)</string>
+    <string name="economics_trend_hint">Touchez un mois pour le détail</string>
+    <!-- Erreurs locales -->
+    <string name="economics_error_amount">Montant invalide (nombre positif).</string>
+    <string name="economics_error_label">Libellé, produit et unité obligatoires.</string>
+    <string name="economics_error_sale_past">Une vente attendue ne peut pas être datée dans le passé.</string>
+    <string name="economics_error_price_future">Un prix relevé ne peut pas être daté dans le futur.</string>
+</resources>

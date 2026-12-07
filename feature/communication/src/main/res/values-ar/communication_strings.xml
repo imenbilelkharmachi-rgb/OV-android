@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT COMMUNICATION — chaînes indépendantes du module (arabe, RTL). -->
+<resources>
+    <string name="comm_title">التواصل والمشاركة</string>
+    <string name="comm_tab_contacts">جهات الاتصال</string>
+    <string name="comm_tab_journal">السجل</string>
+    <string name="comm_tab_dossier">الملفات</string>
+    <string name="comm_save">حفظ</string>
+    <string name="comm_saving">جارٍ الحفظ…</string>
+    <string name="comm_close">إغلاق</string>
+    <string name="comm_back">رجوع</string>
+    <string name="comm_all">الكل</string>
+    <string name="comm_none">لا شيء</string>
+
+    <string name="comm_contact_add">جهة اتصال جديدة</string>
+    <string name="comm_contact_edit">تعديل جهة الاتصال</string>
+    <string name="comm_contact_delete">حذف جهة الاتصال</string>
+    <string name="comm_contact_delete_msg">هل تحذف « %1$s »؟ يُحتفظ بسجل التواصل.</string>
+    <string name="comm_contacts_empty">لا توجد جهات اتصال. أضف الطبيب البيطري أو المستشار أو المشتري.</string>
+    <string name="comm_search_contact">الاسم، المؤسسة، الهاتف…</string>
+    <string name="comm_contact_optional">جهة الاتصال (اختياري)</string>
+    <string name="comm_field_name">الاسم</string>
+    <string name="comm_field_category">الفئة</string>
+    <string name="comm_field_phone">الهاتف</string>
+    <string name="comm_field_email">البريد الإلكتروني</string>
+    <string name="comm_field_org">المؤسسة / العيادة</string>
+    <string name="comm_field_notes">ملاحظات</string>
+    <string name="comm_field_subject">الموضوع</string>
+    <string name="comm_field_channel">القناة</string>
+
+    <string name="comm_cat_vet">طبيب بيطري</string>
+    <string name="comm_cat_advisor">مستشار تربية</string>
+    <string name="comm_cat_supplier">مورّد</string>
+    <string name="comm_cat_buyer">مشتري</string>
+    <string name="comm_cat_lab">مختبر</string>
+    <string name="comm_cat_coop">تعاونية</string>
+    <string name="comm_cat_other">أخرى</string>
+
+    <string name="comm_action_call">اتصال</string>
+    <string name="comm_action_sms">رسالة نصية</string>
+    <string name="comm_action_email">بريد</string>
+    <string name="comm_action_whatsapp">واتساب</string>
+    <string name="comm_prepare_dossier">إعداد ملف</string>
+    <string name="comm_quick_note">يفتح الإجراء التطبيق المختار ويُسجَّل كتواصل مُعدّ.</string>
+    <string name="comm_log_call">مكالمة هاتفية مُعدّة</string>
+    <string name="comm_log_sms">رسالة نصية مُعدّة</string>
+    <string name="comm_log_email">بريد إلكتروني مُعدّ</string>
+    <string name="comm_log_whatsapp">رسالة واتساب مُعدّة</string>
+
+    <string name="comm_journal_add">تسجيل تواصل</string>
+    <string name="comm_exchanges_empty">لا يوجد تواصل مسجَّل بعد.</string>
+    <string name="comm_exchange_delete">حذف التواصل</string>
+    <string name="comm_exchange_delete_msg">هل تحذف « %1$s » من السجل؟</string>
+    <string name="comm_animals_count">%1$d حيوان مرتبط</string>
+    <string name="comm_channel_call">مكالمة</string>
+    <string name="comm_channel_visit">زيارة</string>
+    <string name="comm_channel_sms">رسالة نصية</string>
+    <string name="comm_channel_email">بريد</string>
+    <string name="comm_channel_messaging">مراسلة</string>
+    <string name="comm_channel_share">مشاركة</string>
+    <string name="comm_channel_note">ملاحظة</string>
+
+    <string name="comm_dossier_animals">الحيوانات المشمولة</string>
+    <string name="comm_selected_count">%1$d محدد</string>
+    <string name="comm_search_animal">الرمز، الاسم…</string>
+    <string name="comm_animals_empty">لا يوجد حيوان مسجَّل في القطيع.</string>
+    <string name="comm_dossier_content">محتوى الملف</string>
+    <string name="comm_content_identity">التعريف</string>
+    <string name="comm_content_treatments">العلاجات وفترات الانتظار</string>
+    <string name="comm_content_vaccinations">التلقيحات والمواعيد</string>
+    <string name="comm_content_observations">الإجراءات والملاحظات</string>
+    <string name="comm_content_photos">الصور المرفقة</string>
+    <string name="comm_content_notes">ملاحظات</string>
+
+    <string name="comm_dossier_media">صور وملفات</string>
+    <string name="comm_media_empty">لا وسائط. التقط صورة أو استورد ملفًا.</string>
+    <string name="comm_capture_photo">صورة</string>
+    <string name="comm_capture_gallery">المعرض</string>
+    <string name="comm_capture_file">ملف</string>
+    <string name="comm_capture_audio">صوت</string>
+    <string name="comm_media_delete">حذف الوسيط</string>
+    <string name="comm_media_delete_msg">هل تحذف « %1$s » نهائيًا؟</string>
+    <string name="comm_kind_photo">صورة</string>
+    <string name="comm_kind_video">فيديو</string>
+    <string name="comm_kind_audio">صوت</string>
+    <string name="comm_kind_document">مستند</string>
+
+    <string name="comm_recipient">المرسل إليه (اختياري)</string>
+    <string name="comm_privacy_note">الخصوصية: تُضمَّن فقط المعلومات المحددة أعلاه. يُنشأ الملف دون اتصال على هذا الجهاز؛ ويتم الإرسال عبر التطبيق الذي تختاره. تُسجَّل كل مشاركة في السجل.</string>
+    <string name="comm_generate">إنشاء ملف PDF</string>
+    <string name="comm_generating">جارٍ الإنشاء…</string>
+    <string name="comm_ready_title">جاهز: %1$s</string>
+    <string name="comm_ready_details">%1$d صفحة · %2$s</string>
+    <string name="comm_share_android">مشاركة عبر أندرويد</string>
+    <string name="comm_share_whatsapp">واتساب</string>
+    <string name="comm_share_confirm_title">تأكيد المشاركة</string>
+    <string name="comm_share_confirm_msg">سيُسلَّم %1$d حيوان و%2$d ملف إلى التطبيق المختار. تحقق من المرسل إليه قبل الإرسال.</string>
+    <string name="comm_share_logged">سُجِّلت المشاركة في السجل.</string>
+    <string name="comm_dossier_invalid">حدد حيوانًا واحدًا على الأقل وقسمًا واحدًا من المحتوى.</string>
+
+    <string name="comm_error_contact_name">الاسم مطلوب (120 حرفًا كحد أقصى).</string>
+    <string name="comm_error_email">بريد إلكتروني غير صالح.</string>
+    <string name="comm_error_phone">رقم هاتف غير صالح.</string>
+    <string name="comm_error_subject">الموضوع مطلوب (200 حرف كحد أقصى).</string>
+    <string name="comm_error_import">تعذّر الاستيراد: ملف غير قابل للقراءة.</string>
+    <string name="comm_error_too_large">الملف كبير جدًا (25 ميغابايت كحد أقصى).</string>
+    <string name="comm_error_camera">تعذّر التقاط الصورة.</string>
+    <string name="comm_error_no_app">لا يوجد تطبيق متاح لهذا الإجراء.</string>
+    <string name="comm_error_pdf">فشل إنشاء ملف PDF.</string>
+    <string name="comm_error_storage">خطأ في التخزين الخاص.</string>
+    <string name="comm_error_recorder">لا يوجد مسجّل صوت على هذا الجهاز.</string>
+
+    <string name="pdf_title">الملف الصحي</string>
+    <string name="pdf_generated">أُنشئ في %1$s</string>
+    <string name="pdf_identity">التعريف</string>
+    <string name="pdf_treatments">العلاجات</string>
+    <string name="pdf_vaccinations">التلقيحات</string>
+    <string name="pdf_observations">الإجراءات والملاحظات</string>
+    <string name="pdf_photos">المرفقات</string>
+    <string name="pdf_notes">ملاحظات</string>
+    <string name="pdf_page">صفحة %1$d</string>
+    <string name="pdf_footer">OVIGEST PRO — أُنشئ دون اتصال</string>
+    <string name="pdf_code">الرمز</string>
+    <string name="pdf_name">الاسم</string>
+    <string name="pdf_ear_tag">القرط</string>
+    <string name="pdf_sex">الجنس</string>
+    <string name="pdf_category">الفئة</string>
+    <string name="pdf_birth">الميلاد</string>
+    <string name="pdf_status">الحالة</string>
+    <string name="pdf_dose">الجرعة</string>
+    <string name="pdf_route">طريقة الإعطاء</string>
+    <string name="pdf_wait">انتظار اللحم %1$d ي · الحليب %2$d ي</string>
+    <string name="pdf_next_due">موعد التذكير: %1$s</string>
+    <string name="pdf_none">لا عناصر مسجَّلة.</string>
+</resources>

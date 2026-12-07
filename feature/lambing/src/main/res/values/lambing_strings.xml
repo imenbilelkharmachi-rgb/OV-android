@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agnelages : chaînes INDÉPENDANTES du module (français). Lots 1 à 4, additif. -->
+<resources>
+    <!-- Lot 1 : chaîne paternelle -->
+    <string name="lambing_mating_section">Saillie liée</string>
+    <string name="lambing_mating_label">Saillie</string>
+    <string name="lambing_mating_none">Aucune saillie liée</string>
+    <string name="lambing_mating_hint">Choisissez la saillie à l’origine de cet agnelage : le père sera enregistré automatiquement.</string>
+    <string name="lambing_no_mating_candidates">Aucune saillie disponible pour cette brebis.</string>
+    <string name="lambing_father_derived">Père (déduit de la saillie)</string>
+    <string name="lambing_father_manual">Père (saisie manuelle)</string>
+    <string name="lambing_notes">Notes d’agnelage</string>
+    <string name="lambing_warnings_title">Vérifications</string>
+    <string name="lambing_warning_short_interval">Intervalle court depuis l’agnelage précédent (moins de 8 mois) : vérifiez la date.</string>
+    <string name="lambing_warning_young_mother">Mère jeune (agnelle) : surveillez la dystocie et le colostrum.</string>
+    <string name="lambing_warning_gestation_gap">Mise bas éloignée de la date prévue par la saillie (plus de 7 jours) : vérifiez.</string>
+    <!-- Lot 2 : néonatalogie -->
+    <string name="lambing_neonatal_section">Soins néonatals</string>
+    <string name="lambing_vitality">Vitalité</string>
+    <string name="lambing_vitality_vigorous">Vigoureux</string>
+    <string name="lambing_vitality_weak">Faible</string>
+    <string name="lambing_vitality_critical">Critique</string>
+    <string name="lambing_colostrum">Colostrum</string>
+    <string name="lambing_colostrum_yes">Reçu</string>
+    <string name="lambing_colostrum_no">Non reçu</string>
+    <string name="lambing_adoption">Adoption</string>
+    <string name="lambing_foster_mother">Mère adoptive</string>
+    <string name="lambing_artificial_rearing">Allaitement artificiel</string>
+    <string name="lambing_lamb_notes">Notes sur l’agneau</string>
+    <string name="lambing_neonatal_summary">Bilan néonatal</string>
+    <string name="lambing_summary_vitality">Vitalité renseignée</string>
+    <string name="lambing_summary_colostrum">Colostrum reçu</string>
+    <string name="lambing_summary_adoptions">Adoptions</string>
+    <string name="lambing_summary_artificial">Allaitement artificiel</string>
+    <string name="lambing_error_foster_required">Sélectionnez la mère adoptive ou désactivez l’adoption.</string>
+    <string name="lambing_error_foster_invalid">La mère adoptive doit être différente de la mère biologique.</string>
+    <string name="lambing_error_death_before_birth">La date de décès ne peut pas précéder la mise bas.</string>
+    <!-- Lot 3 : filtres, indicateurs, béliers, portée -->
+    <string name="lambing_period_all">Toutes périodes</string>
+    <string name="lambing_issue_any">Toutes issues</string>
+    <string name="lambing_issue_all_live">Tous vivants</string>
+    <string name="lambing_issue_stillborn">Avec mort-nés</string>
+    <string name="lambing_issue_neonatal_death">Avec décès 0–7 j</string>
+    <string name="lambing_filtered_empty">Aucun agnelage ne correspond à ces filtres.</string>
+    <string name="lambing_kpi_title">Indicateurs de la sélection</string>
+    <string name="lambing_kpi_kindlings">Agnelages</string>
+    <string name="lambing_kpi_neonatal">Mortalité 0–7 j</string>
+    <string name="lambing_kpi_weaned">Agneaux sevrés</string>
+    <string name="lambing_kpi_weaning_age">Âge moyen au sevrage</string>
+    <string name="lambing_days_short">%1$d j</string>
+    <string name="lambing_sire_title">Performance par bélier</string>
+    <string name="lambing_sire_hint">Descendance et survie néonatale des agneaux nés de chaque bélier enregistré comme père.</string>
+    <string name="lambing_litter_title">Bilan de la portée</string>
+    <string name="lambing_litter_weaned">Sevrés</string>
+    <string name="lambing_litter_neonatal_deaths">Décès 0–7 j</string>
+    <string name="lambing_litter_birth_weight">Poids naissance moyen</string>
+    <string name="lambing_litter_weaning_weight">Poids sevrage moyen</string>
+    <string name="lambing_litter_weaning_age">Âge moyen au sevrage</string>
+    <string name="lambing_wean_litter">Sevrer la portée</string>
+    <string name="lambing_wean_litter_hint">Date commune aux agneaux vivants non sevrés. Le poids est optionnel : laissez vide si l’agneau n’a pas été pesé.</string>
+    <string name="lambing_weaning_weight_optional">Poids (kg, optionnel)</string>
+    <string name="lambing_edit_care">Soins</string>
+    <string name="lambing_error_weaning_before_birth">La date de sevrage ne peut pas précéder la mise bas.</string>
+    <string name="lambing_error_no_weanable">Aucun agneau vivant à sevrer dans cette portée.</string>
+    <!-- Lot 4 : ergonomie -->
+    <string name="lambing_lamb_count">Nombre d’agneaux</string>
+    <string name="lambing_decrease">Retirer un agneau</string>
+    <string name="lambing_increase">Ajouter un agneau</string>
+</resources>

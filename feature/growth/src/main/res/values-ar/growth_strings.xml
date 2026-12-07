@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT G1/G2/G3 Croissance : chaînes indépendantes (arabe, RTL). -->
+<resources>
+    <string name="growth_tab_targets">الأهداف</string>
+    <string name="growth_lot_select">اختر مجموعة لقيادة الوزن والفرز والبيع.</string>
+    <string name="growth_lot_no_animals">لا يوجد حيوان حي في هذه المجموعة.</string>
+    <string name="growth_lot_animals">حيوانات المجموعة</string>
+    <string name="growth_lot_weighed">حيوانات موزونة</string>
+    <string name="growth_lot_mean_weight">متوسط الوزن (الأخير)</string>
+    <string name="growth_lot_mean_gmq">متوسط النمو اليومي</string>
+    <string name="growth_lot_sample">n=%1$d</string>
+    <string name="growth_lot_homogeneity">التجانس (±20 % من الوسيط)</string>
+    <string name="growth_lot_ready">جاهزة للبيع</string>
+    <string name="growth_lot_ready_soon">جاهزة قريبًا (≤ 30 ي): %1$d</string>
+    <string name="growth_lot_laggards">المتأخرون</string>
+    <string name="growth_lot_laggards_hint">وزن &lt; 80 % من الوزن الوسيط للمجموعة: يوصى بمجموعة تدارك (حصة أكثف، فحص صحي).</string>
+    <string name="growth_lot_stale">بلا وزن حديث (&gt; 30 ي)</string>
+    <string name="growth_lot_never_weighed">لم يُوزن أبدًا</string>
+    <string name="growth_lot_detail">تفصيل المجموعة</string>
+    <string name="growth_lot_default_target">هدف افتراضي: %1$s كغ لبعض الحيوانات — حدّد أهدافك حسب السلالة والجنس والعمر.</string>
+    <string name="growth_col_gmq">النمو (كغ/ي)</string>
+    <string name="growth_col_target">الهدف (كغ)</string>
+    <string name="growth_session_title">وزن المجموعة</string>
+    <string name="growth_session_hint">تاريخ موحّد، وزن واحد لكل حيوان. حقل فارغ = يُتجاهل. الوزن المسجّل اليوم معروض؛ الحفظ يضيف سطرًا جديدًا.</string>
+    <string name="growth_session_save">حفظ الجلسة</string>
+    <string name="growth_session_saved">تم تسجيل %1$d وزنات.</string>
+    <string name="growth_session_existing">مسجّل: %1$s كغ</string>
+    <string name="growth_error_session_empty">أدخل وزنًا واحدًا على الأقل.</string>
+    <string name="growth_error_session_invalid">أوزان غير صالحة: صحّح الأسطر المشار إليها (عدد موجب).</string>
+    <string name="growth_error_no_lot">اختر مجموعة.</string>
+    <string name="growth_error_target_duplicate">يوجد هدف نشط بنفس السلالة والجنس والعمر.</string>
+    <string name="growth_fcr_title">معامل التحويل (مقدّر)</string>
+    <string name="growth_fcr_hint">كغ م.ج موزّعة موثّقة / كغ نمو مقاس، بين أول وآخر وزن في المجموعة. تُحسب فقط التوزيعات بعلف معروف.</string>
+    <string name="growth_fcr_ratio">معامل التحويل</string>
+    <string name="growth_fcr_value">%1$s كغ م.ج / كغ نمو</string>
+    <string name="growth_fcr_gain">النمو المقاس</string>
+    <string name="growth_fcr_dm">م.ج موزّعة موثّقة</string>
+    <string name="growth_fcr_coverage">توزيعات موثّقة: %1$d / %2$d</string>
+    <string name="growth_fcr_window">النافذة: %1$s ← %2$s</string>
+    <string name="growth_fcr_none">لا توزيع مسجّل لهذه المجموعة بين وزنين: المعامل غير قابل للحساب.</string>
+    <string name="growth_fcr_no_gain">نمو معدوم أو سالب في النافذة: لا معنى للمعامل.</string>
+    <string name="growth_target_progress_title">الهدف عند عمر آخر وزن</string>
+    <string name="growth_target_expected">الوزن المتوقع (مستنبط)</string>
+    <string name="growth_target_deviation">الفارق: %1$s %%</string>
+    <string name="growth_target_alert">فارق &gt; 10 %: صحّح الآن (الحصة، الطفيليات) لا في النهاية.</string>
+    <string name="growth_target_ok">ضمن الهدف (±10 %).</string>
+    <string name="growth_target_no_birthdate">تاريخ الميلاد مجهول: المقارنة بالهدف غير متاحة.</string>
+    <string name="growth_target_none_hint">لا هدف لهذه السلالة/الجنس: حدّد هدفًا مؤرّخًا لقيادة النمو.</string>
+    <string name="growth_target_open">تحديد أهداف</string>
+    <string name="growth_required_gmq">النمو المطلوب</string>
+    <string name="growth_required_gmq_value">%1$s كغ/ي لبلوغ %2$s كغ في %3$s</string>
+    <string name="growth_required_gmq_overdue">استحقاق الهدف تجاوز (%1$s).</string>
+    <string name="growth_commercial_target">الهدف التجاري</string>
+    <string name="growth_commercial_target_user">هدف مُدخل</string>
+    <string name="growth_commercial_target_default">افتراضي موثّق</string>
+    <string name="growth_curve_weight">الوزن</string>
+    <string name="growth_curve_targets">الأهداف</string>
+    <string name="growth_curve_hint_tap">المس نقطة لعرض التفاصيل</string>
+    <string name="growth_weighing_edit">تعديل الوزن</string>
+    <string name="growth_weighing_duplicate">يوجد وزن مسجّل اليوم (%1$s كغ). الحفظ يضيف سطرًا جديدًا.</string>
+    <string name="growth_weighing_delete">حذف الوزن</string>
+    <string name="growth_weighing_delete_message">حذف منطقي لهذا الوزن؟ تبقى البيانات قابلة للمزامنة.</string>
+    <string name="growth_target_edit">تعديل الهدف</string>
+    <string name="growth_target_delete">حذف الهدف</string>
+    <string name="growth_target_delete_message">حذف منطقي للهدف %1$d ي · %2$s كغ؟ يبقى قابلًا للمزامنة.</string>
+</resources>

@@ -1,0 +1,140 @@
+package com.ovigest.feature.advice
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import com.ovigest.core.advice.AdviceCategory
+import com.ovigest.core.advice.AdviceManager
+import com.ovigest.core.advice.AdviceModule
+import com.ovigest.core.advice.AdvicePriority
+import com.ovigest.core.advice.AdviceTip
+import com.ovigest.core.domain.repository.SettingsRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class AdviceUiState(
+    val modules: List<AdviceModule> = emptyList(),
+    val module: AdviceModule? = null,
+    val tips: List<AdviceTip> = emptyList(),
+    val total: Int = 0,
+    val query: String = "",
+    val categories: Set<AdviceCategory> = emptySet(),
+    val priorities: Set<AdvicePriority> = emptySet(),
+    val favoritesOnly: Boolean = false,
+    val sortByTheme: Boolean = false,
+    val favorites: Set<String> = emptySet(),
+    val detail: AdviceTip? = null,
+    val enabled: Boolean = true,
+    val loading: Boolean = true,
+    /** Langue de CONTENU résolue (fr/en/ar) — pilotée par la préférence Advice, pas par l'app. */
+    val language: String = "fr",
+)
+
+/**
+ * LOT ADVICE+ — le catalogue ET le détail suivent la langue de contenu persistée
+ * (AdviceManager.language), indépendante de la langue de l'application. Un changement
+ * de langue depuis le popup ou le détail : recharge le catalogue dans la nouvelle langue
+ * et retraduit le conseil ouvert via son id stable — la feuille de détail reste ouverte.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class AdviceViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val manager: AdviceManager,
+    private val settingsRepository: SettingsRepository,
+) : ViewModel() {
+    private val route = savedStateHandle.toRoute<AdviceRoute>()
+    private val modules = manager.availableModules()
+
+    private val selected = MutableStateFlow(AdviceModule.fromKey(route.moduleKey) ?: modules.firstOrNull())
+    private val query = MutableStateFlow("")
+    private val categories = MutableStateFlow<Set<AdviceCategory>>(emptySet())
+    private val priorities = MutableStateFlow<Set<AdvicePriority>>(emptySet())
+    private val favoritesOnly = MutableStateFlow(false)
+    private val sortByTheme = MutableStateFlow(false)
+    private val detail = MutableStateFlow<AdviceTip?>(null)
+
+    private val catalog = combine(selected, manager.language) { module, lang -> module to lang }
+        .flatMapLatest { (module, lang) ->
+            flow { emit(if (module == null) emptyList() else manager.catalog(module, lang)) }
+        }
+
+    val state: StateFlow<AdviceUiState> = combine(
+        combine(selected, catalog, manager.favorites) { module, tips, favs -> Triple(module, tips, favs) },
+        combine(query, categories, priorities) { q, c, p -> Triple(q, c, p) },
+        combine(favoritesOnly, sortByTheme, manager.enabled) { f, s, e -> Triple(f, s, e) },
+        detail,
+        manager.language,
+    ) { (module, tips, favs), (q, cats, pris), (favOnly, byTheme, enabled), openTip, lang ->
+        val filtered = tips.filter { tip ->
+            (q.isBlank() || tip.title.contains(q, true) || tip.body.contains(q, true) || tip.theme.contains(q, true)) &&
+                (cats.isEmpty() || tip.category in cats) &&
+                (pris.isEmpty() || tip.priority in pris) &&
+                (!favOnly || tip.id in favs)
+        }.let { list ->
+            if (byTheme) list.sortedWith(compareBy({ it.theme }, { it.priority.ordinal }))
+            else list.sortedWith(compareBy({ it.priority.ordinal }, { it.theme }))
+        }
+        AdviceUiState(
+            modules = modules, module = module, tips = filtered, total = tips.size,
+            query = q, categories = cats, priorities = pris, favoritesOnly = favOnly,
+            sortByTheme = byTheme, favorites = favs, detail = openTip, enabled = enabled, loading = false,
+            language = AdviceManager.normalizeLanguage(lang ?: java.util.Locale.getDefault().language),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AdviceUiState(modules = modules))
+
+    init {
+        // Ouverture directe sur un conseil (depuis la carte contextuelle).
+        route.tipId?.let { id ->
+            viewModelScope.launch {
+                val module = AdviceModule.fromKey(route.moduleKey) ?: selected.value ?: return@launch
+                detail.value = manager.tipById(module, id)
+                manager.markSeen(id)
+            }
+        }
+        // Langue modifiée à chaud : le conseil ouvert est retraduit (même id), feuille conservée.
+        viewModelScope.launch {
+            manager.language.collect {
+                val open = detail.value ?: return@collect
+                detail.value = manager.tipById(open.module, open.id) ?: open
+            }
+        }
+    }
+
+    fun selectModule(module: AdviceModule) { selected.value = module }
+    fun setQuery(value: String) { query.value = value }
+
+    fun toggleCategory(category: AdviceCategory) {
+        categories.update { if (category in it) it - category else it + category }
+    }
+
+    fun togglePriority(priority: AdvicePriority) {
+        priorities.update { if (priority in it) it - priority else it + priority }
+    }
+
+    fun toggleFavoritesOnly() { favoritesOnly.update { !it } }
+    fun toggleSort() { sortByTheme.update { !it } }
+
+    fun openDetail(tip: AdviceTip) {
+        detail.value = tip
+        viewModelScope.launch { manager.markSeen(tip.id) }
+    }
+
+    fun closeDetail() { detail.value = null }
+    fun toggleFavorite(id: String) { viewModelScope.launch { manager.toggleFavorite(id) } }
+    fun setEnabled(enabled: Boolean) { viewModelScope.launch { settingsRepository.setAdviceEnabled(enabled) } }
+
+    /** Langue de CONTENU uniquement (fr/en/ar) — la langue générale de l'app n'est pas touchée. */
+    fun setLanguage(tag: String) { viewModelScope.launch { manager.setLanguage(tag) } }
+}

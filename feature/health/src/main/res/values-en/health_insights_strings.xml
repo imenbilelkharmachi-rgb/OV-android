@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H2 Health: independent module strings (English). -->
+<resources>
+    <string name="health_tab_insights">Insights</string>
+    <string name="insights_kpi_title">Indicators (30 days)</string>
+    <string name="insights_incidence">Morbidity (alive flock)</string>
+    <string name="insights_refugia">Refugia (FAMACHA 1–2)</string>
+    <string name="insights_boosters_due">Overdue vaccine boosters</string>
+    <string name="insights_withdrawals_active">Animals under withdrawal</string>
+    <string name="insights_triage_title">Targeted treatment (FAMACHA / FEC)</string>
+    <string name="insights_triage_empty">No candidate: no usable coprology.</string>
+    <string name="insights_treat_now">Treat now (FAMACHA 4–5) — keep others as refugia</string>
+    <string name="insights_recheck">Recheck (FAMACHA 3 or high FEC)</string>
+    <string name="insights_famacha">FAMACHA score</string>
+    <string name="insights_epg">FEC (eggs/g)</string>
+    <string name="insights_test_date">Test date</string>
+    <string name="insights_fecrt_title">Dewormer efficacy (FECRT, 10–14 d)</string>
+    <string name="insights_fecrt_empty">No coprology pair 10–14 days apart.</string>
+    <string name="insights_fecrt_effective">Effective (≥ 95%)</string>
+    <string name="insights_fecrt_suspect">Suspected resistance (&lt; 95%) — vet advice</string>
+    <string name="insights_fecrt_pair">FEC before → after</string>
+    <string name="insights_recurrence_title">Recurrences (≤ 30 days, same drug)</string>
+    <string name="insights_recurrence_empty">No recurrence.</string>
+    <string name="insights_recurrence_days">Re-treated after %1$d d</string>
+    <string name="insights_quarantine_title">Quarantines to review</string>
+    <string name="insights_quarantine_empty">No overdue quarantine.</string>
+    <string name="insights_quarantine_overdue">Planned end exceeded by %1$d d</string>
+    <string name="insights_withdrawal_title">Sanitary safety: withdrawal periods</string>
+    <string name="insights_withdrawal_empty">No animal under withdrawal.</string>
+    <string name="insights_meat">Meat</string>
+    <string name="insights_milk">Milk</string>
+    <string name="insights_days_left">%1$d d left</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône vectorielle : mouton stylisé (aucun PNG requis, minSdk 34 ≥ 26). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Corps (laine) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,50 m-14,0 a14,12 0 1,1 28,0 a14,12 0 1,1 -28,0" />
+    <!-- Tête -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M60,44 m-9,0 a9,8 0 1,1 18,0 a9,8 0 1,1 -18,0" />
+    <!-- Oreille -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M66,36 m-4,0 a4,2.5 0 1,1 8,0 a4,2.5 0 1,1 -8,0" />
+    <!-- Queue -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M24,46 m-3,0 a3,3 0 1,1 6,0 a3,3 0 1,1 -6,0" />
+    <!-- Pattes -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,60 h4 v12 h-4 z M42,60 h4 v12 h-4 z" />
+    <!-- Œil -->
+    <path
+        android:fillColor="#FF1B5E20"
+        android:pathData="M63,42 m-1.5,0 a1.5,1.5 0 1,1 3,0 a1.5,1.5 0 1,1 -3,0" />
+</vector>

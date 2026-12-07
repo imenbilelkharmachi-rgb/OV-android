@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H3 Santé : session par lot (français). -->
+<resources>
+    <string name="health_session_treat_lot">Traiter le lot</string>
+    <string name="health_session_start">Lancer la session</string>
+    <string name="health_session_medication">Médicament</string>
+    <string name="health_session_dose">Dose</string>
+    <string name="health_session_unit">Unité</string>
+    <string name="health_session_route">Voie d’administration</string>
+    <string name="health_session_date">Date (AAAA-MM-JJ)</string>
+    <string name="health_session_duration">Durée (jours)</string>
+    <string name="health_session_meat">Attente viande (jours)</string>
+    <string name="health_session_milk">Attente lait (jours)</string>
+    <string name="health_session_prescriber">Prescripteur</string>
+    <string name="health_session_notes">Notes</string>
+    <string name="health_session_block_name">Nom de médicament requis.</string>
+    <string name="health_session_block_vaccine">Vaccin requis.</string>
+    <string name="health_session_block_duration">Durée invalide (≥ 1 jour).</string>
+    <string name="health_session_block_withdrawal">Délai d’attente invalide (≥ 0).</string>
+    <string name="health_session_block_future">La date ne peut pas être future.</string>
+    <string name="health_session_block_no_animals">Aucun animal vivant dans ce lot.</string>
+    <string name="health_session_success">%1$d animaux enregistrés.</string>
+    <string name="health_session_partial">%1$d enregistrés, %2$d en échec — relancez pour compléter.</string>
+    <string name="health_session_already_done">%1$d déjà saisis (ignorés).</string>
+</resources>

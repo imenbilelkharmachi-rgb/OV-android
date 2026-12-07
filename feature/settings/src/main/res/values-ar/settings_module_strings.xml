@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Réglages : chaînes indépendantes du module (arabe, RTL). -->
+<resources>
+    <string name="settings_module_subtitle">الضيعة واللغة والعملة والخيارات. يُحفظ كل إعداد فورًا على هذا الجهاز.</string>
+    <!-- Exploitation -->
+    <string name="settings_farm_create">إنشاء الضيعة</string>
+    <string name="settings_farm_dialog_title">الضيعة</string>
+    <string name="settings_farm_created">أُنشئت في</string>
+    <string name="settings_farm_country">البلد</string>
+    <string name="settings_farm_saved">تم حفظ الضيعة.</string>
+    <string name="settings_farm_country_hint">تغيير البلد لا يغيّر العملة: يبقى اختيارك للعملة محفوظًا.</string>
+    <!-- Langue -->
+    <string name="settings_language_hint">التغيير فوري ودائم. العربية تقلب الواجهة كلها إلى RTL (مرآة).</string>
+    <!-- Devise -->
+    <string name="settings_currency_hint">عملة نشطة واحدة لكل ضيعة. تغيير العملة لا يحوّل المبالغ المسجّلة.</string>
+    <string name="settings_currency_decimals">الخانات العشرية</string>
+    <string name="settings_currency_change_title">تغيير العملة؟</string>
+    <string name="settings_currency_change_message">تحتفظ المبالغ الموجودة بقيمتها الرقمية: لا يُحوَّل شيء (%1$s ← %2$s). جمع عملتين ينتج مجاميع خاطئة. يُنصح بذلك في بداية السنة فقط.</string>
+    <string name="settings_currency_changed">العملة النشطة: %1$s.</string>
+    <!-- Affichage -->
+    <string name="settings_high_contrast_desc">يعزّز التباين في التطبيق كله للقراءة تحت الشمس.</string>
+    <string name="settings_dynamic_color_desc">ألوان Material You تتبع نظام أندرويد. عند التعطيل تبقى لوحة OVIGEST بتباين مضبوط.</string>
+    <string name="settings_display_contrast_note">يُطبَّق التباين العالي فورًا؛ الألوان الديناميكية تبقى ذات الأولوية إن فُعّلت.</string>
+    <!-- Données & assistance -->
+    <string name="settings_milk_desc">يعرض الحليب والتسليمات في الإنتاج. التعطيل يخفي التبويب دون حذف الحلبات المسجّلة.</string>
+    <string name="settings_data_title">البيانات والمساعدة</string>
+    <string name="settings_backup_title">نسخ احتياطي تلقائي يومي</string>
+    <string name="settings_backup_desc">أرشيف مشفّر مرتبط بهذا الجهاز. للنقل أنشئ نسخة يدوية بكلمة مرور في وحدة النسخ الاحتياطي.</string>
+</resources>

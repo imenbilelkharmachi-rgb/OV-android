@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème framework minimal : tout le rendu réel est dans Compose (OvigestTheme). -->
+    <style name="Theme.Ovigest" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

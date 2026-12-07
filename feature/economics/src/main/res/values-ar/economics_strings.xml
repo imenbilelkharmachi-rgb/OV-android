@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E3/E4 Économie : chaînes indépendantes (arabe, RTL). -->
+<resources>
+    <string name="economics_tab_planning">الميزانية والسيولة</string>
+    <string name="economics_budget_title">الميزانية الشهرية (الشهر الجاري)</string>
+    <string name="economics_budget_hint">أظرفة شهرية حسب صنف المصروف، تُقارن بالفعلي للشهر الجاري (مستقلة عن الفترة المعروضة).</string>
+    <string name="economics_budget_set">تحديد ظرف شهري</string>
+    <string name="economics_budget_edit">تعديل الظرف</string>
+    <string name="economics_budget_amount">المبلغ الشهري</string>
+    <string name="economics_budget_empty">لا ظرف ولا مصروف هذا الشهر.</string>
+    <string name="economics_budget_none">بدون ظرف</string>
+    <string name="economics_budget_remove">إزالة</string>
+    <string name="economics_budget_remaining">المتبقي</string>
+    <string name="economics_budget_over">متجاوز</string>
+    <string name="economics_budget_spent">%1$s / %2$s</string>
+    <string name="economics_budget_total">مجموع الأظرفة / شهر</string>
+    <string name="economics_cash_title">السيولة التوقعية</string>
+    <string name="economics_cash_on_hand">السيولة المتاحة حاليًا</string>
+    <string name="economics_cash_set">تحديد السيولة</string>
+    <string name="economics_cash_hint">نقطة انطلاق التوقع. اتركه فارغًا للمسح.</string>
+    <string name="economics_cash_none">غير مُدخلة</string>
+    <string name="economics_sales_title">مبيعات متوقعة</string>
+    <string name="economics_sale_add">إضافة بيع متوقع</string>
+    <string name="economics_sale_label">البيان (مثال: بيع العيد)</string>
+    <string name="economics_sale_amount">المبلغ المتوقع</string>
+    <string name="economics_sale_empty">لا مبيعات متوقعة.</string>
+    <string name="economics_sale_delete">حذف البيع المتوقع</string>
+    <string name="economics_sale_delete_message">حذف « %1$s » من التخطيط؟ لا تُمسّ أي مداخيل مسجّلة.</string>
+    <string name="economics_projection_title">توقع على 6 أشهر</string>
+    <string name="economics_projection_hint">تقدير: السيولة المُدخلة + المبيعات المتوقعة − الأظرفة الشهرية، ابتداءً من الشهر التالي.</string>
+    <string name="economics_projection_insufficient">أدخل السيولة المتاحة وظرفًا شهريًا واحدًا على الأقل للتوقع.</string>
+    <string name="economics_projection_trough">فراغ سيولة متوقع: %1$s</string>
+    <string name="economics_col_month">الشهر</string>
+    <string name="economics_col_income">مداخيل</string>
+    <string name="economics_col_expense">مصاريف</string>
+    <string name="economics_col_balance">الرصيد</string>
+    <string name="economics_prices_title">دفتر أسعار السوق</string>
+    <string name="economics_prices_hint">دوّن الأسعار الملاحظة (التاريخ، المنتج، الوحدة): مرجعك الموسمي الخاص، أوثق من إشاعة السوق.</string>
+    <string name="economics_price_add">تدوين سعر</string>
+    <string name="economics_price_product">المنتج (مثال: حمل حي)</string>
+    <string name="economics_price_unit">الوحدة (مثال: كغ حي، ل)</string>
+    <string name="economics_price_amount">السعر</string>
+    <string name="economics_price_empty">لا سعر مدوّن.</string>
+    <string name="economics_price_latest">الأخير: %1$s (%2$s)</string>
+    <string name="economics_price_mean">المتوسط: %1$s · n=%2$d</string>
+    <string name="economics_price_delete">حذف التدوين</string>
+    <string name="economics_price_delete_message">حذف تدوين « %1$s » ؟</string>
+    <string name="economics_expense_donut">توزيع المصاريف (الفترة)</string>
+    <string name="economics_trend_title">المداخيل والمصاريف (12 شهرًا)</string>
+    <string name="economics_trend_hint">المس شهرًا لعرض التفاصيل</string>
+    <string name="economics_error_amount">مبلغ غير صالح (عدد موجب).</string>
+    <string name="economics_error_label">البيان والمنتج والوحدة إجبارية.</string>
+    <string name="economics_error_sale_past">لا يمكن تأريخ بيع متوقع في الماضي.</string>
+    <string name="economics_error_price_future">لا يمكن تأريخ سعر مدوّن في المستقبل.</string>
+</resources>

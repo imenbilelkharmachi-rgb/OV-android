@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Rappels quotidiens (API 33+) ; demandée à l'activation dans l'écran,
+         re-vérifiée par TaskNotifications avant toute émission. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+</manifest>

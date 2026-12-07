@@ -1,0 +1,154 @@
+# ============================================================
+# ANDROID APPLICATION - GITIGNORE
+# Kotlin / Gradle / Android Studio / Jetpack Compose
+# ============================================================
+
+# ------------------------------------------------------------
+# 1. GRADLE - CACHE AND BUILD
+# ------------------------------------------------------------
+.gradle/
+**/.gradle/
+build/
+**/build/
+
+# ------------------------------------------------------------
+# 2. ANDROID STUDIO / INTELLIJ IDEA
+# ------------------------------------------------------------
+.idea/
+**/.idea/
+*.iml
+*.ipr
+*.iws
+out/
+
+# ------------------------------------------------------------
+# 3. KOTLIN
+# ------------------------------------------------------------
+.kotlin/
+**/.kotlin/
+*.class
+*.kotlin_module
+
+# ------------------------------------------------------------
+# 4. ANDROID BUILD OUTPUTS
+# ------------------------------------------------------------
+**/intermediates/
+**/generated/
+**/outputs/
+**/tmp/
+**/cxx/
+**/.externalNativeBuild/
+**/.cxx/
+
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# ------------------------------------------------------------
+# 5. LOCAL CONFIGURATION
+# ------------------------------------------------------------
+local.properties
+secrets.properties
+**/secrets.properties
+
+# ------------------------------------------------------------
+# 6. SIGNING KEYS AND CERTIFICATES
+# ------------------------------------------------------------
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+
+# ------------------------------------------------------------
+# 7. LOGS AND TEMPORARY FILES
+# ------------------------------------------------------------
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# ------------------------------------------------------------
+# 8. OPERATING SYSTEM FILES
+# ------------------------------------------------------------
+.DS_Store
+**/.DS_Store
+Thumbs.db
+Desktop.ini
+.Trashes
+ehthumbs.db
+
+# ------------------------------------------------------------
+# 9. FIREBASE / GOOGLE SERVICES
+# ------------------------------------------------------------
+# Keep excluded only if the file contains configuration
+# that should not be published.
+google-services.json
+GoogleService-Info.plist
+
+# ------------------------------------------------------------
+# 10. NODE.JS (IF USED)
+# ------------------------------------------------------------
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ------------------------------------------------------------
+# 11. PYTHON (IF USED)
+# ------------------------------------------------------------
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# ------------------------------------------------------------
+# 12. TEST REPORTS AND GENERATED REPORTS
+# ------------------------------------------------------------
+**/reports/
+**/test-results/
+
+# ------------------------------------------------------------
+# 13. ANDROID PROFILING AND DEBUGGING
+# ------------------------------------------------------------
+*.hprof
+*.prof
+*.trace
+captures/
+
+# ============================================================
+# IMPORTANT PRECAUTIONS
+# ============================================================
+
+# DO NOT IGNORE:
+# - build.gradle / build.gradle.kts
+# - settings.gradle / settings.gradle.kts
+# - gradle.properties
+# - gradle/libs.versions.toml
+# - gradlew / gradlew.bat
+# - gradle/wrapper/gradle-wrapper.jar
+# - AndroidManifest.xml
+# - Kotlin source files (*.kt)
+# - Java source files (*.java)
+# - XML resources and layouts
+# - JSON assets and application data
+# - Localization resources (ar, fr, en)
+# - Database schemas and migration files
+# - Documentation and README files
+
+# SECURITY:
+# - Never publish passwords, API keys or access tokens.
+# - Never publish private signing keys or certificates.
+# - Review configuration files before pushing to GitHub.
+# - Keep necessary non-secret configuration files versioned.
+
+# ============================================================
+# END OF ANDROID GITIGNORE
+# ============================================================

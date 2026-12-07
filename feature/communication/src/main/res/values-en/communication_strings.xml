@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT COMMUNICATION — independent module strings (English). -->
+<resources>
+    <string name="comm_title">Communication &amp; sharing</string>
+    <string name="comm_tab_contacts">Contacts</string>
+    <string name="comm_tab_journal">Log</string>
+    <string name="comm_tab_dossier">Dossiers</string>
+    <string name="comm_save">Save</string>
+    <string name="comm_saving">Saving…</string>
+    <string name="comm_close">Close</string>
+    <string name="comm_back">Back</string>
+    <string name="comm_all">All</string>
+    <string name="comm_none">None</string>
+
+    <string name="comm_contact_add">New contact</string>
+    <string name="comm_contact_edit">Edit contact</string>
+    <string name="comm_contact_delete">Delete contact</string>
+    <string name="comm_contact_delete_msg">Delete “%1$s”? The exchange log is kept.</string>
+    <string name="comm_contacts_empty">No contact yet. Add your vet, advisor or buyer.</string>
+    <string name="comm_search_contact">Name, organisation, phone…</string>
+    <string name="comm_contact_optional">Contact (optional)</string>
+    <string name="comm_field_name">Name</string>
+    <string name="comm_field_category">Category</string>
+    <string name="comm_field_phone">Phone</string>
+    <string name="comm_field_email">Email</string>
+    <string name="comm_field_org">Organisation / practice</string>
+    <string name="comm_field_notes">Notes</string>
+    <string name="comm_field_subject">Subject</string>
+    <string name="comm_field_channel">Channel</string>
+
+    <string name="comm_cat_vet">Veterinarian</string>
+    <string name="comm_cat_advisor">Livestock advisor</string>
+    <string name="comm_cat_supplier">Supplier</string>
+    <string name="comm_cat_buyer">Buyer</string>
+    <string name="comm_cat_lab">Laboratory</string>
+    <string name="comm_cat_coop">Cooperative</string>
+    <string name="comm_cat_other">Other</string>
+
+    <string name="comm_action_call">Call</string>
+    <string name="comm_action_sms">SMS</string>
+    <string name="comm_action_email">Email</string>
+    <string name="comm_action_whatsapp">WhatsApp</string>
+    <string name="comm_prepare_dossier">Prepare a dossier</string>
+    <string name="comm_quick_note">The action opens the chosen app and is logged as a prepared exchange.</string>
+    <string name="comm_log_call">Phone call prepared</string>
+    <string name="comm_log_sms">SMS prepared</string>
+    <string name="comm_log_email">Email prepared</string>
+    <string name="comm_log_whatsapp">WhatsApp message prepared</string>
+
+    <string name="comm_journal_add">Log an exchange</string>
+    <string name="comm_exchanges_empty">No exchange logged yet.</string>
+    <string name="comm_exchange_delete">Delete exchange</string>
+    <string name="comm_exchange_delete_msg">Remove “%1$s” from the log?</string>
+    <string name="comm_animals_count">%1$d linked animal(s)</string>
+    <string name="comm_channel_call">Call</string>
+    <string name="comm_channel_visit">Visit</string>
+    <string name="comm_channel_sms">SMS</string>
+    <string name="comm_channel_email">Email</string>
+    <string name="comm_channel_messaging">Messaging</string>
+    <string name="comm_channel_share">Share</string>
+    <string name="comm_channel_note">Note</string>
+
+    <string name="comm_dossier_animals">Animals to include</string>
+    <string name="comm_selected_count">%1$d selected</string>
+    <string name="comm_search_animal">Code, name…</string>
+    <string name="comm_animals_empty">No animal recorded in the flock.</string>
+    <string name="comm_dossier_content">Dossier content</string>
+    <string name="comm_content_identity">Identification</string>
+    <string name="comm_content_treatments">Treatments and withdrawal periods</string>
+    <string name="comm_content_vaccinations">Vaccinations and boosters</string>
+    <string name="comm_content_observations">Procedures and observations</string>
+    <string name="comm_content_photos">Attached photos</string>
+    <string name="comm_content_notes">Notes</string>
+
+    <string name="comm_dossier_media">Photos &amp; files</string>
+    <string name="comm_media_empty">No media. Take a photo or import a file.</string>
+    <string name="comm_capture_photo">Photo</string>
+    <string name="comm_capture_gallery">Gallery</string>
+    <string name="comm_capture_file">File</string>
+    <string name="comm_capture_audio">Audio</string>
+    <string name="comm_media_delete">Delete media</string>
+    <string name="comm_media_delete_msg">Permanently delete “%1$s”?</string>
+    <string name="comm_kind_photo">Photo</string>
+    <string name="comm_kind_video">Video</string>
+    <string name="comm_kind_audio">Audio</string>
+    <string name="comm_kind_document">Document</string>
+
+    <string name="comm_recipient">Recipient (optional)</string>
+    <string name="comm_privacy_note">Privacy: only the items ticked above are included. The dossier is generated offline on this device; sending is done by the app you choose. Every share is logged in the journal.</string>
+    <string name="comm_generate">Generate PDF dossier</string>
+    <string name="comm_generating">Generating…</string>
+    <string name="comm_ready_title">Ready: %1$s</string>
+    <string name="comm_ready_details">%1$d page(s) · %2$s</string>
+    <string name="comm_share_android">Share via Android</string>
+    <string name="comm_share_whatsapp">WhatsApp</string>
+    <string name="comm_share_confirm_title">Confirm sharing</string>
+    <string name="comm_share_confirm_msg">%1$d animal(s) and %2$d file(s) will be handed to the chosen app. Check the recipient before sending.</string>
+    <string name="comm_share_logged">Share logged in the journal.</string>
+    <string name="comm_dossier_invalid">Select at least one animal and one content section.</string>
+
+    <string name="comm_error_contact_name">Name required (120 characters max).</string>
+    <string name="comm_error_email">Invalid email address.</string>
+    <string name="comm_error_phone">Invalid phone number.</string>
+    <string name="comm_error_subject">Subject required (200 characters max).</string>
+    <string name="comm_error_import">Import failed: unreadable file.</string>
+    <string name="comm_error_too_large">File too large (25 MB max).</string>
+    <string name="comm_error_camera">Photo capture failed.</string>
+    <string name="comm_error_no_app">No app available for this action.</string>
+    <string name="comm_error_pdf">PDF generation failed.</string>
+    <string name="comm_error_storage">Private storage error.</string>
+    <string name="comm_error_recorder">No audio recorder available on this device.</string>
+
+    <string name="pdf_title">Sanitary dossier</string>
+    <string name="pdf_generated">Generated on %1$s</string>
+    <string name="pdf_identity">Identification</string>
+    <string name="pdf_treatments">Treatments</string>
+    <string name="pdf_vaccinations">Vaccinations</string>
+    <string name="pdf_observations">Procedures and observations</string>
+    <string name="pdf_photos">Attachments</string>
+    <string name="pdf_notes">Notes</string>
+    <string name="pdf_page">Page %1$d</string>
+    <string name="pdf_footer">OVIGEST PRO — generated offline</string>
+    <string name="pdf_code">Code</string>
+    <string name="pdf_name">Name</string>
+    <string name="pdf_ear_tag">Ear tag</string>
+    <string name="pdf_sex">Sex</string>
+    <string name="pdf_category">Category</string>
+    <string name="pdf_birth">Birth</string>
+    <string name="pdf_status">Status</string>
+    <string name="pdf_dose">Dose</string>
+    <string name="pdf_route">Route</string>
+    <string name="pdf_wait">Withdrawal meat %1$d d · milk %2$d d</string>
+    <string name="pdf_next_due">Booster: %1$s</string>
+    <string name="pdf_none">Nothing recorded.</string>
+</resources>

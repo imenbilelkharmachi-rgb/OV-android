@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT FINAL Production : chaînes INDÉPENDANTES du module (français). Additif. -->
+<resources>
+    <string name="production_custom_period">Personnalisée</string>
+    <string name="production_period_caption">Période : %1$s → %2$s</string>
+    <string name="production_hint_month">Touchez un mois pour le détail</string>
+    <string name="production_days_short">%1$d j</string>
+    <string name="production_reminder_created">Rappel créé.</string>
+    <string name="production_reminder_active">Rappel actif</string>
+    <string name="production_due_remind">Créer un rappel</string>
+    <string name="production_due_overdue">En retard</string>
+    <!-- Laine -->
+    <string name="production_wool_campaign_title">Campagne de tonte (période)</string>
+    <string name="production_staple_avg">Longueur de mèche moyenne</string>
+    <string name="production_quality_table_title">Répartition par qualité</string>
+    <string name="production_col_quality">Qualité</string>
+    <string name="production_col_count">Tontes</string>
+    <string name="production_col_kg">Kg</string>
+    <string name="production_col_share">Part</string>
+    <string name="production_wool_trend_title">Laine par mois (kg, 12 mois)</string>
+    <string name="production_due_title">Tontes à prévoir</string>
+    <string name="production_due_hint">Dernière tonte réelle + 12 mois (recommandation sourcée). Seuls les animaux déjà tondus au moins une fois apparaissent.</string>
+    <string name="production_due_empty">Aucune tonte à prévoir sous 60 jours.</string>
+    <string name="production_due_last">Dernière : %1$s</string>
+    <string name="production_due_date">Prévue : %1$s</string>
+    <string name="production_unsold_title">Laine disponible à la vente</string>
+    <string name="production_unsold_kg">%1$s kg non vendus</string>
+    <string name="production_unsold_none">Aucune tonte non vendue sur la période.</string>
+    <string name="production_sell_wool">Vendre la laine</string>
+    <string name="production_sold_badge">Vendue</string>
+    <string name="production_sale_price_wool">Prix par kg</string>
+    <string name="production_sale_wool_label">Vente laine %1$s → %2$s</string>
+    <string name="production_sale_created">Vente enregistrée : chaque tonte du lot est liée à la recette.</string>
+    <string name="production_error_price_positive">Le prix doit être un nombre positif.</string>
+    <string name="production_error_no_unsold">Aucune tonte non vendue sur la période.</string>
+    <!-- Lait -->
+    <string name="production_milk_kpi_title">Indicateurs lait (période)</string>
+    <string name="production_milk_ewes_recorded">Brebis enregistrées</string>
+    <string name="production_milk_fat_weighted">TB pondéré (litres)</string>
+    <string name="production_milk_protein_weighted">TP pondéré (litres)</string>
+    <string name="production_weighted_sample">n=%1$d</string>
+    <string name="production_milk_trend_title">Lait par mois (L, 12 mois)</string>
+    <string name="production_milk_individual">Traite individuelle</string>
+    <string name="production_session">Session</string>
+    <string name="production_session_morning">Matin</string>
+    <string name="production_session_evening">Soir</string>
+    <string name="production_session_single">Traite unique</string>
+    <string name="production_session_title">Feuille de traite</string>
+    <string name="production_session_hint">Brebis en lactation. Champ vide = ignorée. Le volume déjà saisi pour ce jour ET cette session est affiché : une seconde saisie s’ajoute.</string>
+    <string name="production_session_fat">TB session (%)</string>
+    <string name="production_session_protein">TP session (%)</string>
+    <string name="production_session_existing">déjà : %1$s L</string>
+    <string name="production_session_save">Enregistrer la session</string>
+    <string name="production_session_saved">%1$d traites enregistrées.</string>
+    <string name="production_session_empty_ewes">Aucune brebis au statut lactation. Enregistrez d’abord un agnelage avec agneau né vivant.</string>
+    <string name="production_error_session_empty">Saisissez au moins une quantité.</string>
+    <string name="production_error_session_invalid">Quantités invalides : corrigez les lignes signalées (nombre positif).</string>
+    <string name="production_ewe_title">Suivi par brebis</string>
+    <string name="production_ewe_select">Brebis</string>
+    <string name="production_ewe_none">Sélectionnez une brebis pour suivre sa lactation.</string>
+    <string name="production_lactation_title">Lactation courante (dérivée de l’agnelage)</string>
+    <string name="production_lactation_rank">Lactation n°</string>
+    <string name="production_lactation_start">Début (mise bas)</string>
+    <string name="production_lactation_day_today">Jour de lactation aujourd’hui</string>
+    <string name="production_lactation_total">Cumul enregistré</string>
+    <string name="production_lactation_avg">Moyenne / jour enregistré</string>
+    <string name="production_lactation_peak">Pic journalier</string>
+    <string name="production_lactation_none">Aucun agnelage avec né vivant connu pour cette brebis : la lactation ne peut pas être datée.</string>
+    <string name="production_lactation_history">Historique des lactations</string>
+    <string name="production_lactation_curve">Courbe de lactation (jours enregistrés)</string>
+    <string name="production_lactation_curve_hint">Au moins deux jours enregistrés sont nécessaires pour tracer la courbe.</string>
+    <!-- Tarissement -->
+    <string name="production_dryoff_title">Tarissement à planifier</string>
+    <string name="production_dryoff_hint">Brebis encore en lactation avec une mise bas prévue : tarir 30 jours avant (recommandation sourcée). La date est calculée depuis le diagnostic de gestation.</string>
+    <string name="production_dryoff_empty">Aucune brebis en lactation à tarir sous 45 jours.</string>
+    <string name="production_dryoff_date">Tarir le : %1$s</string>
+    <string name="production_dryoff_expected">Mise bas prévue : %1$s</string>
+    <string name="production_dryoff_mark">Tarir</string>
+    <string name="production_dry_marked">Brebis tarie : statut mis à jour et rappel résolu.</string>
+    <!-- Livraisons -->
+    <string name="production_tab_deliveries">Livraisons</string>
+    <string name="production_delivery_title">Registre des livraisons (période)</string>
+    <string name="production_delivery_add">Nouvelle livraison</string>
+    <string name="production_delivery_empty">Aucune livraison sur la période.</string>
+    <string name="production_delivery_count">Livraisons</string>
+    <string name="production_delivery_liters">Litres livrés</string>
+    <string name="production_delivery_amount">Montant</string>
+    <string name="production_delivery_avg_price">Prix moyen réalisé / L</string>
+    <string name="production_delivery_liters_label">Litres</string>
+    <string name="production_delivery_base_price">Prix de base / L</string>
+    <string name="production_delivery_fat_bonus">Bonus TB / point</string>
+    <string name="production_delivery_protein_bonus">Bonus TP / point</string>
+    <string name="production_delivery_final_price">Prix final / L</string>
+    <string name="production_delivery_record_income">Enregistrer comme recette</string>
+    <string name="production_reference_caption">Références de paiement : TB %1$s %% · TP %2$s %%. Un taux non mesuré n’applique ni bonus ni pénalité.</string>
+    <string name="production_delivery_income_badge">Recette liée</string>
+    <string name="production_delivery_no_income">Transformation / consommation</string>
+    <string name="production_delivery_label">Livraison lait %1$s</string>
+    <string name="production_delivery_created">Livraison enregistrée.</string>
+    <string name="production_delivery_delete">Supprimer la livraison</string>
+    <string name="production_delivery_delete_message">Supprimer logiquement cette livraison ? La recette liée est conservée dans l’historique financier et déliée.</string>
+    <string name="production_delivery_deleted">Livraison supprimée.</string>
+    <string name="production_error_delivery_values">Valeurs de livraison invalides (litres et prix positifs, taux entre 0 et 100).</string>
+    <string name="production_error_bonus_invalid">Les bonus par point doivent être positifs ou nuls.</string>
+</resources>

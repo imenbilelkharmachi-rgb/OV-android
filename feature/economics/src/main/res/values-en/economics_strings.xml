@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E3/E4 Economics: independent module strings (English). -->
+<resources>
+    <string name="economics_tab_planning">Budget &amp; Cash</string>
+    <string name="economics_budget_title">Monthly budget (current month)</string>
+    <string name="economics_budget_hint">Envelopes per expense category, compared with the current month’s actuals (independent of the displayed period).</string>
+    <string name="economics_budget_set">Set an envelope</string>
+    <string name="economics_budget_edit">Edit envelope</string>
+    <string name="economics_budget_amount">Monthly amount</string>
+    <string name="economics_budget_empty">No envelope or expense this month.</string>
+    <string name="economics_budget_none">No envelope</string>
+    <string name="economics_budget_remove">Remove</string>
+    <string name="economics_budget_remaining">Remaining</string>
+    <string name="economics_budget_over">Over budget</string>
+    <string name="economics_budget_spent">%1$s / %2$s</string>
+    <string name="economics_budget_total">Total envelopes / month</string>
+    <string name="economics_cash_title">Cash-flow forecast</string>
+    <string name="economics_cash_on_hand">Current available cash</string>
+    <string name="economics_cash_set">Set cash on hand</string>
+    <string name="economics_cash_hint">Starting point of the projection. Leave empty to clear.</string>
+    <string name="economics_cash_none">Not set</string>
+    <string name="economics_sales_title">Expected sales</string>
+    <string name="economics_sale_add">Add an expected sale</string>
+    <string name="economics_sale_label">Label (e.g. Eid sale)</string>
+    <string name="economics_sale_amount">Expected amount</string>
+    <string name="economics_sale_empty">No expected sale.</string>
+    <string name="economics_sale_delete">Delete expected sale</string>
+    <string name="economics_sale_delete_message">Remove “%1$s” from planning? No recorded income is touched.</string>
+    <string name="economics_projection_title">6-month projection</string>
+    <string name="economics_projection_hint">Estimate: entered cash + expected sales − monthly envelopes, starting next month.</string>
+    <string name="economics_projection_insufficient">Enter available cash and at least one monthly envelope to project.</string>
+    <string name="economics_projection_trough">Cash trough expected: %1$s</string>
+    <string name="economics_col_month">Month</string>
+    <string name="economics_col_income">In</string>
+    <string name="economics_col_expense">Out</string>
+    <string name="economics_col_balance">Balance</string>
+    <string name="economics_prices_title">Market price notebook</string>
+    <string name="economics_prices_hint">Log observed prices (date, product, unit): your own seasonal reference, more reliable than market rumour.</string>
+    <string name="economics_price_add">Log a price</string>
+    <string name="economics_price_product">Product (e.g. Live lamb)</string>
+    <string name="economics_price_unit">Unit (e.g. kg live, L)</string>
+    <string name="economics_price_amount">Price</string>
+    <string name="economics_price_empty">No price logged.</string>
+    <string name="economics_price_latest">Latest: %1$s (%2$s)</string>
+    <string name="economics_price_mean">Mean: %1$s · n=%2$d</string>
+    <string name="economics_price_delete">Delete entry</string>
+    <string name="economics_price_delete_message">Delete entry “%1$s”?</string>
+    <string name="economics_expense_donut">Expense breakdown (period)</string>
+    <string name="economics_trend_title">Income &amp; expenses (12 months)</string>
+    <string name="economics_trend_hint">Tap a month for details</string>
+    <string name="economics_error_amount">Invalid amount (positive number).</string>
+    <string name="economics_error_label">Label, product and unit are required.</string>
+    <string name="economics_error_sale_past">An expected sale cannot be dated in the past.</string>
+    <string name="economics_error_price_future">A logged price cannot be dated in the future.</string>
+</resources>

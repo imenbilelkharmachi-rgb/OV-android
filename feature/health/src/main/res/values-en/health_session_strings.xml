@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H3 Health: lot session (English). -->
+<resources>
+    <string name="health_session_treat_lot">Treat lot</string>
+    <string name="health_session_start">Start session</string>
+    <string name="health_session_medication">Medication</string>
+    <string name="health_session_dose">Dose</string>
+    <string name="health_session_unit">Unit</string>
+    <string name="health_session_route">Administration route</string>
+    <string name="health_session_date">Date (YYYY-MM-DD)</string>
+    <string name="health_session_duration">Duration (days)</string>
+    <string name="health_session_meat">Meat withdrawal (days)</string>
+    <string name="health_session_milk">Milk withdrawal (days)</string>
+    <string name="health_session_prescriber">Prescriber</string>
+    <string name="health_session_notes">Notes</string>
+    <string name="health_session_block_name">Medication name required.</string>
+    <string name="health_session_block_vaccine">Vaccine required.</string>
+    <string name="health_session_block_duration">Invalid duration (≥ 1 day).</string>
+    <string name="health_session_block_withdrawal">Invalid withdrawal (≥ 0).</string>
+    <string name="health_session_block_future">Date cannot be in the future.</string>
+    <string name="health_session_block_no_animals">No alive animal in this lot.</string>
+    <string name="health_session_success">%1$d animals saved.</string>
+    <string name="health_session_partial">%1$d saved, %2$d failed — relaunch to complete.</string>
+    <string name="health_session_already_done">%1$d already recorded (skipped).</string>
+</resources>

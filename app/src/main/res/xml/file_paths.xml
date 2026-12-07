@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Partage temporaire contrôlé uniquement (FileProvider non exporté). -->
+<paths>
+    <cache-path name="tmp" path="tmp/" />
+    <files-path name="attachments" path="attachments/" />
+    <files-path name="backups" path="backups/" />
+    <files-path name="reports" path="reports/" />
+</paths>

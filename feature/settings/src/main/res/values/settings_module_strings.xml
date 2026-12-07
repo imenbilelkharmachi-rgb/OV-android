@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Réglages : chaînes INDÉPENDANTES du module (français). Additif : aucune clé existante modifiée. -->
+<resources>
+    <string name="settings_module_subtitle">Exploitation, langue, devise et options. Chaque réglage est enregistré immédiatement sur cet appareil.</string>
+    <!-- Exploitation -->
+    <string name="settings_farm_create">Créer l’exploitation</string>
+    <string name="settings_farm_dialog_title">Exploitation</string>
+    <string name="settings_farm_created">Créée le</string>
+    <string name="settings_farm_country">Pays</string>
+    <string name="settings_farm_saved">Exploitation enregistrée.</string>
+    <string name="settings_farm_country_hint">Modifier le pays ne change pas la devise : votre choix de devise est conservé.</string>
+    <!-- Langue -->
+    <string name="settings_language_hint">Changement immédiat et persistant. L’arabe bascule toute l’interface en RTL (miroir).</string>
+    <!-- Devise -->
+    <string name="settings_currency_hint">Une seule devise active par exploitation. Changer de devise ne convertit pas les montants déjà enregistrés.</string>
+    <string name="settings_currency_decimals">Décimales</string>
+    <string name="settings_currency_change_title">Changer de devise ?</string>
+    <string name="settings_currency_change_message">Les montants existants conservent leur valeur numérique : rien n’est converti (%1$s → %2$s). Additionner deux devises produirait des totaux faux. À réserver au début d’un exercice.</string>
+    <string name="settings_currency_changed">Devise active : %1$s.</string>
+    <!-- Affichage -->
+    <string name="settings_high_contrast_desc">Renforce les contrastes de toute l’application pour la lecture en plein soleil.</string>
+    <string name="settings_dynamic_color_desc">Couleurs Material You suivant le système Android. Palette OVIGEST et contrastes maîtrisés quand désactivé.</string>
+    <string name="settings_display_contrast_note">Le contraste élevé s’applique immédiatement ; les couleurs dynamiques, si activées, restent prioritaires.</string>
+    <!-- Données & assistance -->
+    <string name="settings_milk_desc">Affiche lait et livraisons dans Production. Désactiver masque l’onglet sans supprimer les traites enregistrées.</string>
+    <string name="settings_data_title">Données &amp; assistance</string>
+    <string name="settings_backup_title">Sauvegarde automatique quotidienne</string>
+    <string name="settings_backup_desc">Archive chiffrée liée à cet appareil. Pour un transfert, créez une sauvegarde manuelle avec mot de passe dans le module Sauvegarde.</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fichier linguistique INDÉPENDANT du module Conseils (anglais). -->
+<resources>
+    <string name="advice_module_title">Scientific advice</string>
+    <string name="advice_subtitle">Verified, sourced recommendations tailored to your sheep farm.</string>
+    <string name="advice_count">%1$d tips</string>
+    <string name="advice_search">Search advice…</string>
+    <string name="advice_all">All</string>
+    <string name="advice_favorites_only">Favorites</string>
+    <string name="advice_sort_priority">By priority</string>
+    <string name="advice_sort_theme">By theme</string>
+    <string name="advice_priority_essential">Essential</string>
+    <string name="advice_priority_recommended">Recommended</string>
+    <string name="advice_priority_advanced">Advanced</string>
+    <string name="advice_cat_nutrition">Nutrition</string>
+    <string name="advice_cat_health">Health</string>
+    <string name="advice_cat_reproduction">Reproduction</string>
+    <string name="advice_cat_genetics">Genetics</string>
+    <string name="advice_cat_growth">Growth</string>
+    <string name="advice_cat_management">Management</string>
+    <string name="advice_cat_welfare">Welfare</string>
+    <string name="advice_cat_economy">Economics</string>
+    <string name="advice_cat_data">Data</string>
+    <string name="advice_sources">Scientific sources</string>
+    <string name="advice_favorite_add">Add to favorites</string>
+    <string name="advice_favorite_remove">Remove from favorites</string>
+    <string name="advice_next">Next</string>
+    <string name="advice_dismiss">Hide for today</string>
+    <string name="advice_open">Open</string>
+    <string name="advice_close">Close</string>
+    <string name="advice_contextual_label">Tip of the moment</string>
+    <string name="advice_empty">No tip matches these filters.</string>
+    <string name="advice_detail_title">Tip details</string>
+    <string name="advice_disabled_title">Advice disabled</string>
+    <string name="advice_disabled_body">Scientific advice display is disabled. Your favorites and preferences are kept.</string>
+    <string name="advice_enable">Enable advice</string>
+    <string name="advice_settings_title">Scientific advice</string>
+    <string name="advice_settings_desc">Built-in learning assistant: verified, sourced tips adapted to the module you are using. Disabling hides advice without deleting your data.</string>
+    <string name="advice_verified">Verified &amp; sourced</string>
+</resources>

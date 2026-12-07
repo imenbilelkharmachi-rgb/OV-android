@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H2 Santé : chaînes indépendantes (arabe, RTL). -->
+<resources>
+    <string name="health_tab_insights">المؤشرات</string>
+    <string name="insights_kpi_title">المؤشرات (30 يومًا)</string>
+    <string name="insights_incidence">المرضيات (القطيع الحي)</string>
+    <string name="insights_refugia">الملاذ (فاماشا 1–2)</string>
+    <string name="insights_boosters_due">تطعيمات معززة متأخرة</string>
+    <string name="insights_withdrawals_active">حيوانات تحت فترة الانتظار</string>
+    <string name="insights_triage_title">علاج موجّه (فاماشا / عدّ البيض)</string>
+    <string name="insights_triage_empty">لا مرشحين: لا توجد فحوصات براز قابلة للاستغلال.</string>
+    <string name="insights_treat_now">عالج الآن (فاماشا 4–5) — اترك الباقين ملاذًا</string>
+    <string name="insights_recheck">أعد الفحص (فاماشا 3 أو بيض مرتفع)</string>
+    <string name="insights_famacha">درجة فاماشا</string>
+    <string name="insights_epg">بيض/غرام</string>
+    <string name="insights_test_date">تاريخ الفحص</string>
+    <string name="insights_fecrt_title">فعالية طارد الديدان (FECRT، 10–14 يومًا)</string>
+    <string name="insights_fecrt_empty">لا يوجد زوج فحوصات متباعد 10–14 يومًا.</string>
+    <string name="insights_fecrt_effective">فعّال (≥ 95%)</string>
+    <string name="insights_fecrt_suspect">مقاومة مشتبه بها (&lt; 95%) — رأي بيطري</string>
+    <string name="insights_fecrt_pair">البيض قبل → بعد</string>
+    <string name="insights_recurrence_title">انتكاسات (≤ 30 يومًا، نفس الدواء)</string>
+    <string name="insights_recurrence_empty">لا انتكاسات.</string>
+    <string name="insights_recurrence_days">أعيد علاجه بعد %1$d يومًا</string>
+    <string name="insights_quarantine_title">حجر صحي للمراجعة</string>
+    <string name="insights_quarantine_empty">لا حجر متأخر.</string>
+    <string name="insights_quarantine_overdue">تجاوز النهاية المخططة بـ %1$d يومًا</string>
+    <string name="insights_withdrawal_title">السلامة الصحية: فترات الانتظار</string>
+    <string name="insights_withdrawal_empty">لا حيوان تحت فترة الانتظار.</string>
+    <string name="insights_meat">اللحم</string>
+    <string name="insights_milk">الحليب</string>
+    <string name="insights_days_left">%1$d يومًا متبقية</string>
+</resources>

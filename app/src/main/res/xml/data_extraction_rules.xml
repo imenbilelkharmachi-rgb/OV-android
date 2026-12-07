@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sécurité : aucune donnée métier ne quitte l'appareil via les mécanismes OS.
+  allowBackup=false bloque la sauvegarde cloud ; ces règles excluent aussi
+  la migration appareil-à-appareil (D2D). La sauvegarde officielle de l'app
+  est l'archive chiffrée AES-256-GCM du module core/backup (LOT 9).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

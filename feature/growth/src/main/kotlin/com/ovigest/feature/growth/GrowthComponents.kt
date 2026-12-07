@@ -1,0 +1,40 @@
+package com.ovigest.feature.growth
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.ovigest.core.designsystem.component.ErrorText
+
+/** Erreurs du module (clés locales), sinon délégation au traducteur partagé (pattern LambingError). */
+@Composable
+internal fun GrowthError(errorKey: String?) {
+    when (errorKey) {
+        null -> Unit
+        "growth_error_session_empty" -> ModuleError(R.string.growth_error_session_empty)
+        "growth_error_session_invalid" -> ModuleError(R.string.growth_error_session_invalid)
+        "growth_error_no_lot" -> ModuleError(R.string.growth_error_no_lot)
+        "growth_error_target_duplicate" -> ModuleError(R.string.growth_error_target_duplicate)
+        else -> ErrorText(errorKey)
+    }
+}
+
+@Composable
+private fun ModuleError(@StringRes res: Int) {
+    Text(
+        stringResource(res),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+}
+
+@Composable
+internal fun growthMessage(key: String, args: List<Any>): String = when (key) {
+    "growth_session_saved" -> stringResource(R.string.growth_session_saved, args.getOrElse(0) { 0 })
+    else -> key
+}

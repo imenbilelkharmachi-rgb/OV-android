@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings: independent module strings (English). Additive: no existing key modified. -->
+<resources>
+    <string name="settings_module_subtitle">Farm, language, currency and options. Every setting is saved immediately on this device.</string>
+    <!-- Farm -->
+    <string name="settings_farm_create">Create the farm</string>
+    <string name="settings_farm_dialog_title">Farm</string>
+    <string name="settings_farm_created">Created on</string>
+    <string name="settings_farm_country">Country</string>
+    <string name="settings_farm_saved">Farm saved.</string>
+    <string name="settings_farm_country_hint">Changing the country does not change the currency: your currency choice is kept.</string>
+    <!-- Language -->
+    <string name="settings_language_hint">Immediate and persistent. Arabic switches the whole interface to RTL (mirrored).</string>
+    <!-- Currency -->
+    <string name="settings_currency_hint">One active currency per farm. Changing currency does not convert already recorded amounts.</string>
+    <string name="settings_currency_decimals">Decimals</string>
+    <string name="settings_currency_change_title">Change currency?</string>
+    <string name="settings_currency_change_message">Existing amounts keep their numeric value: nothing is converted (%1$s → %2$s). Adding two currencies would produce false totals. Best done at the start of a financial year.</string>
+    <string name="settings_currency_changed">Active currency: %1$s.</string>
+    <!-- Display -->
+    <string name="settings_high_contrast_desc">Strengthens contrasts across the whole app for reading in full sun.</string>
+    <string name="settings_dynamic_color_desc">Material You colours following the Android system. OVIGEST palette with controlled contrasts when off.</string>
+    <string name="settings_display_contrast_note">High contrast applies immediately; dynamic colours, if enabled, keep priority.</string>
+    <!-- Data & assistance -->
+    <string name="settings_milk_desc">Shows milk and deliveries in Production. Disabling hides the tab without deleting recorded milkings.</string>
+    <string name="settings_data_title">Data &amp; assistance</string>
+    <string name="settings_backup_title">Daily automatic backup</string>
+    <string name="settings_backup_desc">Encrypted archive bound to this device. To transfer, create a manual password backup in the Backup module.</string>
+</resources>

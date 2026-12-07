@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fichier linguistique INDÉPENDANT du module Conseils (français). Aucune clé existante modifiée. -->
+<resources>
+    <string name="advice_module_title">Conseils scientifiques</string>
+    <string name="advice_subtitle">Recommandations vérifiées, sourcées et adaptées à votre élevage ovin.</string>
+    <string name="advice_count">%1$d conseils</string>
+    <string name="advice_search">Rechercher un conseil…</string>
+    <string name="advice_all">Tous</string>
+    <string name="advice_favorites_only">Favoris</string>
+    <string name="advice_sort_priority">Par priorité</string>
+    <string name="advice_sort_theme">Par thème</string>
+    <string name="advice_priority_essential">Essentiel</string>
+    <string name="advice_priority_recommended">Recommandé</string>
+    <string name="advice_priority_advanced">Approfondi</string>
+    <string name="advice_cat_nutrition">Nutrition</string>
+    <string name="advice_cat_health">Santé</string>
+    <string name="advice_cat_reproduction">Reproduction</string>
+    <string name="advice_cat_genetics">Génétique</string>
+    <string name="advice_cat_growth">Croissance</string>
+    <string name="advice_cat_management">Gestion</string>
+    <string name="advice_cat_welfare">Bien-être</string>
+    <string name="advice_cat_economy">Économie</string>
+    <string name="advice_cat_data">Données</string>
+    <string name="advice_sources">Sources scientifiques</string>
+    <string name="advice_favorite_add">Ajouter aux favoris</string>
+    <string name="advice_favorite_remove">Retirer des favoris</string>
+    <string name="advice_next">Suivant</string>
+    <string name="advice_dismiss">Masquer aujourd’hui</string>
+    <string name="advice_open">Ouvrir</string>
+    <string name="advice_close">Fermer</string>
+    <string name="advice_contextual_label">Conseil du moment</string>
+    <string name="advice_empty">Aucun conseil ne correspond à ces filtres.</string>
+    <string name="advice_detail_title">Détail du conseil</string>
+    <string name="advice_disabled_title">Conseils désactivés</string>
+    <string name="advice_disabled_body">L’affichage des conseils scientifiques est désactivé. Vos favoris et préférences sont conservés.</string>
+    <string name="advice_enable">Activer les conseils</string>
+    <string name="advice_settings_title">Conseils scientifiques</string>
+    <string name="advice_settings_desc">Assistant pédagogique intégré : conseils vérifiés et sourcés, adaptés au module consulté. La désactivation masque les conseils sans supprimer vos données.</string>
+    <string name="advice_verified">Vérifié &amp; sourcé</string>
+</resources>

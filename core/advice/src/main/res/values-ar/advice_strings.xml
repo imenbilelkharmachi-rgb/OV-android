@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fichier linguistique INDÉPENDANT du module Conseils (arabe). -->
+<resources>
+    <string name="advice_module_title">نصائح علمية</string>
+    <string name="advice_subtitle">توصيات موثوقة وموثّقة المصادر، مكيّفة لتربية الأغنام.</string>
+    <string name="advice_count">%1$d نصيحة</string>
+    <string name="advice_search">ابحث عن نصيحة…</string>
+    <string name="advice_all">الكل</string>
+    <string name="advice_favorites_only">المفضلة</string>
+    <string name="advice_sort_priority">حسب الأولوية</string>
+    <string name="advice_sort_theme">حسب الموضوع</string>
+    <string name="advice_priority_essential">أساسي</string>
+    <string name="advice_priority_recommended">مستحسن</string>
+    <string name="advice_priority_advanced">متعمّق</string>
+    <string name="advice_cat_nutrition">التغذية</string>
+    <string name="advice_cat_health">الصحة</string>
+    <string name="advice_cat_reproduction">التكاثر</string>
+    <string name="advice_cat_genetics">الوراثة</string>
+    <string name="advice_cat_growth">النمو</string>
+    <string name="advice_cat_management">التسيير</string>
+    <string name="advice_cat_welfare">الرفق بالحيوان</string>
+    <string name="advice_cat_economy">الاقتصاد</string>
+    <string name="advice_cat_data">البيانات</string>
+    <string name="advice_sources">المصادر العلمية</string>
+    <string name="advice_favorite_add">إضافة إلى المفضلة</string>
+    <string name="advice_favorite_remove">إزالة من المفضلة</string>
+    <string name="advice_next">التالي</string>
+    <string name="advice_dismiss">إخفاء اليوم</string>
+    <string name="advice_open">فتح</string>
+    <string name="advice_close">إغلاق</string>
+    <string name="advice_contextual_label">نصيحة اللحظة</string>
+    <string name="advice_empty">لا توجد نصيحة مطابقة لهذه التصفية.</string>
+    <string name="advice_detail_title">تفاصيل النصيحة</string>
+    <string name="advice_disabled_title">النصائح معطّلة</string>
+    <string name="advice_disabled_body">عرض النصائح العلمية معطّل. مفضلاتك وتفضيلاتك محفوظة.</string>
+    <string name="advice_enable">تفعيل النصائح</string>
+    <string name="advice_settings_title">نصائح علمية</string>
+    <string name="advice_settings_desc">مساعد تربوي مدمج: نصائح موثوقة وموثّقة، مكيّفة حسب الوحدة المفتوحة. التعطيل يخفي النصائح دون حذف بياناتك.</string>
+    <string name="advice_verified">موثّق ومصدري</string>
+</resources>

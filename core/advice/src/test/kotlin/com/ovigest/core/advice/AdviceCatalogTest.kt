@@ -1,0 +1,73 @@
+package com.ovigest.core.advice
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Garanties du catalogue : 700 conseils/module, 3 langues, aucun emplacement ni clé non traduite. */
+class AdviceCatalogTest {
+    private val languages = listOf("fr", "ar", "en")
+
+    // CORRECTIF : accolade fermante échappée — pattern IDENTIQUE à AdviceCatalog.slotRegex
+    // (le moteur ICU d'Android refuse « } » non échappé ; on garde la parité JVM/Android).
+    private val slot = Regex("\\{(\\w+)\\}")
+
+    /** Clé de dictionnaire non traduite qui aurait « fuité » dans le texte rendu (snake_case). */
+    private val leakedKey = Regex("\\b[a-z]{2,}_[a-z0-9_]+\\b")
+
+    @Test
+    fun everyModule_hasExactly700Tips_inEveryLanguage() {
+        val modules = AdviceCatalog.availableModules()
+        assertEquals("Les 15 modules doivent être couverts.", AdviceModule.entries.size, modules.size)
+        languages.forEach { lang ->
+            modules.forEach { module ->
+                val tips = AdviceCatalog.build(module, lang)
+                assertEquals("700 conseils requis pour ${module.key} ($lang)", 700, tips.size)
+                assertEquals(700, tips.map { it.id }.distinct().size)
+            }
+        }
+    }
+
+    @Test
+    fun allSlots_areResolved_andTextsAreNonEmpty() {
+        languages.forEach { lang ->
+            AdviceCatalog.availableModules().forEach { module ->
+                AdviceCatalog.build(module, lang).forEach { tip ->
+                    assertTrue(tip.title.isNotBlank() && tip.body.isNotBlank())
+                    assertTrue("Slot non résolu : ${tip.id}", !slot.containsMatchIn(tip.title))
+                    assertTrue("Slot non résolu : ${tip.id}", !slot.containsMatchIn(tip.body))
+                    assertTrue(tip.sources.isNotEmpty())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun dictionary_coversEveryContextKey_inEveryLanguage() {
+        languages.forEach { lang ->
+            AdviceCatalog.availableModules().forEach { module ->
+                AdviceCatalog.build(module, lang).forEach { tip ->
+                    assertTrue("Clé non traduite dans ${tip.id} ($lang)", !leakedKey.containsMatchIn(tip.title))
+                    assertTrue("Clé non traduite dans ${tip.id} ($lang)", !leakedKey.containsMatchIn(tip.body))
+                    assertTrue("Thème non traduit : ${tip.id}", !tip.theme.startsWith("th_"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun priorities_categories_themes_arePopulated() {
+        AdviceCatalog.availableModules().forEach { module ->
+            val tips = AdviceCatalog.build(module, "fr")
+            assertTrue("3 priorités requises : ${module.key}", tips.map { it.priority }.toSet().size == 3)
+            assertTrue("Catégories insuffisantes : ${module.key}", tips.map { it.category }.toSet().size >= 2)
+            assertTrue("Thèmes insuffisants : ${module.key}", tips.map { it.theme }.toSet().size >= 5)
+        }
+    }
+
+    @Test
+    fun totalCatalog_is10500Tips() {
+        val total = AdviceCatalog.availableModules().sumOf { AdviceCatalog.build(it, "fr").size }
+        assertEquals(10_500, total)
+    }
+}

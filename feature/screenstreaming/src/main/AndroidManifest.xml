@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Réseau local uniquement : aucun serveur cloud, aucune permission dangerous hors notifications. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+
+        <!-- FGS mediaProjection : startForeground AVANT getMediaProjection (Android 14).
+             stopWithTask : la capture s'arrête si l'utilisateur retire l'app des récents. -->
+        <service
+            android:name=".capture.ScreenStreamingService"
+            android:exported="false"
+            android:stopWithTask="true"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- Service d'accessibilité officiel : activé manuellement par l'utilisateur dans les
+             réglages système. Aucun geste hors session active avec contrôle GLOBAL (sessionGate). -->
+        <service
+            android:name=".control.RemoteControlAccessibilityService"
+            android:exported="true"
+            android:label="@string/screen_streaming_module_title"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/remote_control_accessibility" />
+        </service>
+    </application>
+</manifest>

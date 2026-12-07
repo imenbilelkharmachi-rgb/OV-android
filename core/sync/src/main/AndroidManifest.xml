@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  CORRECTIF CRITIQUE SYNC-01 — prérequis système du transport RÉEL (Nearby Connections).
+
+  Constat : ce manifeste était vide (<manifest />) et le manifeste applicatif applique
+  la politique « aucune permission dangereuse » (caméra déléguée, Photo Picker système).
+  Or Nearby Connections n'apporte PAS ces permissions via son propre manifeste :
+  l'application doit les déclarer, sinon startAdvertising / startDiscovery sont refusés
+  par le framework et toute demande runtime est rejetée d'office — synchronisation
+  inter-appareils inopérante sur TOUS les appareils supportés (minSdk 34).
+
+  Pourquoi ici : manifeste de BIBLIOTHÈQUE — la fusion Android propage les déclarations
+  à l'application consommatrice ; le module qui porte la fonctionnalité porte ses prérequis.
+
+  minSdk 34 : aucun héritage legacy nécessaire (BLUETOOTH / BLUETOOTH_ADMIN maxSdk 30,
+  ACCESS_FINE_LOCATION maxSdk 32 sont hors plage).
+
+  Confidentialité préservée : neverForLocation sur BLUETOOTH_SCAN et NEARBY_WIFI_DEVICES —
+  la synchronisation ne dérive aucune position physique ; AUCUNE permission de
+  localisation n'est ajoutée.
+
+  Rappel : permissions DANGEREUSES → accord utilisateur à l'exécution requis EN PLUS
+  de la présente déclaration (flux de demande du module de synchronisation).
+
+  Réf. : developer.android.com/guide/topics/connectivity/nearby (section permissions).
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Permissions normales (accordées à l'installation) : pile Wi-Fi LAN / point d'accès. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+
+    <!-- Bluetooth LE — API 31+ : publicité, connexion GATT, scan de découverte. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+
+    <!-- Wi-Fi à proximité — API 33+ : découverte / transport sans localisation. -->
+    <uses-permission
+        android:name="android.permission.NEARBY_WIFI_DEVICES"
+        android:usesPermissionFlags="neverForLocation" />
+
+</manifest>

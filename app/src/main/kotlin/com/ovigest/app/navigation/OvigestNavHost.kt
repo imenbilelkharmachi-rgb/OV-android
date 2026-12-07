@@ -1,0 +1,210 @@
+package com.ovigest.app.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import com.ovigest.app.ui.MoreScreen
+import com.ovigest.feature.advice.adviceScreen
+import com.ovigest.feature.backup.backupScreen
+import com.ovigest.feature.communication.CommunicationRoute
+import com.ovigest.feature.communication.ContactDetailRoute
+import com.ovigest.feature.communication.ContactEditRoute
+import com.ovigest.feature.communication.communicationScreen
+import com.ovigest.feature.communication.contactDetailScreen
+import com.ovigest.feature.communication.contactEditScreen
+import com.ovigest.feature.dashboard.DashboardDomain
+import com.ovigest.feature.dashboard.DashboardRoute
+import com.ovigest.feature.dashboard.dashboardScreen
+import com.ovigest.feature.economics.EconomicsRoute
+import com.ovigest.feature.economics.economicsScreen
+import com.ovigest.feature.flock.AnimalDetailRoute
+import com.ovigest.feature.flock.AnimalEditRoute
+import com.ovigest.feature.flock.FlockRoute
+import com.ovigest.feature.flock.animalDetailScreen
+import com.ovigest.feature.flock.animalEditScreen
+import com.ovigest.feature.flock.flockScreen
+import com.ovigest.feature.genetics.GeneticsRoute
+import com.ovigest.feature.genetics.geneticsScreen
+import com.ovigest.feature.growth.GrowthRoute
+import com.ovigest.feature.growth.growthScreen
+import com.ovigest.feature.health.HealthRoute
+import com.ovigest.feature.health.healthScreen
+import com.ovigest.feature.infrastructure.InfrastructureRoute
+import com.ovigest.feature.infrastructure.infrastructureScreen
+import com.ovigest.feature.lambing.LambingDetailRoute
+import com.ovigest.feature.lambing.LambingRecordRoute
+import com.ovigest.feature.lambing.LambingRoute
+import com.ovigest.feature.lambing.lambingDetailScreen
+import com.ovigest.feature.lambing.lambingRecordScreen
+import com.ovigest.feature.lambing.lambingScreen
+import com.ovigest.feature.nutrition.NutritionRoute
+import com.ovigest.feature.nutrition.nutritionScreen
+import com.ovigest.feature.production.ProductionRoute
+import com.ovigest.feature.production.productionScreen
+import com.ovigest.feature.reports.ReportsRoute
+import com.ovigest.feature.reports.reportsScreen
+import com.ovigest.feature.reproduction.ReproductionRoute
+import com.ovigest.feature.reproduction.reproductionScreen
+import com.ovigest.feature.screenstreaming.screenStreamingScreen
+import com.ovigest.feature.settings.settingsScreen
+import com.ovigest.feature.sync.syncScreen
+import kotlinx.serialization.Serializable
+import com.ovigest.feature.taskassistant.TaskAssistantRoute
+import com.ovigest.feature.taskassistant.TaskExecutionRoute
+import com.ovigest.feature.taskassistant.TaskPlanEditRoute
+import com.ovigest.feature.taskassistant.TaskTemplateEditRoute
+import com.ovigest.feature.taskassistant.taskAssistantGraph
+
+
+
+/** Route de l'écran « Plus » (accès aux modules secondaires). */
+@Serializable
+data object MoreRoute
+
+/**
+ * Graphe de navigation unique de l'application (single-activity, routes type-safe).
+ *
+ * CORRECTIF A3/B4 conservé : launchSingleTop sur toutes les navigations intra-module.
+ * LOT 3 DASHBOARD — le centre de pilotage navigue vers la fiche animal (anomalies, GMQ,
+ * pipeline) et vers le module métier de chaque alerte/agenda (routes type-safe, découplées :
+ * le dashboard ne connaît que son propre enum de domaine, l'app fait la correspondance).
+ *
+ * LOT COMMUNICATION — ajout strictement additif de trois destinations :
+ * CommunicationRoute (liste/onglets), ContactEditRoute (création/édition),
+ * ContactDetailRoute (fiche interlocuteur). Aucun graphe existant n'est modifié.
+ *
+ * LOT ASSISTANT — taskAssistantGraph(navController) enregistre les 4 routes du module
+ * (agenda, édition plan, édition modèle, exécution) ; le module navigue en interne.
+ */
+@Composable
+fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = DashboardRoute,
+        modifier = modifier,
+    ) {
+        // ── Centre de pilotage ────────────────────────────────────────────────────
+        dashboardScreen(
+            onAddAnimal = {
+                navController.navigate(AnimalEditRoute()) { launchSingleTop = true }
+            },
+            onOpenFlock = {
+                navController.navigate(FlockRoute) {
+                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            },
+            onOpenAnimal = { animalId ->
+                navController.navigate(AnimalDetailRoute(animalId)) { launchSingleTop = true }
+            },
+            onOpenDomain = { domain ->
+                domain.toRouteOrNull()?.let { route ->
+                    navController.navigate(route) { launchSingleTop = true }
+                }
+            },
+        )
+
+        // ── Cheptel : liste, fiche, édition ───────────────────────────────────────
+        flockScreen(
+            onAnimalClick = { animalId ->                    // was: onOpenAnimal ❌
+                navController.navigate(AnimalDetailRoute(animalId)) { launchSingleTop = true }
+            },
+            onAddAnimal = {
+                navController.navigate(AnimalEditRoute()) { launchSingleTop = true }
+            },
+        )
+        animalDetailScreen(
+            onEdit = { animalId ->
+                navController.navigate(AnimalEditRoute(animalId)) { launchSingleTop = true }
+            },
+            onBack = { navController.popBackStack() },       // was: onDeleted ❌
+        )
+        animalEditScreen(onDone = { navController.popBackStack() })
+
+        // ── Modules métier autonomes (onglets internes, aucune sortie de navigation) ──
+        healthScreen()
+        nutritionScreen()
+        reproductionScreen()
+        growthScreen()
+        geneticsScreen()
+        productionScreen()
+        economicsScreen()
+        infrastructureScreen()
+        reportsScreen()
+
+        // ── Agnelage : liste, détail, saisie ──────────────────────────────────────
+        lambingScreen(
+            onKindlingClick = { kindlingId ->
+                navController.navigate(LambingDetailRoute(kindlingId)) { launchSingleTop = true }
+            },
+            onRecord = {
+                navController.navigate(LambingRecordRoute) { launchSingleTop = true }  // object → no ()
+            },
+        )
+        lambingDetailScreen()                                    // takes NO parameters
+        lambingRecordScreen(onDone = { navController.popBackStack() })
+
+        // ── LOT COMMUNICATION : Communication & partage ───────────────────────────
+        communicationScreen(
+            onAddContact = {
+                navController.navigate(ContactEditRoute()) { launchSingleTop = true }
+            },
+            onOpenContact = { contactId ->
+                navController.navigate(ContactDetailRoute(contactId)) { launchSingleTop = true }
+            },
+        )
+        contactEditScreen(
+            onDone = { navController.popBackStack() },
+        )
+        contactDetailScreen(
+            onBack = { navController.popBackStack() },
+            onEdit = { contactId ->
+                navController.navigate(ContactEditRoute(contactId)) { launchSingleTop = true }
+            },
+            onPrepareDossier = { contactId ->
+                navController.navigate(
+                    CommunicationRoute(initialTab = 2, dossierContactId = contactId),
+                ) { launchSingleTop = true }
+            },
+        )
+
+        // ── Réglages, conseils, sauvegarde, synchronisation, streaming ────────────
+        settingsScreen()
+        adviceScreen()
+        backupScreen()
+        syncScreen()
+        screenStreamingScreen()
+        taskAssistantGraph(navController)
+
+        // ── Écran « Plus » (modules secondaires) ──────────────────────────────────
+        composable<MoreRoute> {
+            MoreScreen(
+                onModuleClick = { route ->
+                    navController.navigate(route) { launchSingleTop = true }
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Correspondance domaine du tableau de bord → route type-safe du module métier.
+ *
+ * Le dashboard ne connaît que son propre enum ([DashboardDomain]) : la traduction en
+ * routes reste ici, dans l'app, pour garder les features découplées. `else -> null`
+ * garantit qu'un domaine sans écran dédié (ou ajouté ultérieurement) ne casse ni la
+ * compilation ni la navigation.
+ */
+private fun DashboardDomain.toRouteOrNull(): Any? = when (this) {
+    DashboardDomain.FLOCK -> FlockRoute
+    DashboardDomain.HEALTH -> HealthRoute
+    DashboardDomain.NUTRITION -> NutritionRoute
+    DashboardDomain.REPRODUCTION -> ReproductionRoute
+    DashboardDomain.GROWTH -> GrowthRoute
+    DashboardDomain.ECONOMICS -> EconomicsRoute
+    else -> null // domaine ajouté ultérieurement : navigation ignorée, aucun crash
+}

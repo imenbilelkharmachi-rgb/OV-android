@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rapports : chaînes du module (arabe, RTL). -->
+<resources>
+    <string name="reports_subtitle">ملفات CSV تُولَّد على هذا الجهاز وتُشارَك عبر منتقي أندرويد. لا يرسل OVIGEST أي بيانات عبر الإنترنت.</string>
+    <string name="reports_animals_title">القطيع</string>
+    <string name="reports_animals_desc">الحيوانات النشطة: التعريف والسلالة والحظيرة والميلاد. للطبيب البيطري أو المحاسب.</string>
+    <string name="reports_transactions_title">المعاملات</string>
+    <string name="reports_transactions_desc">المداخيل والمصاريف مع الشريك وطريقة الدفع. المبالغ بعملتها الأصلية (غير محوّلة).</string>
+    <string name="reports_alerts_title">التنبيهات النشطة</string>
+    <string name="reports_alerts_desc">تنبيهات غير محلولة (صحية، تكاثر، مخزون…) مع تواريخ استحقاقها.</string>
+    <string name="reports_export_share">تصدير ومشاركة</string>
+    <string name="reports_exported">تم إنشاء الملف: %1$s</string>
+    <string name="reports_count">%1$d سجل</string>
+    <string name="reports_empty">لا توجد بيانات للتصدير حاليًا.</string>
+    <string name="reports_hint">تُحفظ الملفات في التخزين الخاص (مجلد reports). فاصل CSV «؛» (متوافق مع Excel الفرنسي)، ترميز UTF-8.</string>
+</resources>

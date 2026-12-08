@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reports: module strings (English). -->
+<resources>
+    <string name="reports_subtitle">CSV exports generated on this device and shared through the Android chooser. OVIGEST never sends data over the Internet.</string>
+    <string name="reports_animals_title">Flock</string>
+    <string name="reports_animals_desc">Active animals: identification, breed, lot, birth. For the vet or the accountant.</string>
+    <string name="reports_transactions_title">Transactions</string>
+    <string name="reports_transactions_desc">Income and expenses, with partner and payment method. Amounts in their original currency (not converted).</string>
+    <string name="reports_alerts_title">Active alerts</string>
+    <string name="reports_alerts_desc">Unresolved alerts (health, reproduction, stock…) with their due dates.</string>
+    <string name="reports_export_share">Export &amp; share</string>
+    <string name="reports_exported">File generated: %1$s</string>
+    <string name="reports_count">%1$d record(s)</string>
+    <string name="reports_empty">No data to export yet.</string>
+    <string name="reports_hint">Files kept in private storage (reports folder). CSV uses a semicolon separator (French Excel compatible) and UTF-8 encoding.</string>
+</resources>

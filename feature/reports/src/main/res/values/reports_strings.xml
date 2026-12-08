@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rapports : chaînes du module (français). -->
+<resources>
+    <string name="reports_subtitle">Exports CSV générés sur cet appareil et partagés via le sélecteur Android. OVIGEST n’envoie aucune donnée sur Internet.</string>
+    <string name="reports_animals_title">Cheptel</string>
+    <string name="reports_animals_desc">Animaux actifs : identification, race, lot, naissance. Pour le vétérinaire ou le comptable.</string>
+    <string name="reports_transactions_title">Transactions</string>
+    <string name="reports_transactions_desc">Recettes et dépenses, avec partenaire et moyen de paiement. Montants dans leur devise d’origine (non convertis).</string>
+    <string name="reports_alerts_title">Alertes actives</string>
+    <string name="reports_alerts_desc">Alertes non résolues (sanitaire, reproduction, stock…) avec leurs échéances.</string>
+    <string name="reports_export_share">Exporter &amp; partager</string>
+    <string name="reports_exported">Fichier généré : %1$s</string>
+    <string name="reports_count">%1$d enregistrement(s)</string>
+    <string name="reports_empty">Aucune donnée à exporter pour le moment.</string>
+    <string name="reports_hint">Fichiers conservés dans le stockage privé (dossier reports). Séparateur CSV « ; » (compatible Excel français), encodage UTF-8.</string>
+</resources>

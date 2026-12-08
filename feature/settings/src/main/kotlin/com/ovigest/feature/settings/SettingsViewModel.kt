@@ -47,6 +47,11 @@ data class SettingsUiState(
  *   via le collecteur applicatif existant (OvigestApplication, correctif A1) —
  *   AUCUNE duplication de scheduling dans ce module.
  *
+ * LOT ASSISTANT+ — les rappels quotidiens de tâches sont pilotables ici via les
+ * MÊMES clés DataStore que TaskAssistantPreferences (source unique) : le collecteur
+ * de OvigestApplication reste l'UNIQUE point de planification WorkManager. Aucune
+ * duplication de flux, aucun second DataStore, aucune planification dans ce ViewModel.
+ *
  * Les signatures publiques des setters historiques sont conservées (compatibilité).
  */
 @HiltViewModel
@@ -170,6 +175,28 @@ class SettingsViewModel @Inject constructor(
     /** F5 — le scheduling WorkManager réagit via OvigestApplication (aucun doublon ici). */
     fun setAutoBackupEnabled(enabled: Boolean) =
         toggle(state.value.preferences?.autoBackupEnabled, enabled) { settingsRepository.setAutoBackupEnabled(it) }
+
+    // ==================== Rappels de tâches (LOT ASSISTANT+ — source DataStore unique) ====================
+
+    /**
+     * Active/coupe le rappel quotidien. La planification WorkManager est effectuée par
+     * le collecteur de OvigestApplication (TaskReminderScheduler.apply) — JAMAIS ici.
+     * La permission POST_NOTIFICATIONS est demandée par l'écran avant l'activation.
+     */
+    fun setTaskRemindersEnabled(enabled: Boolean) =
+        toggle(state.value.preferences?.taskRemindersEnabled, enabled) { settingsRepository.setTaskRemindersEnabled(it) }
+
+    /**
+     * Heure indicative du rappel (0–23). Bornée ici ET dans le repository ;
+     * aucune écriture si la valeur est déjà active (F6). L'UI n'écrit qu'en fin
+     * de glissement (onValueChangeFinished) : pas de rafale d'écritures DataStore.
+     */
+    fun setTaskReminderHour(hour: Int) {
+        val clamped = hour.coerceIn(0, 23)
+        val prefs = state.value.preferences
+        if (prefs != null && prefs.taskReminderHour == clamped) return
+        mutate { settingsRepository.setTaskReminderHour(clamped) }
+    }
 
     // ==================== Profil d'exploitation (F4) ====================
 

@@ -2,6 +2,10 @@
 
 package com.ovigest.feature.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,13 +37,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ovigest.core.advice.R as AdviceR
@@ -59,19 +67,25 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Écran Réglages — version professionnelle.
  *
  * Sections : Exploitation (éditable), Langue (RTL immédiat), Devise (confirmation
  * de changement : l'historique n'est PAS converti), Affichage (contraste élevé
- * désormais appliqué à toute l'app, couleurs dynamiques), Données & assistance
- * (lait, conseils, sauvegarde automatique + date de dernière sauvegarde).
+ * désormais appliqué à toute l'app, couleurs dynamiques), Rappels quotidiens
+ * (activation + heure, permission POST_NOTIFICATIONS à l'exécution), Données &
+ * assistance (lait, conseils, sauvegarde automatique + date de dernière sauvegarde).
  *
  * UX : lignes d'options entièrement cliquables (Role.Switch, cible gantée),
  * descriptions par option, dialogues et champs survivant à la rotation
  * (rememberSaveable), retours erreur/succès auto-effacés (pattern du projet),
  * alignements relatifs → miroir RTL automatique en arabe.
+ *
+ * LOT ASSISTANT+ — les rappels partagent le MÊME DataStore que l'Assistant de tâches
+ * (TaskAssistantPreferences) : un seul réglage, deux points d'accès cohérents. La
+ * planification WorkManager reste l'apanage du collecteur de OvigestApplication.
  */
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
@@ -130,6 +144,9 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             }
             item(key = "display") {
                 DisplaySection(prefs, viewModel)
+            }
+            item(key = "reminders") {
+                RemindersSection(prefs, viewModel)
             }
             item(key = "data") {
                 DataSection(prefs, locale, viewModel)
@@ -322,6 +339,82 @@ private fun DisplaySection(prefs: AppPreferences, viewModel: SettingsViewModel) 
         }
         Text(
             stringResource(R.string.settings_display_contrast_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+// ==================== Rappels quotidiens (LOT ASSISTANT+) ====================
+
+/**
+ * Activation + heure du rappel quotidien de tâches. Même préférence que l'Assistant
+ * (DataStore partagé) ; la planification WorkManager est effectuée par le collecteur
+ * de OvigestApplication, jamais ici. Permission POST_NOTIFICATIONS demandée à
+ * l'exécution (pattern TaskAssistantScreen) : sans elle, pas d'activation silencieuse.
+ * L'heure n'est écrite qu'en FIN de glissement (pas de rafale d'écritures DataStore).
+ */
+@Composable
+private fun RemindersSection(prefs: AppPreferences, viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    var granted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        if (ok) viewModel.setTaskRemindersEnabled(true)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionTitle(stringResource(R.string.settings_reminders_title))
+        ElevatedCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(vertical = 4.dp)) {
+                SettingToggle(
+                    title = stringResource(R.string.settings_reminders_toggle),
+                    description = stringResource(R.string.settings_reminders_desc),
+                    checked = prefs.taskRemindersEnabled,
+                    onChange = { enable ->
+                        if (enable && !granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else viewModel.setTaskRemindersEnabled(enable)
+                    },
+                )
+                if (!granted) {
+                    Text(
+                        stringResource(R.string.settings_reminders_permission),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                    TextButton(
+                        onClick = { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    ) { Text(stringResource(R.string.settings_reminders_allow)) }
+                }
+                if (prefs.taskRemindersEnabled) {
+                    var hourDraft by remember(prefs.taskReminderHour) {
+                        mutableStateOf(prefs.taskReminderHour.toFloat())
+                    }
+                    Text(
+                        stringResource(R.string.settings_reminder_hour, hourDraft.roundToInt()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                    Slider(
+                        value = hourDraft,
+                        onValueChange = { hourDraft = it },
+                        onValueChangeFinished = { viewModel.setTaskReminderHour(hourDraft.roundToInt()) },
+                        valueRange = 0f..23f,
+                        steps = 22,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            stringResource(R.string.settings_reminders_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

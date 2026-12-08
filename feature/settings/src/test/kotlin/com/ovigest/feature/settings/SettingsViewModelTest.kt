@@ -37,6 +37,11 @@ import java.time.Instant
  * - F4 : profil validé/normalisé, createdAt/devise gérés par le repository ;
  * - F3/F5 : messages de succès localisés (devise, profil).
  *
+ * CORRECTIF COMPILATION — FakeSettingsRepository implémente désormais TOUT le contrat
+ * SettingsRepository, y compris setTaskRemindersEnabled / setTaskReminderHour (LOT
+ * ASSISTANT+) : sans ces deux overrides, « Class 'FakeSettingsRepository' is not
+ * abstract and does not implement abstract member » → compileDebugUnitTestKotlin échouait.
+ *
  * Exécution : ./gradlew :feature:settings:testDebugUnitTest
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -122,6 +127,18 @@ class SettingsViewModelTest {
         override suspend fun setAdviceEnabled(enabled: Boolean): AppResult<Unit> {
             val r = outcome("advice")
             if (r is AppResult.Success) prefs.update { it.copy(adviceEnabled = enabled) }
+            return r
+        }
+
+        override suspend fun setTaskRemindersEnabled(enabled: Boolean): AppResult<Unit> {
+            val r = outcome("taskReminders")
+            if (r is AppResult.Success) prefs.update { it.copy(taskRemindersEnabled = enabled) }
+            return r
+        }
+
+        override suspend fun setTaskReminderHour(hour: Int): AppResult<Unit> {
+            val r = outcome("taskReminderHour")
+            if (r is AppResult.Success) prefs.update { it.copy(taskReminderHour = hour.coerceIn(0, 23)) }
             return r
         }
     }
@@ -261,5 +278,52 @@ class SettingsViewModelTest {
         assertTrue(repo.prefs.value.dynamicColor)
         assertFalse(vm.state.value.busy)
         assertNull(vm.state.value.errorKey)
+    }
+
+    // ==================== LOT ASSISTANT+ : rappels quotidiens ====================
+
+    @Test fun taskReminders_noOpWhenEqual_writeWhenDifferent() = runTest {
+        val repo = FakeSettingsRepository()
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+        vm.setTaskRemindersEnabled(false) // défaut false
+        advanceUntilIdle()
+        assertTrue(repo.calls.isEmpty())
+        vm.setTaskRemindersEnabled(true)
+        advanceUntilIdle()
+        assertEquals(listOf("taskReminders"), repo.calls)
+        assertTrue(repo.prefs.value.taskRemindersEnabled)
+        vm.setTaskRemindersEnabled(true) // déjà actif → aucune écriture
+        advanceUntilIdle()
+        assertEquals(listOf("taskReminders"), repo.calls)
+    }
+
+    @Test fun taskReminderHour_clampedAndNoOpWhenEqual() = runTest {
+        val repo = FakeSettingsRepository()
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+        vm.setTaskReminderHour(7) // défaut 7
+        advanceUntilIdle()
+        assertTrue(repo.calls.isEmpty())
+        vm.setTaskReminderHour(25) // borné à 23
+        advanceUntilIdle()
+        assertEquals(listOf("taskReminderHour"), repo.calls)
+        assertEquals(23, repo.prefs.value.taskReminderHour)
+        vm.setTaskReminderHour(-3) // borné à 0
+        advanceUntilIdle()
+        assertEquals(0, repo.prefs.value.taskReminderHour)
+        assertEquals(listOf("taskReminderHour", "taskReminderHour"), repo.calls)
+    }
+
+    @Test fun taskReminders_repositoryFailure_isSurfaced() = runTest {
+        val repo = FakeSettingsRepository()
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+        repo.failNext = true
+        vm.setTaskRemindersEnabled(true)
+        advanceUntilIdle()
+        assertEquals("error_unexpected", vm.state.value.errorKey)
+        assertFalse(repo.prefs.value.taskRemindersEnabled)
+        assertFalse(vm.state.value.busy)
     }
 }

@@ -21,6 +21,14 @@
     <string name="settings_high_contrast_desc">Strengthens contrasts across the whole app for reading in full sun.</string>
     <string name="settings_dynamic_color_desc">Material You colours following the Android system. OVIGEST palette with controlled contrasts when off.</string>
     <string name="settings_display_contrast_note">High contrast applies immediately; dynamic colours, if enabled, keep priority.</string>
+    <!-- Daily reminders (LOT ASSISTANT+) -->
+    <string name="settings_reminders_title">Organization &amp; reminders</string>
+    <string name="settings_reminders_toggle">Daily task reminders</string>
+    <string name="settings_reminders_desc">A daily notification of due tasks (watering, vaccination, weighing…). Scheduled by the Task Assistant, no exact alarm, no network.</string>
+    <string name="settings_reminders_permission">Notification permission is required to show reminders.</string>
+    <string name="settings_reminders_allow">Allow notifications</string>
+    <string name="settings_reminder_hour">Daily reminder at %1$02d:00</string>
+    <string name="settings_reminders_hint">Same setting as in the Task Assistant: both screens share the same preference. Task content is managed in the Assistant module.</string>
     <!-- Data & assistance -->
     <string name="settings_milk_desc">Shows milk and deliveries in Production. Disabling hides the tab without deleting recorded milkings.</string>
     <string name="settings_data_title">Data &amp; assistance</string>

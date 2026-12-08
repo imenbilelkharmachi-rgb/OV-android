@@ -21,6 +21,14 @@
     <string name="settings_high_contrast_desc">يعزّز التباين في التطبيق كله للقراءة تحت الشمس.</string>
     <string name="settings_dynamic_color_desc">ألوان Material You تتبع نظام أندرويد. عند التعطيل تبقى لوحة OVIGEST بتباين مضبوط.</string>
     <string name="settings_display_contrast_note">يُطبَّق التباين العالي فورًا؛ الألوان الديناميكية تبقى ذات الأولوية إن فُعّلت.</string>
+    <!-- Rappels quotidiens (LOT ASSISTANT+) -->
+    <string name="settings_reminders_title">التنظيم والتذكيرات</string>
+    <string name="settings_reminders_toggle">تذكيرات يومية بالمهام</string>
+    <string name="settings_reminders_desc">إشعار يومي بالمهام المستحقة (السقي، التلقيح، الوزن…). يُجدول بواسطة مساعد المهام دون منبّه دقيق ودون شبكة.</string>
+    <string name="settings_reminders_permission">إذن الإشعارات مطلوب لعرض التذكيرات.</string>
+    <string name="settings_reminders_allow">السماح بالإشعارات</string>
+    <string name="settings_reminder_hour">تذكير يومي على الساعة %1$02d:00</string>
+    <string name="settings_reminders_hint">نفس الإعداد كما في مساعد المهام: الشاشتان تتشاركان التفضيل نفسه. تُدار المهام في وحدة المساعد.</string>
     <!-- Données & assistance -->
     <string name="settings_milk_desc">يعرض الحليب والتسليمات في الإنتاج. التعطيل يخفي التبويب دون حذف الحلبات المسجّلة.</string>
     <string name="settings_data_title">البيانات والمساعدة</string>

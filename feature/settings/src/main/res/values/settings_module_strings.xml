@@ -21,6 +21,14 @@
     <string name="settings_high_contrast_desc">Renforce les contrastes de toute l’application pour la lecture en plein soleil.</string>
     <string name="settings_dynamic_color_desc">Couleurs Material You suivant le système Android. Palette OVIGEST et contrastes maîtrisés quand désactivé.</string>
     <string name="settings_display_contrast_note">Le contraste élevé s’applique immédiatement ; les couleurs dynamiques, si activées, restent prioritaires.</string>
+    <!-- Rappels quotidiens (LOT ASSISTANT+) -->
+    <string name="settings_reminders_title">Organisation &amp; rappels</string>
+    <string name="settings_reminders_toggle">Rappels quotidiens de tâches</string>
+    <string name="settings_reminders_desc">Une notification chaque jour des tâches dues (abreuvement, vaccination, pesée…). Planifiée par l’Assistant de tâches, sans alarme exacte ni réseau.</string>
+    <string name="settings_reminders_permission">La permission de notification est requise pour afficher les rappels.</string>
+    <string name="settings_reminders_allow">Autoriser les notifications</string>
+    <string name="settings_reminder_hour">Rappel quotidien à %1$02d:00</string>
+    <string name="settings_reminders_hint">Même réglage que dans l’Assistant de tâches : les deux écrans partagent la même préférence. Le contenu des tâches se gère dans le module Assistant.</string>
     <!-- Données & assistance -->
     <string name="settings_milk_desc">Affiche lait et livraisons dans Production. Désactiver masque l’onglet sans supprimer les traites enregistrées.</string>
     <string name="settings_data_title">Données &amp; assistance</string>

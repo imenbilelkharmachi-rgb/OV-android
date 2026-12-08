@@ -193,13 +193,13 @@
     <string name="ta_cat_reports_register_s2">تصدير PDF</string>
 
     <string name="ta_sug_stock_title">مخزون منخفض</string>
-    <string name="ta_sug_stock_body">أحد الأعلاف تحت عتبة التنبيه.</string>
+    <string name="ta_sug_stock_body">%1$s: %2$s كغ متبقية (العتبة %3$s كغ).</string>
     <string name="ta_sug_first_weigh_title">الوزن الأول</string>
     <string name="ta_sug_first_weigh_body">بعض الحملان لم تُوزن بعد.</string>
     <string name="ta_sug_weigh_title">وزن دوري</string>
-    <string name="ta_sug_weigh_body">يُنصح بوزن متابعة.</string>
+    <string name="ta_sug_weigh_body">آخر وزن منذ %1$d يومًا: يُنصح بوزن متابعة.</string>
     <string name="ta_sug_lambing_title">ولادات وشيكة</string>
-    <string name="ta_sug_lambing_body">موسم ولادات يقترب.</string>
+    <string name="ta_sug_lambing_body">%1$s: ولادة مقدرة بعد %2$d يومًا.</string>
 
     <string name="ta_notif_channel_name">تذكيرات المهام</string>
     <string name="ta_notif_channel_desc">إشعارات مهام المزرعة المستحقة.</string>
@@ -208,4 +208,60 @@
         <item quantity="one">%1$d مهمة مستحقة</item>
         <item quantity="other">%1$d مهام مستحقة</item>
     </plurals>
+
+    <!-- ===== LOT ASSISTANT+ : إثراءات (الحالات، الأدوار، المرجعيات، التذكيرات، التحرير) ===== -->
+    <string name="ta_planned">مخططة</string>
+    <string name="ta_in_progress">قيد التنفيذ</string>
+    <string name="ta_priority_critical">حرجة</string>
+    <string name="ta_role_feeding">التغذية</string>
+    <string name="ta_role_health">الرعاية الصحية</string>
+    <string name="ta_role_maintenance">الصيانة</string>
+    <string name="ta_role_versatile">متعدد المهام</string>
+    <string name="ta_anchor_winter">الشتاء</string>
+    <string name="ta_anchor_spring">الربيع</string>
+    <string name="ta_anchor_summer">الصيف</string>
+    <string name="ta_anchor_autumn">الخريف</string>
+    <string name="ta_anchor_mating_start">بداية التلقيح</string>
+    <string name="ta_anchor_mating_end">نهاية التلقيح</string>
+    <string name="ta_anchor_eid_al_adha">عيد الأضحى</string>
+    <string name="ta_rec_hemisphere">نصف الكرة</string>
+    <string name="ta_hemisphere_north">الشمال</string>
+    <string name="ta_hemisphere_south">الجنوب</string>
+    <string name="ta_freq_nmonths">كل N أشهر</string>
+    <string name="ta_rec_months">الفاصل (أشهر)</string>
+    <string name="ta_err_name">الاسم مطلوب.</string>
+    <string name="ta_err_date_future">تاريخ مستقبلي مرفوض.</string>
+    <string name="ta_reminders_title">تذكيرات يومية</string>
+    <string name="ta_reminders_desc">إشعار واحد يوميًا للمهام المستحقة والمتأخرة.</string>
+    <string name="ta_reminders_hour">وقت التذكير: %1$02d:00</string>
+    <string name="ta_reminders_permission">اسمح بالإشعارات لتلقي التذكيرات.</string>
+    <string name="ta_reminders_allow">سماح</string>
+    <string name="ta_agenda_overdue_header">مهام متأخرة</string>
+    <string name="ta_agenda_today">اليوم</string>
+    <string name="ta_agenda_day">اليوم المحدد</string>
+    <string name="ta_step_progress">%1$d/%2$d خطوات</string>
+    <string name="ta_plan_title_override">عنوان مخصص (اختياري)</string>
+    <string name="ta_plan_source">المصدر</string>
+    <string name="ta_plan_pick_template">اختر قالبًا</string>
+    <string name="ta_plan_pick_catalog">اختر مهمة من الكتالوج</string>
+    <string name="ta_plan_no_template">لا يوجد قالب: أنشئ قالبًا أولاً.</string>
+    <string name="ta_template_priority">الأولوية</string>
+    <string name="ta_recurrence">التكرار</string>
+    <string name="ta_assignee_pick">اختر عضوًا</string>
+    <string name="ta_cost_invalid">تكلفة غير صالحة (رقم موجب مطلوب).</string>
+    <string name="ta_expense_requires_cost">أدخل تكلفة موجبة لتسجيل المصروف.</string>
+    <string name="ta_start">بدء</string>
+    <string name="ta_edit">تعديل</string>
+    <string name="ta_due_date">الاستحقاق: %1$s</string>
+    <string name="ta_rec_summary_once">مرة واحدة: %1$s</string>
+    <string name="ta_rec_summary_weekly">أسبوعيًا: %1$s</string>
+    <string name="ta_rec_summary_monthly">شهريًا: يوم %1$d</string>
+    <string name="ta_rec_summary_nmonths">كل %1$d أشهر: %2$s، يوم %3$d</string>
+    <string name="ta_rec_summary_yearly">سنويًا: %1$s، يوم %2$d</string>
+    <string name="ta_rec_summary_seasonal">موسميًا: %1$s (%2$+d ي)</string>
+    <string name="ta_minutes">%1$d د</string>
+    <string name="ta_active">نشط</string>
+    <string name="ta_inactive">غير نشط</string>
+    <string name="ta_reminders_on">التذكيرات مفعلة</string>
+    <string name="ta_reminders_off">التذكيرات معطلة</string>
 </resources>

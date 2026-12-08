@@ -11,9 +11,6 @@ import com.ovigest.core.domain.model.FarmCountry
 import com.ovigest.core.domain.model.FarmProfile
 import java.time.Instant
 
-
-
-
 internal object SettingsKeys {
 
     val TASK_REMINDERS_ENABLED = booleanPreferencesKey("task_reminders_enabled")
@@ -57,5 +54,8 @@ internal fun Preferences.toAppPreferences(): AppPreferences {
         autoBackupEnabled = this[SettingsKeys.AUTO_BACKUP] ?: true,
         lastAutoBackupAtEpochMillis = this[SettingsKeys.LAST_AUTO_BACKUP],
         adviceEnabled = this[SettingsKeys.ADVICE_ENABLED] ?: true,
+        // LOT ASSISTANT+ : les clés étaient écrites mais JAMAIS relues ici (toujours false/7).
+        taskRemindersEnabled = this[SettingsKeys.TASK_REMINDERS_ENABLED] ?: false,
+        taskReminderHour = (this[SettingsKeys.TASK_REMINDER_HOUR] ?: 7).coerceIn(0, 23),
     )
 }

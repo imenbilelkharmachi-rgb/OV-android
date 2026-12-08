@@ -17,7 +17,10 @@ import kotlinx.serialization.json.longOrNull
 /**
  * Registre entityType → table. Identifiants du contrat de sync (EntityTypes +
  * InfraEntityTypes) : alignés sur BackupTables.ORDERED hors sync_changelog.
- * LOT FINAL : milk_delivery. Un type inconnu est ignoré (skip), jamais appliqué.
+ * LOT FINAL : milk_delivery.
+ * LOT ASSISTANT+ : les 4 types ta_* sont branchés via TaskAssistantSyncContract
+ * (auparavant déclaré mais JAMAIS référencé → SyncApplier skippait toutes les tâches).
+ * Un type inconnu est ignoré (skip), jamais appliqué.
  */
 object SyncEntityRegistry {
     val tables: Map<String, String> = mapOf(
@@ -58,7 +61,7 @@ object SyncEntityRegistry {
         EntityTypes.ALERT to "alerts",
         "equipment" to "equipment",
         "maintenance_task" to "maintenance_tasks",
-    )
+    ) + TaskAssistantSyncContract.tables
 
     fun columnsOf(db: SupportSQLiteDatabase, table: String): Set<String> {
         val result = mutableSetOf<String>()

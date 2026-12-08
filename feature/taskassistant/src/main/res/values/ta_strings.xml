@@ -204,13 +204,13 @@
 
     <!-- ===== Suggestions (TaskSuggestionEngine) ===== -->
     <string name="ta_sug_stock_title">Stock faible</string>
-    <string name="ta_sug_stock_body">Un aliment est sous le seuil d\'alerte.</string>
+    <string name="ta_sug_stock_body">%1$s : %2$s kg restants (seuil %3$s kg).</string>
     <string name="ta_sug_first_weigh_title">Première pesée</string>
     <string name="ta_sug_first_weigh_body">Des agneaux n\'ont pas encore été pesés.</string>
     <string name="ta_sug_weigh_title">Pesée périodique</string>
-    <string name="ta_sug_weigh_body">Une pesée de suivi est recommandée.</string>
+    <string name="ta_sug_weigh_body">Dernière pesée il y a %1$d jours : une pesée de suivi est recommandée.</string>
     <string name="ta_sug_lambing_title">Agnelage imminent</string>
-    <string name="ta_sug_lambing_body">Une campagne d\'agnelage approche.</string>
+    <string name="ta_sug_lambing_body">%1$s : agnelage estimé dans %2$d jours.</string>
 
     <!-- ===== Notifications (TaskNotifications / Worker) ===== -->
     <string name="ta_notif_channel_name">Rappels de tâches</string>
@@ -220,4 +220,60 @@
         <item quantity="one">%1$d tâche à échéance</item>
         <item quantity="other">%1$d tâches à échéance</item>
     </plurals>
+
+    <!-- ===== LOT ASSISTANT+ : enrichissements (statuts, rôles, ancres, rappels, édition) ===== -->
+    <string name="ta_planned">Planifiée</string>
+    <string name="ta_in_progress">En cours</string>
+    <string name="ta_priority_critical">Critique</string>
+    <string name="ta_role_feeding">Alimentation</string>
+    <string name="ta_role_health">Soins</string>
+    <string name="ta_role_maintenance">Maintenance</string>
+    <string name="ta_role_versatile">Polyvalent</string>
+    <string name="ta_anchor_winter">Hiver</string>
+    <string name="ta_anchor_spring">Printemps</string>
+    <string name="ta_anchor_summer">Été</string>
+    <string name="ta_anchor_autumn">Automne</string>
+    <string name="ta_anchor_mating_start">Début de lutte</string>
+    <string name="ta_anchor_mating_end">Fin de lutte</string>
+    <string name="ta_anchor_eid_al_adha">Aïd al-Adha</string>
+    <string name="ta_rec_hemisphere">Hémisphère</string>
+    <string name="ta_hemisphere_north">Nord</string>
+    <string name="ta_hemisphere_south">Sud</string>
+    <string name="ta_freq_nmonths">Tous les N mois</string>
+    <string name="ta_rec_months">Intervalle (mois)</string>
+    <string name="ta_err_name">Nom requis.</string>
+    <string name="ta_err_date_future">Date future refusée.</string>
+    <string name="ta_reminders_title">Rappels quotidiens</string>
+    <string name="ta_reminders_desc">Une notification par jour pour les tâches dues et en retard.</string>
+    <string name="ta_reminders_hour">Heure du rappel : %1$02d:00</string>
+    <string name="ta_reminders_permission">Autorisez les notifications pour recevoir les rappels.</string>
+    <string name="ta_reminders_allow">Autoriser</string>
+    <string name="ta_agenda_overdue_header">Tâches en retard</string>
+    <string name="ta_agenda_today">Aujourd\'hui</string>
+    <string name="ta_agenda_day">Jour sélectionné</string>
+    <string name="ta_step_progress">%1$d/%2$d étapes</string>
+    <string name="ta_plan_title_override">Titre personnalisé (optionnel)</string>
+    <string name="ta_plan_source">Source</string>
+    <string name="ta_plan_pick_template">Choisir un modèle</string>
+    <string name="ta_plan_pick_catalog">Choisir une tâche du catalogue</string>
+    <string name="ta_plan_no_template">Aucun modèle : créez d\'abord un modèle.</string>
+    <string name="ta_template_priority">Priorité</string>
+    <string name="ta_recurrence">Récurrence</string>
+    <string name="ta_assignee_pick">Choisir un membre</string>
+    <string name="ta_cost_invalid">Coût invalide (nombre positif attendu).</string>
+    <string name="ta_expense_requires_cost">Renseignez un coût positif pour enregistrer la dépense.</string>
+    <string name="ta_start">Démarrer</string>
+    <string name="ta_edit">Modifier</string>
+    <string name="ta_due_date">Échéance : %1$s</string>
+    <string name="ta_rec_summary_once">Ponctuelle : %1$s</string>
+    <string name="ta_rec_summary_weekly">Hebdomadaire : %1$s</string>
+    <string name="ta_rec_summary_monthly">Mensuelle : jour %1$d</string>
+    <string name="ta_rec_summary_nmonths">Tous les %1$d mois : %2$s, jour %3$d</string>
+    <string name="ta_rec_summary_yearly">Annuelle : %1$s, jour %2$d</string>
+    <string name="ta_rec_summary_seasonal">Saisonnière : %1$s (%2$+d j)</string>
+    <string name="ta_minutes">%1$d min</string>
+    <string name="ta_active">Actif</string>
+    <string name="ta_inactive">Inactif</string>
+    <string name="ta_reminders_on">Rappels activés</string>
+    <string name="ta_reminders_off">Rappels désactivés</string>
 </resources>

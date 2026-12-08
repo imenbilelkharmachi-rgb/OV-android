@@ -66,28 +66,24 @@ import com.ovigest.feature.reproduction.ReproductionRoute
 import com.ovigest.feature.screenstreaming.ScreenStreamingRoute
 import com.ovigest.feature.settings.SettingsRoute
 import com.ovigest.feature.sync.SyncRoute
+import com.ovigest.feature.taskassistant.TaskAssistantRoute
+import com.ovigest.feature.taskassistant.TaskExecutionRoute
+import com.ovigest.feature.taskassistant.TaskPlanEditRoute
+import com.ovigest.feature.taskassistant.TaskTemplateEditRoute
+import com.ovigest.feature.taskassistant.R as TaskAssistantR
 
 /**
  * Racine Compose de l'application.
  *
- * CORRECTIF B3 — le thème est appliqué ici (et non dans MainActivity) : les préférences
- * (couleurs dynamiques, contraste élevé) y sont disponibles et le RTL arabe suit la
- * locale applicative posée par LocaleController.
- *
- * Insets : le Scaffold consomme les insets système ; le contenu applique imePadding()
- * pour les claviers (targetSdk 35, edge-to-edge obligatoire).
- *
- * LOT COMMUNICATION — ajouts additifs : titres des trois nouvelles destinations et
- * rattachement du module aux conseils « rapports / partage » existants.
+ * CORRECTIF B3 — le thème est appliqué ici (et non dans MainActivity).
+ * Insets : le Scaffold consomme les insets système ; le contenu applique imePadding().
+ * LOT COMMUNICATION — titres des trois destinations + rattachement conseils.
+ * LOT ASSISTANT+ — titres des 4 routes de l'assistant (barre supérieure cohérente).
  */
 @Composable
 fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
-    // `.value` (et non `by`) : une propriété déléguée interdit le smart-cast ;
-    // un val local simple permet au compilateur de le savoir non-null après la garde.
     val preferences = viewModel.preferences.collectAsStateWithLifecycle().value
 
-    // Premier chargement DataStore (état initial null) : cadre neutre le temps d'une frame,
-    // jamais de faux réglages ni de flash de l'onboarding.
     if (preferences == null) {
         OvigestTheme {
             Box(Modifier.fillMaxSize())
@@ -151,7 +147,6 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
             ) {
                 val adviceModule = adviceModuleFor(currentDestination)
                 if (adviceModule != null && preferences.adviceEnabled) {
-                    // Signature réelle de la carte : (module, tags, onOpen(module, tipId)).
                     ContextualAdviceCard(
                         module = adviceModule,
                         onOpen = { _, tipId ->
@@ -171,7 +166,6 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
     }
 }
 
-/** Barre supérieure : titre du module courant + retour contextuel (hors destinations racines). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OvigestTopBar(
@@ -200,11 +194,6 @@ private fun OvigestTopBar(
     )
 }
 
-/**
- * Titre de la barre supérieure pour la destination courante.
- * Les modules autonomes réutilisent le libellé du design system ; les sous-écrans
- * (fiche animal, édition d'interlocuteur…) utilisent leurs chaînes de module.
- */
 @StringRes
 private fun titleResFor(entry: NavBackStackEntry?): Int {
     val destination = entry?.destination ?: return R.string.app_name
@@ -242,17 +231,17 @@ private fun titleResFor(entry: NavBackStackEntry?): Int {
         destination.hasRoute(SyncRoute::class) -> R.string.module_sync
         destination.hasRoute(ScreenStreamingRoute::class) -> R.string.module_screen_streaming
         destination.hasRoute(MoreRoute::class) -> R.string.nav_more
+
+        // LOT ASSISTANT+
+        destination.hasRoute(TaskAssistantRoute::class) -> TaskAssistantR.string.ta_title
+        destination.hasRoute(TaskPlanEditRoute::class) -> TaskAssistantR.string.ta_add_plan
+        destination.hasRoute(TaskTemplateEditRoute::class) -> TaskAssistantR.string.ta_add_template
+        destination.hasRoute(TaskExecutionRoute::class) -> TaskAssistantR.string.ta_execute
+
         else -> R.string.app_name
     }
 }
 
-/**
- * Module de conseils associé à la destination courante (carte contextuelle en haut d'écran).
- *
- * LOT COMMUNICATION : le partage de dossiers réutilise le catalogue « Rapports » existant
- * (700 conseils déjà traduits) — aucun nouveau catalogue n'est requis, aucune régression
- * sur le total asserted par AdviceCatalogTest (10 500 conseils).
- */
 private fun adviceModuleFor(destination: NavDestination?): AdviceModule? {
     if (destination == null) return null
     return when {
@@ -287,7 +276,6 @@ private fun adviceModuleFor(destination: NavDestination?): AdviceModule? {
     }
 }
 
-/** Navigation de barre inférieure : état sauvegardé/restauré, une seule instance par destination. */
 private fun NavController.navigateToTopLevel(route: Any) {
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }

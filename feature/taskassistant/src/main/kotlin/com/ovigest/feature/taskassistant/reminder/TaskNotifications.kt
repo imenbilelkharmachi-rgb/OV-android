@@ -13,11 +13,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Émission des rappels. CORRECTIF B5 :
- * - canal créé avant toute émission (idempotent) ;
- * - garde areNotificationsEnabled() sur API 33+ (permission refusée → no-op, pas de crash) ;
- * - PendingIntent IMMUTABLE vers l'app (notification actionnable) ;
- * - InboxStyle + compteur, débordement signalé.
+ * Émission des rappels. CORRECTIF B5 conservé (canal idempotent, garde areNotificationsEnabled,
+ * PendingIntent IMMUTABLE, InboxStyle).
+ * LOT ASSISTANT+ : le débordement passe le COMPTE à getString (sinon "%1$d" littéral affiché).
  */
 @Singleton
 class TaskNotifications @Inject constructor(
@@ -33,15 +31,13 @@ class TaskNotifications @Inject constructor(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         val pendingIntent = launchIntent?.let {
-            PendingIntent.getActivity(
-                context, 0, it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
+            PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
         val style = NotificationCompat.InboxStyle()
         lines.forEach { style.addLine(it) }
-        if (overflow) style.setSummaryText(context.getString(R.string.ta_notif_more))
+        val extra = count - lines.size
+        if (overflow && extra > 0) style.setSummaryText(context.getString(R.string.ta_notif_more, extra))
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ta_ic_task)

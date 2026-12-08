@@ -23,9 +23,10 @@ enum class BackupDomain {
  *   L'identité d'appareil vit hors base et n'est JAMAIS sauvegardée.
  *
  * LOT FINAL — `milk_deliveries` rejoint le domaine PRODUCTION, placée APRÈS `transactions`
- * et `partners` (FK RESTRICT). Une restauration sélective de PRODUCTION seule peut donc
- * être refusée si la recette ou le partenaire référencé est absent : sélectionner aussi
- * ECONOMICS, ou utiliser le remplacement complet (comportement documenté de la fusion).
+ * et `partners` (FK RESTRICT).
+ * LOT ASSISTANT+ — les tables ta_* (aucune FK) sont rattachées au domaine SUPPORT :
+ * la restauration sélective peut désormais les inclure (elles étaient déjà dans ORDERED
+ * pour la sauvegarde complète, mais absentes de DOMAINS).
  */
 object BackupTables {
     val ORDERED: List<String> = listOf(
@@ -38,9 +39,7 @@ object BackupTables {
         "shearing_records", "milk_records", "transactions", "milk_deliveries",
         "equipment", "maintenance_tasks",
         "attachments", "events", "alerts", "sync_changelog",
-        // … liste existante STRICTEMENT INCHANGÉE (ordre FK préservé) …
         "comm_contacts", "comm_exchanges", "comm_media",
-        // LOT ASSISTANT — aucune FK : placement en queue, restauration indépendante.
         "ta_workers", "ta_templates", "ta_plans", "ta_occurrences",
     )
 
@@ -53,7 +52,7 @@ object BackupTables {
         BackupDomain.PRODUCTION to listOf("shearing_records", "milk_records", "milk_deliveries"),
         BackupDomain.ECONOMICS to listOf("partners", "transactions"),
         BackupDomain.INFRASTRUCTURE to listOf("equipment", "maintenance_tasks"),
-        BackupDomain.SUPPORT to listOf("attachments", "events", "alerts"),
+        BackupDomain.SUPPORT to listOf("attachments", "events", "alerts", "ta_workers", "ta_templates", "ta_plans", "ta_occurrences"),
         BackupDomain.SYNC_HISTORY to listOf("sync_changelog"),
         // SETTINGS : traité via settings.json (DataStore), pas une table.
     )
@@ -129,13 +128,8 @@ object TableCodec {
     /**
      * CORRECTIF CRITIQUE B1 — fusion par identifiant SANS CONFLICT_REPLACE.
      * REPLACE supprime physiquement la ligne existante : les FK CASCADE détruisent
-     * alors les enfants locaux absents de l'archive (animal_names, animal_lot_history,
-     * ration_ingredients, feed_stock_movements…) et les FK RESTRICT (weighings,
-     * treatments, shearing_records.saleTransactionId, milk_deliveries.transactionId…)
-     * font échouer toute la restauration. INSERT ou UPDATE par id préserve les enfants
-     * et la sémantique de fusion (même approche que SyncApplier : jamais de REPLACE).
-     * Mêmes garde-fous de schéma que [insert] ; l'intégrité référentielle reste
-     * vérifiée par PRAGMA foreign_key_check avant commit côté appelant.
+     * alors les enfants locaux absents de l'archive. INSERT ou UPDATE par id préserve
+     * les enfants et la sémantique de fusion (même approche que SyncApplier).
      */
     fun upsert(db: SupportSQLiteDatabase, table: String, dump: TableDump): Int {
         val currentColumns = tableColumns(db, table)
@@ -147,7 +141,7 @@ object TableCodec {
         }
         val idIndex = dump.columns.indexOf("id")
         if (idIndex < 0) {
-            throw AppException(appError("backup_schema_mismatch", "error_backup_schema_mismatch"))
+            throw AppException(appError("backup_invalid", "error_backup_invalid"))
         }
         dump.rows.forEach { row ->
             val id = row[idIndex].v

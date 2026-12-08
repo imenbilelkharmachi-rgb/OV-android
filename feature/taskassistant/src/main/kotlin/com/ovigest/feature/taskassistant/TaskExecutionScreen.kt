@@ -1,6 +1,9 @@
 package com.ovigest.feature.taskassistant
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,25 +11,38 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ovigest.core.designsystem.component.EmptyText
+import com.ovigest.core.designsystem.component.SectionTitle
+import com.ovigest.core.designsystem.component.SelectorDialog
+import com.ovigest.core.domain.model.TaskDomain
 import com.ovigest.core.domain.model.TaskStatus
 
+/**
+ * Exécution d'une occurrence. LOT ASSISTANT+ :
+ *  - l'occurrence est lue via observeOccurrence(id) : PLUS de "introuvable" hors fenêtre ;
+ *  - titre/échéance/assigné résolus ; progression des étapes ; notes et assigné éditables ;
+ *  - coût initialisé depuis l'occurrence ; validation explicite avant complétion ;
+ *  - démarrage (IN_PROGRESS), complétion, report, réouverture.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskExecutionScreen(
@@ -35,11 +51,24 @@ fun TaskExecutionScreen(
     viewModel: TaskAssistantViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val occ = state.occurrences.firstOrNull { it.id == occurrenceId }
-    val plan = occ?.let { o -> state.plans.firstOrNull { it.id == o.planId } }
+    val occ by viewModel.occurrence(occurrenceId).collectAsStateWithLifecycle(initialValue = null)
+
+    val current = occ
+    if (current == null) {
+        if (state.loading) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        } else {
+            Column(Modifier.fillMaxSize().padding(16.dp)) {
+                EmptyText(stringResource(R.string.ta_err_notfound))
+                TextButton(onClick = onBack) { Text(stringResource(R.string.ta_cancel)) }
+            }
+        }
+        return
+    }
+
+    val plan = state.plans.firstOrNull { it.id == current.planId }
     val template = plan?.templateId?.let { id -> state.templates.firstOrNull { it.id == id } }
-    val catalogEntry = plan?.catalogKey?.let { key -> state.catalog.firstOrNull { it.key == key } }
-    // Normalisation des étapes : TaskStep(title) et TaskCatalog.Step(labelRes) -> StepDraft(id, label).
+    val catalogEntry = plan?.catalogKey?.let { TaskCatalog.byKey(it) }
     val steps: List<StepDraft> = template?.steps?.map { StepDraft(it.id, it.title) }
         ?: catalogEntry?.steps?.map { StepDraft(it.id, stringResource(it.labelRes)) }
         ?: emptyList()
@@ -47,46 +76,92 @@ fun TaskExecutionScreen(
         ?: template?.title
         ?: catalogEntry?.let { stringResource(it.titleRes) }
         ?: stringResource(R.string.ta_title)
+    val assigneeName = state.workers.firstOrNull { it.id == current.assigneeId }?.name ?: stringResource(R.string.ta_unassigned)
 
-    var costText by remember { mutableStateOf("") }
-    var recordExpense by remember { mutableStateOf(false) }
+    var costText by remember(current.id) {
+        mutableStateOf(current.costAmount?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: "")
+    }
+    var recordExpense by remember(current.id) { mutableStateOf(current.expenseId != null) }
+    var notesText by remember(current.id) { mutableStateOf(current.notes ?: "") }
+    var showAssignee by remember { mutableStateOf(false) }
+    var localError by remember { mutableStateOf<String?>(null) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.ta_execute)) }) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp).verticalScroll(rememberScrollState())) {
-            if (occ == null) {
-                Text(stringResource(R.string.ta_err_notfound), color = MaterialTheme.colorScheme.error)
-                return@Column
-            }
-            AssistChipLabel(text = stringResource(domainLabelRes(plan?.domain ?: com.ovigest.core.domain.model.TaskDomain.GENERAL)))
-            if (occ.status == TaskStatus.PLANNED && occ.dueDate.isBefore(state.today)) AssistChipLabel(stringResource(R.string.ta_overdue))
-            if (occ.status == TaskStatus.DONE) AssistChipLabel(stringResource(R.string.ta_done))
-            if (occ.status == TaskStatus.SKIPPED) AssistChipLabel(stringResource(R.string.ta_skipped))
-            Text(stringResource(R.string.ta_assignee) + ": " + (occ.assigneeId ?: stringResource(R.string.ta_unassigned)), modifier = Modifier.padding(top = 8.dp))
+    Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
+        Text(taskTitle, style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+            TaskDomainBadge(plan?.domain ?: TaskDomain.GENERAL)
+            TaskStatusBadge(current.status, overdue = current.isOverdue(state.today))
+        }
+        Text(stringResource(R.string.ta_due_date, dateText(current.dueDate)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
 
+        OutlinedButton(onClick = { showAssignee = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text(stringResource(R.string.ta_assigned_to, assigneeName))
+        }
+
+        if (steps.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.ta_template_steps))
+            Text(stringResource(R.string.ta_step_progress, current.doneStepIds.size.coerceAtMost(steps.size), steps.size), style = MaterialTheme.typography.bodySmall)
             steps.forEach { step ->
-                androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(
-                        checked = step.id in occ.doneStepIds,
-                        onCheckedChange = { done -> viewModel.setOccurrenceStepDone(occ, step.id, done) },
+                        checked = step.id in current.doneStepIds,
+                        onCheckedChange = { done -> viewModel.setOccurrenceStepDone(current, step.id, done) },
                     )
                     Text(step.label)
                 }
             }
+        }
 
-            OutlinedTextField(costText, { costText = it }, label = { Text(stringResource(R.string.ta_cost, state.currencyCode)) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.ta_record_expense))
-                Switch(recordExpense, { recordExpense = it })
-            }
+        OutlinedTextField(
+            notesText, { notesText = it },
+            label = { Text(stringResource(R.string.ta_notes)) },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        )
+        TextButton(onClick = { viewModel.setOccurrenceNotes(current, TaskInput.notes(notesText)) }) {
+            Text(stringResource(R.string.ta_save))
+        }
 
-            Button(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), onClick = {
-                viewModel.completeOccurrence(occ, TaskInput.parseCost(costText), recordExpense, taskTitle)
-                onBack()
-            }) { Text(stringResource(R.string.ta_complete)) }
-            Button(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { viewModel.skipOccurrence(occ); onBack() }) { Text(stringResource(R.string.ta_skip)) }
-            if (occ.status != TaskStatus.PLANNED) {
-                Button(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { viewModel.reopenOccurrence(occ) }) { Text(stringResource(R.string.ta_reopen)) }
+        OutlinedTextField(
+            costText, { costText = it; localError = null },
+            label = { Text(stringResource(R.string.ta_cost, state.currencyCode)) },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp), singleLine = true,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.ta_record_expense))
+            Switch(recordExpense, { recordExpense = it; localError = null })
+        }
+        if (localError != null) Text(stringResource(errorResOf(localError)), color = MaterialTheme.colorScheme.error)
+
+        if (current.status == TaskStatus.PLANNED) {
+            OutlinedButton(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), onClick = { viewModel.startOccurrence(current) }) {
+                Text(stringResource(R.string.ta_start))
             }
         }
+        Button(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), enabled = !state.busy, onClick = {
+            val cost = TaskInput.parseCost(costText)
+            if (costText.isNotBlank() && cost == null) { localError = "ta_err_cost"; return@Button }
+            if (recordExpense && (cost == null || cost <= 0.0)) { localError = "ta_expense_requires_cost"; return@Button }
+            viewModel.completeOccurrence(current, cost, recordExpense, taskTitle)
+            onBack()
+        }) { Text(stringResource(R.string.ta_complete)) }
+        Button(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { viewModel.skipOccurrence(current); onBack() }) {
+            Text(stringResource(R.string.ta_skip))
+        }
+        if (current.status != TaskStatus.PLANNED) {
+            OutlinedButton(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), onClick = { viewModel.reopenOccurrence(current) }) {
+                Text(stringResource(R.string.ta_reopen))
+            }
+        }
+    }
+
+    if (showAssignee) {
+        SelectorDialog(
+            title = stringResource(R.string.ta_assignee_pick),
+            options = state.workers.map { it.id to it.name },
+            selectedId = current.assigneeId,
+            allowNone = true,
+            onSelect = { viewModel.setOccurrenceAssignee(current, it) },
+            onDismiss = { showAssignee = false },
+        )
     }
 }

@@ -57,5 +57,4 @@ include(
     ":feature:screenstreaming",
     ":feature:communication",
     ":feature:taskassistant",
-    ":feature:taskassistant",
 )

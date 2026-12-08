@@ -16,6 +16,7 @@ import javax.inject.Singleton
   * LOT 1 — Instantané sérialisable des réglages pour la sauvegarde complète.
   * N'inclut JAMAIS l'identité d'appareil (fichier séparé, exigence sync) ni le
   * curseur de sauvegarde (état local recalculé après restauration).
+  * LOT ASSISTANT+ : les rappels de tâches voyagent désormais avec les réglages.
   */
 @Serializable
 data class SettingsSnapshot(
@@ -61,6 +62,8 @@ class SettingsSnapshotStore @Inject constructor(
                 milkRecordingEnabled = p[SettingsKeys.MILK] ?: false,
                 autoBackupEnabled = p[SettingsKeys.AUTO_BACKUP] ?: true,
                 adviceEnabled = p[SettingsKeys.ADVICE_ENABLED] ?: true,
+                taskRemindersEnabled = p[SettingsKeys.TASK_REMINDERS_ENABLED] ?: false,
+                taskReminderHour = (p[SettingsKeys.TASK_REMINDER_HOUR] ?: 7).coerceIn(0, 23),
             ),
         )
     }
@@ -81,6 +84,8 @@ class SettingsSnapshotStore @Inject constructor(
             p[SettingsKeys.MILK] = s.milkRecordingEnabled
             p[SettingsKeys.AUTO_BACKUP] = s.autoBackupEnabled
             p[SettingsKeys.ADVICE_ENABLED] = s.adviceEnabled
+            p[SettingsKeys.TASK_REMINDERS_ENABLED] = s.taskRemindersEnabled
+            p[SettingsKeys.TASK_REMINDER_HOUR] = s.taskReminderHour.coerceIn(0, 23)
         }
     }
     // ---- État local de sauvegarde (non exporté) ----

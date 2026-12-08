@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT N1 — وحدات وحدة التغذية (العربية). -->
+<resources>
+    <string name="nutrition_unit_kg_per_day">كغ/يوم</string>
+</resources>

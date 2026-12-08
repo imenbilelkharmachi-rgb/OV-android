@@ -237,16 +237,6 @@ class TaskRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun SyncWriter.Tx.publishTombstones(planId: String, fromEpochDay: Long, device: String) {
-        val dates = dao.occurrenceDates(planId).filter { it >= fromEpochDay }
-        dates.forEach { date ->
-            val rows = dao.dueReminders(Long.MAX_VALUE / 2)
-            rows.filter { it.planId == planId && it.dueDateEpochDay == date }.forEach { row ->
-                logEntity(TaskEntityTypes.OCCURRENCE, row.id, SyncOperation.DELETE, row, row.syncVersion)
-            }
-        }
-    }
-
     // ==================== Exécution ====================
 
     override suspend fun startOccurrence(id: String): AppResult<Unit> = mutate(id) { entity, now ->

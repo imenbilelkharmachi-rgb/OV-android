@@ -30,6 +30,7 @@
     <string name="growth_error_no_lot">Select a lot.</string>
     <string name="growth_error_target_duplicate">An active target already exists for this breed, sex and age.</string>
     <string name="growth_fcr_title">Feed conversion ratio (estimated)</string>
+    <string name="growth_fcr_ratio">Feed conversion ratio</string>
     <string name="growth_fcr_hint">Traced kg DM distributed / measured kg gain, between the first and last weighing of the lot. Only distributions with a resolved feed count.</string>
     <string name="growth_fcr_value">%1$s kg DM / kg gain</string>
     <string name="growth_fcr_gain">Measured gain</string>

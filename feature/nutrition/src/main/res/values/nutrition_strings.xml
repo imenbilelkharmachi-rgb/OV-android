@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT N1 — unités du module Nutrition (français, défaut). -->
+<resources>
+    <string name="nutrition_unit_kg_per_day">kg/j</string>
+</resources>

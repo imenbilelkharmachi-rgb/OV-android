@@ -12,6 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *   v3 → v4 : + milk_deliveries, milk_records.session, shearing_records.saleTransactionId (LOT Production).
  *   v4 → v5 : + comm_contacts, comm_exchanges, comm_media (LOT COMMUNICATION) — délégué à [MIGRATION_4_5].
  *   v5 → v6 : + ta_workers, ta_templates, ta_plans, ta_occurrences (LOT ASSISTANT) — [MIGRATION_5_6].
+ *   v6 → v7 : + index animal_lot_history.fromLotId / toLotId (FK) — [MIGRATION_6_7].
  *
  * Le corps SQL de chaque migration reproduit EXACTEMENT le createSql des schémas exportés
  * (3.json / 4.json) : noms de tables, colonnes, index et clés étrangères identiques à la
@@ -69,8 +70,32 @@ object Migrations {
     val MIGRATION_3_4: Migration = object : Migration(3, 4) {
         override fun migrate(database: SupportSQLiteDatabase) {
             database.execSQL("ALTER TABLE `milk_records` ADD COLUMN `session` TEXT")
-            database.execSQL("ALTER TABLE `shearing_records` ADD COLUMN `saleTransactionId` TEXT")
+            // CORRECTIF CRITIQUE M1 — shearing_records.saleTransactionId porte une FOREIGN KEY
+            // (RESTRICT vers transactions) déclarée dans ShearingRecordEntity et attendue par le
+            // schéma v4. `ALTER TABLE … ADD COLUMN` ne peut PAS créer de FK en SQLite : l'ancienne
+            // migration ajoutait la colonne SANS la FK → validation Room (TableInfo.foreignKeys) en
+            // échec → IllegalStateException à CHAQUE ouverture pour tout appareil migrant depuis
+            // v1/v2/v3 (base inaccessible). Reconstruction de la table avec ses deux FK, lignes préservées.
+            database.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `shearing_records_new` (`id` TEXT NOT NULL, `animalId` TEXT NOT NULL, `shearingDate` TEXT NOT NULL, `fleeceWeightKg` REAL NOT NULL, `quality` TEXT NOT NULL, `stapleLengthCm` REAL, `notes` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `deletedByDeviceId` TEXT, `syncVersion` INTEGER NOT NULL, `updatedByDeviceId` TEXT NOT NULL, `saleTransactionId` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`animalId`) REFERENCES `animals`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`saleTransactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )
+                """.trimIndent(),
+            )
+            database.execSQL(
+                "INSERT INTO `shearing_records_new` " +
+                    "(`id`, `animalId`, `shearingDate`, `fleeceWeightKg`, `quality`, `stapleLengthCm`, `notes`, " +
+                    "`createdAt`, `updatedAt`, `deletedAt`, `deletedByDeviceId`, `syncVersion`, `updatedByDeviceId`) " +
+                    "SELECT `id`, `animalId`, `shearingDate`, `fleeceWeightKg`, `quality`, `stapleLengthCm`, `notes`, " +
+                    "`createdAt`, `updatedAt`, `deletedAt`, `deletedByDeviceId`, `syncVersion`, `updatedByDeviceId` " +
+                    "FROM `shearing_records`",
+            )
+            database.execSQL("DROP TABLE `shearing_records`")
+            database.execSQL("ALTER TABLE `shearing_records_new` RENAME TO `shearing_records`")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_shearing_records_animalId` ON `shearing_records` (`animalId`)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_shearing_records_shearingDate` ON `shearing_records` (`shearingDate`)")
             database.execSQL("CREATE INDEX IF NOT EXISTS `index_shearing_records_saleTransactionId` ON `shearing_records` (`saleTransactionId`)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_shearing_records_syncVersion` ON `shearing_records` (`syncVersion`)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_shearing_records_deletedAt` ON `shearing_records` (`deletedAt`)")
             database.execSQL(
                 """
                 CREATE TABLE IF NOT EXISTS `milk_deliveries` (`id` TEXT NOT NULL, `deliveryDate` TEXT NOT NULL, `partnerId` TEXT, `liters` REAL NOT NULL, `fatPct` REAL, `proteinPct` REAL, `basePricePerLiter` REAL NOT NULL, `fatBonusPerPoint` REAL, `proteinBonusPerPoint` REAL, `pricePerLiter` REAL NOT NULL, `amount` REAL NOT NULL, `currency` TEXT NOT NULL, `transactionId` TEXT, `notes` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `deletedByDeviceId` TEXT, `syncVersion` INTEGER NOT NULL, `updatedByDeviceId` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`partnerId`) REFERENCES `partners`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )
@@ -141,6 +166,20 @@ object Migrations {
     }
 
     /**
+     * v6 → v7 : CORRECTIF R1 — index des colonnes FK fromLotId / toLotId de animal_lot_history.
+     * Room signalait (KSP) l'absence d'index sur ces colonnes FK RESTRICT vers lots : chaque
+     * UPDATE/DELETE sur lots (y compris la suppression logique) déclenchait un full table scan
+     * de animal_lot_history pour la vérification FK. Migration STRICTEMENT ADDITIVE (2 index),
+     * aucune table/colonne existante modifiée, aucune donnée touchée.
+     */
+    val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_animal_lot_history_fromLotId` ON `animal_lot_history` (`fromLotId`)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_animal_lot_history_toLotId` ON `animal_lot_history` (`toLotId`)")
+        }
+    }
+
+    /**
      * Ordre strictement croissant ; passé à Room via addMigrations(*Migrations.ALL).
      * MIGRATION_4_5 est défini dans Migration4To5.kt (même package) : source unique du SQL v4 → v5.
      */
@@ -150,5 +189,6 @@ object Migrations {
         MIGRATION_3_4,
         MIGRATION_4_5,
         MIGRATION_5_6,
+        MIGRATION_6_7,
     )
 }

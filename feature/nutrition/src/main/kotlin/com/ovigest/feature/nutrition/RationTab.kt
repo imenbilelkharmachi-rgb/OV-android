@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ovigest.core.common.format.Formatters
 import com.ovigest.core.designsystem.R as R
+import com.ovigest.feature.nutrition.R as NutritionR
 import com.ovigest.core.designsystem.component.*
 import com.ovigest.core.domain.model.AnimalCategory
 import com.ovigest.core.domain.model.PhysiologicalStatus
@@ -153,7 +154,7 @@ private fun RationEditorDialog(
                         OutlinedTextField(
                             row.qtyText,
                             { v -> if (index < rows.size) rows[index] = row.copy(qtyText = v) },
-                            label = { Text("kg/j") },
+                            label = { Text(stringResource(NutritionR.string.nutrition_unit_kg_per_day)) },
                             singleLine = true,
                             modifier = Modifier.weight(0.6f),
                         )

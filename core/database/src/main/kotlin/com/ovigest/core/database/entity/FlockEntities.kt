@@ -144,7 +144,7 @@ data class LocationEntity(
         ForeignKey(entity = LotEntity::class, parentColumns = ["id"], childColumns = ["fromLotId"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = LotEntity::class, parentColumns = ["id"], childColumns = ["toLotId"], onDelete = ForeignKey.RESTRICT),
     ],
-    indices = [Index("animalId"), Index("movedAt"), Index("syncVersion")],
+    indices = [Index("animalId"), Index("fromLotId"), Index("toLotId"), Index("movedAt"), Index("syncVersion")],
 )
 @Serializable
 data class AnimalLotHistoryEntity(

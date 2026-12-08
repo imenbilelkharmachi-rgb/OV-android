@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Rapports : chaînes du module (arabe, RTL). -->
 <resources>
-    <string name="reports_subtitle">ملفات CSV تُولَّد على هذا الجهاز وتُشارَك عبر منتقي أندرويد. لا يرسل OVIGEST أي بيانات عبر الإنترنت.</string>
+    <string name="reports_subtitle">ملفات تُولَّد على هذا الجهاز وتُشارَك عبر منتقي أندرويد. لا يرسل OVIGEST أي بيانات عبر الإنترنت.</string>
+    <string name="reports_quick_title">تصدير سريع (CSV)</string>
     <string name="reports_animals_title">القطيع</string>
     <string name="reports_animals_desc">الحيوانات النشطة: التعريف والسلالة والحظيرة والميلاد. للطبيب البيطري أو المحاسب.</string>
     <string name="reports_transactions_title">المعاملات</string>
@@ -12,5 +13,38 @@
     <string name="reports_exported">تم إنشاء الملف: %1$s</string>
     <string name="reports_count">%1$d سجل</string>
     <string name="reports_empty">لا توجد بيانات للتصدير حاليًا.</string>
-    <string name="reports_hint">تُحفظ الملفات في التخزين الخاص (مجلد reports). فاصل CSV «؛» (متوافق مع Excel الفرنسي)، ترميز UTF-8.</string>
+    <string name="reports_hint">تُحفظ الملفات في التخزين الخاص (مجلد reports). فاصل CSV «؛» (متوافق مع Excel الفرنسي)، ترميز UTF-8. ملف PDF مقسّم A4 مع دعم العربية من اليمين إلى اليسار.</string>
+
+    <string name="reports_pro_title">تقارير احترافية</string>
+    <string name="reports_pro_desc">اختر النوع والفترة والصيغة (CSV أو JSON أو PDF). يُولَّد المستند دون اتصال ثم يمكن مشاركته.</string>
+    <string name="reports_type_dossier">جواز الحيوان</string>
+    <string name="reports_type_register">سجل التربية</string>
+    <string name="reports_type_inventory">جرد القطيع</string>
+    <string name="reports_period_custom">مخصّصة</string>
+    <string name="reports_format_label">الصيغة</string>
+    <string name="reports_choose_animal">اختيار حيوان</string>
+    <string name="reports_generated">أُنشئ في</string>
+    <string name="reports_page">صفحة</string>
+
+    <string name="reports_sec_deliveries">تسليمات الحليب</string>
+    <string name="reports_sec_sale_readiness">الجاهزية للبيع</string>
+    <string name="reports_sec_register">سجل التربية</string>
+    <string name="reports_sale_ready">جاهز للبيع</string>
+    <string name="reports_sale_withdrawal">فترة انتظار سارية</string>
+    <string name="reports_sale_quarantine">في الحجر الصحي</string>
+    <string name="reports_sale_not_alive">حيوان غير حي</string>
+    <string name="reports_kind_treatment">علاج</string>
+    <string name="reports_kind_record">ملاحظة</string>
+    <string name="reports_kind_vaccination">تلقيح</string>
+    <string name="reports_kind_coprology">فحص البراز</string>
+    <string name="reports_kind_quarantine">حجر صحي</string>
+    <string name="reports_col_act">الإجراء</string>
+    <string name="reports_col_withdrawal_end">نهاية الانتظار</string>
+    <string name="reports_days_short">%1$d ي</string>
+
+    <string name="reports_history_title">سجل الصادرات</string>
+    <string name="reports_history_empty">لا صادرات بعد.</string>
+    <string name="reports_history_share">مشاركة</string>
+    <string name="reports_delete_title">حذف هذا التصدير؟</string>
+    <string name="reports_delete_message">سيُزال الملف من التخزين الخاص. هذا الإجراء نهائي.</string>
 </resources>

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Rapports : chaînes du module (français). -->
 <resources>
-    <string name="reports_subtitle">Exports CSV générés sur cet appareil et partagés via le sélecteur Android. OVIGEST n’envoie aucune donnée sur Internet.</string>
+    <string name="reports_subtitle">Exports générés sur cet appareil et partagés via le sélecteur Android. OVIGEST n’envoie aucune donnée sur Internet.</string>
+    <string name="reports_quick_title">Exports rapides (CSV)</string>
     <string name="reports_animals_title">Cheptel</string>
     <string name="reports_animals_desc">Animaux actifs : identification, race, lot, naissance. Pour le vétérinaire ou le comptable.</string>
     <string name="reports_transactions_title">Transactions</string>
@@ -12,5 +13,41 @@
     <string name="reports_exported">Fichier généré : %1$s</string>
     <string name="reports_count">%1$d enregistrement(s)</string>
     <string name="reports_empty">Aucune donnée à exporter pour le moment.</string>
-    <string name="reports_hint">Fichiers conservés dans le stockage privé (dossier reports). Séparateur CSV « ; » (compatible Excel français), encodage UTF-8.</string>
+    <string name="reports_hint">Fichiers conservés dans le stockage privé (dossier reports). CSV : séparateur « ; » (compatible Excel français), UTF-8. PDF paginé A4, arabe RTL inclus.</string>
+
+    <!-- Compositeur professionnel -->
+    <string name="reports_pro_title">Rapports professionnels</string>
+    <string name="reports_pro_desc">Choisissez un type, une période et un format (CSV, JSON ou PDF). Le document est généré hors ligne puis partageable.</string>
+    <string name="reports_type_dossier">Passeport animal</string>
+    <string name="reports_type_register">Registre d’élevage</string>
+    <string name="reports_type_inventory">Inventaire du cheptel</string>
+    <string name="reports_period_custom">Personnalisée</string>
+    <string name="reports_format_label">Format</string>
+    <string name="reports_choose_animal">Choisir un animal</string>
+    <string name="reports_generated">Généré le</string>
+    <string name="reports_page">Page</string>
+
+    <!-- Sections / libellés spécifiques -->
+    <string name="reports_sec_deliveries">Livraisons de lait</string>
+    <string name="reports_sec_sale_readiness">Aptitude à la vente</string>
+    <string name="reports_sec_register">Registre d’élevage</string>
+    <string name="reports_sale_ready">Apte à la vente</string>
+    <string name="reports_sale_withdrawal">Délai d’attente en cours</string>
+    <string name="reports_sale_quarantine">En quarantaine</string>
+    <string name="reports_sale_not_alive">Animal non vivant</string>
+    <string name="reports_kind_treatment">Traitement</string>
+    <string name="reports_kind_record">Observation</string>
+    <string name="reports_kind_vaccination">Vaccination</string>
+    <string name="reports_kind_coprology">Coprologie</string>
+    <string name="reports_kind_quarantine">Quarantaine</string>
+    <string name="reports_col_act">Acte</string>
+    <string name="reports_col_withdrawal_end">Fin d’attente</string>
+    <string name="reports_days_short">%1$d j</string>
+
+    <!-- Historique -->
+    <string name="reports_history_title">Historique des exports</string>
+    <string name="reports_history_empty">Aucun export pour le moment.</string>
+    <string name="reports_history_share">Partager</string>
+    <string name="reports_delete_title">Supprimer cet export ?</string>
+    <string name="reports_delete_message">Le fichier sera retiré du stockage privé. Cette action est définitive.</string>
 </resources>

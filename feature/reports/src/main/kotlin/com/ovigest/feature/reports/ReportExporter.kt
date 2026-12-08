@@ -1,5 +1,6 @@
 package com.ovigest.feature.reports
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -35,8 +36,8 @@ data class ReportRenderMeta(
 /**
  * Écrit le rapport dans le stockage PRIVÉ (filesDir/reports) puis fournit une Uri
  * FileProvider partageable (lecture seule, temporaire). Aucun stockage public.
- * LOT RAPPORTS : + PDF natif, méta CSV localisées (ReportCsvRenderer pur),
- * rétention 30 fichiers, re-partage depuis l'historique.
+ * PDF natif paginé (PdfReportRenderer), CSV localisé (ReportCsvRenderer pur), JSON sérialisé.
+ * Rétention 30 fichiers, re-partage depuis l'historique.
  */
 @Singleton
 class ReportExporter @Inject constructor(
@@ -85,14 +86,21 @@ class ReportExporter @Inject constructor(
         }
     }
 
+    /**
+     * Intent de partage ACTION_SEND.
+     * CORRECTIF : ClipData + grant de lecture propagé AU CHOISER (pattern ShareLauncher) —
+     * sans cela, certaines apps cibles ne reçoivent pas le grant temporaire sur l'Uri.
+     */
     fun shareIntent(exported: ExportedReport): Intent {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = exported.mimeType
             putExtra(Intent.EXTRA_STREAM, exported.uri)
             putExtra(Intent.EXTRA_SUBJECT, exported.fileName)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            clipData = ClipData.newRawUri(exported.fileName, exported.uri)
         }
         return Intent.createChooser(send, exported.fileName)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
     private fun exported(file: File, mimeType: String): ExportedReport {

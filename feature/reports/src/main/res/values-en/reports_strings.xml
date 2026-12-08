@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Reports: module strings (English). -->
 <resources>
-    <string name="reports_subtitle">CSV exports generated on this device and shared through the Android chooser. OVIGEST never sends data over the Internet.</string>
+    <string name="reports_subtitle">Exports generated on this device and shared through the Android chooser. OVIGEST never sends data over the Internet.</string>
+    <string name="reports_quick_title">Quick exports (CSV)</string>
     <string name="reports_animals_title">Flock</string>
     <string name="reports_animals_desc">Active animals: identification, breed, lot, birth. For the vet or the accountant.</string>
     <string name="reports_transactions_title">Transactions</string>
@@ -12,5 +13,38 @@
     <string name="reports_exported">File generated: %1$s</string>
     <string name="reports_count">%1$d record(s)</string>
     <string name="reports_empty">No data to export yet.</string>
-    <string name="reports_hint">Files kept in private storage (reports folder). CSV uses a semicolon separator (French Excel compatible) and UTF-8 encoding.</string>
+    <string name="reports_hint">Files kept in private storage (reports folder). CSV uses a semicolon separator (French Excel compatible) and UTF-8. Paginated A4 PDF, Arabic RTL included.</string>
+
+    <string name="reports_pro_title">Professional reports</string>
+    <string name="reports_pro_desc">Pick a type, a period and a format (CSV, JSON or PDF). The document is generated offline and ready to share.</string>
+    <string name="reports_type_dossier">Animal passport</string>
+    <string name="reports_type_register">Flock register</string>
+    <string name="reports_type_inventory">Flock inventory</string>
+    <string name="reports_period_custom">Custom</string>
+    <string name="reports_format_label">Format</string>
+    <string name="reports_choose_animal">Choose an animal</string>
+    <string name="reports_generated">Generated on</string>
+    <string name="reports_page">Page</string>
+
+    <string name="reports_sec_deliveries">Milk deliveries</string>
+    <string name="reports_sec_sale_readiness">Sale readiness</string>
+    <string name="reports_sec_register">Flock register</string>
+    <string name="reports_sale_ready">Ready for sale</string>
+    <string name="reports_sale_withdrawal">Withdrawal period active</string>
+    <string name="reports_sale_quarantine">In quarantine</string>
+    <string name="reports_sale_not_alive">Not alive</string>
+    <string name="reports_kind_treatment">Treatment</string>
+    <string name="reports_kind_record">Observation</string>
+    <string name="reports_kind_vaccination">Vaccination</string>
+    <string name="reports_kind_coprology">Coprology</string>
+    <string name="reports_kind_quarantine">Quarantine</string>
+    <string name="reports_col_act">Action</string>
+    <string name="reports_col_withdrawal_end">Withdrawal end</string>
+    <string name="reports_days_short">%1$d d</string>
+
+    <string name="reports_history_title">Export history</string>
+    <string name="reports_history_empty">No exports yet.</string>
+    <string name="reports_history_share">Share</string>
+    <string name="reports_delete_title">Delete this export?</string>
+    <string name="reports_delete_message">The file will be removed from private storage. This cannot be undone.</string>
 </resources>

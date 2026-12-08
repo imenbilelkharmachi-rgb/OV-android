@@ -149,10 +149,11 @@ object TaskRecurrenceEngine {
      * Deux Aïd peuvent tomber la même année grégorienne (~33 ans) : les deux sont retournés.
      */
     private fun eidDates(gregorianYear: Int): List<LocalDate> {
-        val approx = gregorianYear - 622
-        return (approx - 1..approx + 1).mapNotNull { hijriYear ->
+        val hijriYear = HijrahChronology.INSTANCE.date(LocalDate.of(gregorianYear, 7, 1))
+            .get(java.time.temporal.ChronoField.YEAR)
+        return (hijriYear - 1..hijriYear + 1).mapNotNull { h ->
             runCatching {
-                LocalDate.from(HijrahChronology.INSTANCE.date(HijrahEra.AH, hijriYear, 12, 10))
+                LocalDate.from(HijrahChronology.INSTANCE.date(HijrahEra.AH, h, 12, 10))
             }.getOrNull()
         }.filter { it.year == gregorianYear }.distinct()
     }

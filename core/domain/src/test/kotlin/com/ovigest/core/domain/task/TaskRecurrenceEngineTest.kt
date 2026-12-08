@@ -63,10 +63,10 @@ class TaskRecurrenceEngineTest {
 
     @Test fun winter_north_coversJanuaryViaPreviousYear() {
         val days = TaskRecurrenceEngine.occurrences(
-            TaskRecurrence.Seasonal(SeasonAnchor.WINTER, 10),
+            TaskRecurrence.Seasonal(SeasonAnchor.WINTER, 41),
             LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), empty,
         )
-        assertEquals(LocalDate.of(2026, 1, 11), days.single()) // 1er déc. 2025 + 10 j
+        assertEquals(LocalDate.of(2026, 1, 11), days.single()) // 1er déc. 2025 + 41 j
     }
 
     @Test fun seasons_south_areShiftedSixMonths() {

@@ -6,7 +6,10 @@ import org.junit.Test
 import java.time.LocalDate
 
 class ReproductionMetricsTest {
-    private fun ZootechResult<Double>.requireValue(): Double = when (this) {
+    // CORRECTIF B2 (AUDIT 2026-12) — helper générique : lambingIntervalDays retourne
+    // ZootechResult<Int> ; le helper spécial Double provoquait « receiver type mismatch »
+    // et cassait :core:zootech:compileTestKotlin (donc ./gradlew test).
+    private fun <T> ZootechResult<T>.requireValue(): T = when (this) {        
         is ZootechResult.Calculated -> value
         is ZootechResult.Estimated -> value
         is ZootechResult.Measured -> value

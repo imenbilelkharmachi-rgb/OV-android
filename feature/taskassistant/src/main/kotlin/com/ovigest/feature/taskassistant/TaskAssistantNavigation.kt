@@ -5,6 +5,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
+import androidx.navigation.navDeepLink
+import com.ovigest.core.common.interop.DeepLinks
 
 /**
  * LOT ASSISTANT — graphe de navigation du module (4 routes type-safe).
@@ -28,7 +30,9 @@ data class TaskTemplateEditRoute(val templateId: String? = null)
 data class TaskExecutionRoute(val occurrenceId: String)
 
 fun NavGraphBuilder.taskAssistantGraph(navController: NavHostController) {
-    composable<TaskAssistantRoute> {
+        composable<TaskAssistantRoute>(
+        deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.TASKS }),
+        ) {
         TaskAssistantScreen(
             onExecution = { id ->
                 navController.navigate(TaskExecutionRoute(id)) { launchSingleTop = true }

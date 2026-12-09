@@ -72,6 +72,7 @@ import com.ovigest.feature.screenstreaming.StreamingErrors
 import com.ovigest.feature.screenstreaming.StreamingMessages
 import com.ovigest.feature.screenstreaming.VideoResolution
 import kotlinx.coroutines.launch
+import com.ovigest.core.designsystem.component.QrImage
 
 /**
  * Tableau de bord de diffusion : consentement système, qualité, QR, récepteur, contrôle, stats.

@@ -832,4 +832,22 @@
     <string name="module_communication">Communication &amp; partage</string>
     <string name="back">Retour</string>
     <string name="module_screen_streaming">Partage d\'écran</string>
+
+        <!-- LOT INTEROP : QR, partage, badges NFC -->
+    <string name="interop_section">QR, partage &amp; badge NFC</string>
+    <string name="interop_qr_share">QR / Partager</string>
+    <string name="interop_qr_title">QR de la fiche</string>
+    <string name="interop_qr_hint">Scannez ce QR avec un lecteur compatible pour ouvrir directement la fiche de l\'animal.</string>
+    <string name="interop_share_qr">Partager le QR</string>
+    <string name="interop_share_sheet">Partager la fiche</string>
+    <string name="interop_nfc_title">Badge NFC</string>
+    <string name="interop_nfc_write">Écrire badge NFC</string>
+    <string name="interop_nfc_scan">Badge NFC</string>
+    <string name="interop_nfc_waiting">Approchez le badge NFC du dos du téléphone…</string>
+    <string name="interop_nfc_write_hint">Le badge contiendra le lien vers cette fiche. Approchez-le du dos du téléphone.</string>
+    <string name="interop_nfc_success">Badge encodé avec succès.</string>
+    <string name="interop_nfc_error">Échec de l\'encodage : badge non compatible, plein ou verrouillé.</string>
+    <string name="interop_nfc_unavailable">NFC indisponible sur cet appareil.</string>
+    <string name="interop_nfc_disabled">Activez le NFC dans les réglages système puis réessayez.</string>
+    <string name="interop_badge_not_found">Aucun animal ne correspond à ce badge. Recherche pré-remplie.</string>
 </resources>

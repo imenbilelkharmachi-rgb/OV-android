@@ -130,6 +130,8 @@ fun AnimalDetailScreen(
                     SectionTitle(stringResource(R.string.names))
                     if (current.names.isEmpty()) EmptyText(stringResource(R.string.no_names)) else current.names.forEach { n -> InfoRow(n.language, n.name) }
                     TextButton(onClick = { showName = true }) { Text(stringResource(R.string.add_name)) }
+                    SectionTitle(stringResource(R.string.interop_section))
+                    AnimalInteropSection(animal, names[animal.breedId], names[animal.lotId])
                 }
             }
             1 -> LazyColumn(contentPadding = PaddingValues(16.dp)) {

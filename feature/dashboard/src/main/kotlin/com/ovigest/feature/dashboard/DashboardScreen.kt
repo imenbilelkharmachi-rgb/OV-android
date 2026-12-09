@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -38,6 +40,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -48,6 +51,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -70,6 +74,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -105,6 +110,9 @@ import java.util.Locale
  *    rememberSaveable { mutableStateListOf() } crashait à la sauvegarde d'état
  *    (rotation / changement de langue / mort du process). Saver explicite vers
  *    ArrayList<String> : état restauré à l'identique, aucune régression.
+ *
+ * LOT INTEROP — carte « Actions rapides » + recherche express sous l'en-tête :
+ * accès direct aux gestes quotidiens de l'éleveur, sans quitter le centre de pilotage.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -113,6 +121,8 @@ fun DashboardScreen(
     onOpenFlock: () -> Unit,
     onOpenAnimal: (String) -> Unit,
     onOpenDomain: (DashboardDomain) -> Unit,
+    onQuickAction: (DashboardQuickAction) -> Unit,
+    onSearchFlock: (String) -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -145,6 +155,9 @@ fun DashboardScreen(
     Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "header") { HeaderCard(state, locale, Modifier.animateItem()) }
+            item(key = "quick") {
+                QuickActionsCard(onAddAnimal, onQuickAction, onSearchFlock, Modifier.animateItem())
+            }
             item(key = "filters") {
                 FilterBar(state, onOpenPicker = { picker = it }, onClear = viewModel::clearFilters, Modifier.animateItem())
             }
@@ -269,6 +282,56 @@ private sealed interface Picker {
     data object Status : Picker
     data object Lot : Picker
     data object Age : Picker
+}
+
+// ==================== LOT INTEROP : actions rapides & recherche express ====================
+
+/**
+ * Centre de pilotage : accès direct aux gestes les plus fréquents de l'éleveur
+ * (saisie d'animal, tâches du jour, rapports, partage, sauvegarde, synchronisation)
+ * et recherche express d'un animal (code, boucle, RFID, nom) sans quitter le contexte.
+ * Les callbacks sont découplés : l'app mappe vers les routes des modules.
+ */
+@Composable
+private fun QuickActionsCard(
+    onAddAnimal: () -> Unit,
+    onQuickAction: (DashboardQuickAction) -> Unit,
+    onSearchFlock: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    ElevatedCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text(stringResource(DesignR.string.search_animal)) },
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    if (query.isNotBlank()) onSearchFlock(query.trim())
+                }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.dashboard_quick_actions),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AssistChip(onClick = onAddAnimal, label = { Text(stringResource(DesignR.string.add_animal)) }, leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(16.dp)) })
+                AssistChip(onClick = { onQuickAction(DashboardQuickAction.TASKS) }, label = { Text(stringResource(R.string.dashboard_quick_tasks)) })
+                AssistChip(onClick = { onQuickAction(DashboardQuickAction.REPORTS) }, label = { Text(stringResource(R.string.dashboard_quick_reports)) })
+                AssistChip(onClick = { onQuickAction(DashboardQuickAction.COMMUNICATION) }, label = { Text(stringResource(R.string.dashboard_quick_share)) })
+                AssistChip(onClick = { onQuickAction(DashboardQuickAction.BACKUP) }, label = { Text(stringResource(R.string.dashboard_quick_backup)) })
+                AssistChip(onClick = { onQuickAction(DashboardQuickAction.SYNC) }, label = { Text(stringResource(R.string.dashboard_quick_sync)) })
+            }
+        }
+    }
 }
 
 // ==================== Période ====================

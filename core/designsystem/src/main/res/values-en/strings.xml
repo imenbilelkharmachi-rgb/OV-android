@@ -818,4 +818,22 @@
     <string name="module_communication">Communication &amp; sharing</string>
     <string name="back">Back</string>
     <string name="module_screen_streaming">Screen sharing</string>
+
+        <!-- LOT INTEROP: QR, sharing, NFC tags -->
+    <string name="interop_section">QR, sharing &amp; NFC tag</string>
+    <string name="interop_qr_share">QR / Share</string>
+    <string name="interop_qr_title">Animal record QR</string>
+    <string name="interop_qr_hint">Scan this QR with a compatible reader to open this animal record directly.</string>
+    <string name="interop_share_qr">Share QR</string>
+    <string name="interop_share_sheet">Share record</string>
+    <string name="interop_nfc_title">NFC tag</string>
+    <string name="interop_nfc_write">Write NFC tag</string>
+    <string name="interop_nfc_scan">NFC tag</string>
+    <string name="interop_nfc_waiting">Hold the NFC tag against the back of the phone…</string>
+    <string name="interop_nfc_write_hint">The tag will contain the link to this record. Hold it against the back of the phone.</string>
+    <string name="interop_nfc_success">Tag written successfully.</string>
+    <string name="interop_nfc_error">Write failed: tag incompatible, full or locked.</string>
+    <string name="interop_nfc_unavailable">NFC is not available on this device.</string>
+    <string name="interop_nfc_disabled">Enable NFC in system settings, then try again.</string>
+    <string name="interop_badge_not_found">No animal matches this tag. Search pre-filled.</string>
 </resources>

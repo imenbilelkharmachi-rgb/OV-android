@@ -1,5 +1,6 @@
 package com.ovigest.feature.flock
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -13,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -65,6 +67,9 @@ private fun AnimalListContent(
     onOpenFilters: () -> Unit,
 ) {
     var search by remember(state.filter.search) { mutableStateOf(state.filter.search ?: "") }
+    var showNfcScan by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val badgeNotFoundMsg = stringResource(R.string.interop_badge_not_found)
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         OutlinedTextField(
             value = search,
@@ -76,6 +81,7 @@ private fun AnimalListContent(
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = onOpenFilters, label = { Text(stringResource(R.string.filters)) })
+            AssistChip(onClick = { showNfcScan = true }, label = { Text(stringResource(R.string.interop_nfc_scan)) })
             FilterChip(state.filter.sex == Sex.FEMALE, { viewModel.setSex(if (state.filter.sex == Sex.FEMALE) null else Sex.FEMALE) }, { Text(stringResource(R.string.sex_female)) })
             FilterChip(state.filter.sex == Sex.MALE, { viewModel.setSex(if (state.filter.sex == Sex.MALE) null else Sex.MALE) }, { Text(stringResource(R.string.sex_male)) })
             FilterChip(state.filter.lifeStatus == LifeStatus.ALIVE, { viewModel.setLifeStatus(if (state.filter.lifeStatus == LifeStatus.ALIVE) null else LifeStatus.ALIVE) }, { Text(stringResource(R.string.status_alive)) })
@@ -110,6 +116,22 @@ private fun AnimalListContent(
                 }
                 item { Spacer(Modifier.height(88.dp)) }
             }
+        }
+        if (showNfcScan) {
+            NfcReadDialog(
+                onUid = { uid ->
+                    showNfcScan = false
+                    viewModel.findByBadge(
+                        uid,
+                        onFound = onAnimalClick,
+                        onNotFound = {
+                            viewModel.setSearch(uid)
+                            Toast.makeText(context, badgeNotFoundMsg, Toast.LENGTH_SHORT).show()
+                        },
+                    )
+                },
+                onDismiss = { showNfcScan = false },
+            )
         }
     }
 }

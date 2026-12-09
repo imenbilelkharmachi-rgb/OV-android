@@ -26,6 +26,11 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- LOT INTEROP — badges NFC (lecture UID + écriture NDEF). Permission NORMALE
+        (accordée à l'installation, aucune boîte de dialogue). Matériel optionnel :
+        l'app reste installable et fonctionnelle sur les appareils sans NFC. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <application
         android:name=".OvigestApplication"
         android:allowBackup="false"
@@ -45,6 +50,18 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- LOT INTEROP — liens profonds ovigest:// (raccourcis launcher, QR de
+                fiche animal, badges NFC NDEF). BROWSABLE : un lecteur QR tiers peut
+                ouvrir la fiche ; aucune donnée n'est exposée sans l'app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ovigest" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
         <provider
             android:name="androidx.core.content.FileProvider"

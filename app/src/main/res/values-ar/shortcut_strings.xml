@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_add_short">إضافة</string>
+    <string name="shortcut_add_long">إضافة حيوان</string>
+    <string name="shortcut_flock_short">القطيع</string>
+    <string name="shortcut_flock_long">فتح القطيع</string>
+    <string name="shortcut_tasks_short">مهام</string>
+    <string name="shortcut_tasks_long">مهام اليوم</string>
+    <string name="shortcut_reports_short">تقارير</string>
+    <string name="shortcut_reports_long">التقارير والتصدير</string>
+</resources>

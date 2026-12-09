@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_add_short">Add</string>
+    <string name="shortcut_add_long">Add an animal</string>
+    <string name="shortcut_flock_short">Flock</string>
+    <string name="shortcut_flock_long">Open the flock</string>
+    <string name="shortcut_tasks_short">Tasks</string>
+    <string name="shortcut_tasks_long">Today\'s tasks</string>
+    <string name="shortcut_reports_short">Reports</string>
+    <string name="shortcut_reports_long">Reports &amp; exports</string>
+</resources>

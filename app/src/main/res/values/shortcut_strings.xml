@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_add_short">Ajouter</string>
+    <string name="shortcut_add_long">Ajouter un animal</string>
+    <string name="shortcut_flock_short">Cheptel</string>
+    <string name="shortcut_flock_long">Ouvrir le cheptel</string>
+    <string name="shortcut_tasks_short">Tâches</string>
+    <string name="shortcut_tasks_long">Tâches du jour</string>
+    <string name="shortcut_reports_short">Rapports</string>
+    <string name="shortcut_reports_long">Rapports &amp; exports</string>
+</resources>

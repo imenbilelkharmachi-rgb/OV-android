@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT INTEROP — raccourcis launcher (appui long sur l'icône).
+     Chaque raccourci émet un ACTION_VIEW ovigest:// traité par les navDeepLink
+     du graphe (source de vérité : core/common/interop/DeepLinks.kt).
+     targetPackage = applicationId (com.ovigest.pro), targetClass = MainActivity. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_animal"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add_short"
+        android:shortcutLongLabel="@string/shortcut_add_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ovigest.pro"
+            android:targetClass="com.ovigest.app.MainActivity"
+            android:data="ovigest://add-animal" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="flock"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_flock"
+        android:shortcutShortLabel="@string/shortcut_flock_short"
+        android:shortcutLongLabel="@string/shortcut_flock_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ovigest.pro"
+            android:targetClass="com.ovigest.app.MainActivity"
+            android:data="ovigest://flock" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="tasks"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_tasks"
+        android:shortcutShortLabel="@string/shortcut_tasks_short"
+        android:shortcutLongLabel="@string/shortcut_tasks_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ovigest.pro"
+            android:targetClass="com.ovigest.app.MainActivity"
+            android:data="ovigest://tasks" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="reports"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_reports"
+        android:shortcutShortLabel="@string/shortcut_reports_short"
+        android:shortcutLongLabel="@string/shortcut_reports_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.ovigest.pro"
+            android:targetClass="com.ovigest.app.MainActivity"
+            android:data="ovigest://reports" />
+    </shortcut>
+</shortcuts>

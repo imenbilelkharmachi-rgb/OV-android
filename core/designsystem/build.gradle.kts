@@ -9,4 +9,6 @@ android {
 dependencies {
     implementation(projects.core.common)   // Formatters : dates et nombres localisés
     implementation(projects.core.domain)   // Enums métier → libellés traduits (EnumLabels)
+    // LOT INTEROP — QR mutualisé (fiche animal + appairage partage d'écran).
+    implementation(libs.zxing.core)
 }

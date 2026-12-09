@@ -14,6 +14,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.navigation.toRoute
+import com.ovigest.core.common.interop.NfcUid
+import androidx.lifecycle.SavedStateHandle
 
 data class FlockListUiState(
     val loading: Boolean = true,
@@ -25,13 +28,21 @@ data class FlockListUiState(
 
 @HiltViewModel
 class FlockListViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     observeAnimals: ObserveAnimalsUseCase,
     breedRepository: BreedRepository,
     private val flockRepository: FlockRepository,
     private val clock: AppClock,
 ) : ViewModel() {
 
-    private val filter = MutableStateFlow(AnimalFilter())
+    /**
+     * LOT INTEROP — recherche initiale transmise par lien profond
+     * (`ovigest://flock?search=…`, recherche express du tableau de bord).
+     * Absente : filtre vide, comportement historique inchangé.
+     */
+    private val filter = MutableStateFlow(
+        AnimalFilter(search = savedStateHandle.toRoute<FlockRoute>().search?.ifBlank { null }),
+    )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val animals = filter.flatMapLatest { observeAnimals(it) }
@@ -50,6 +61,24 @@ class FlockListViewModel @Inject constructor(
     fun setCategory(category: AnimalCategory?) = filter.update { it.copy(category = category) }
     fun clearFilters() { filter.value = AnimalFilter() }
 
+
+    /**
+     * LOT INTEROP — recherche par badge NFC scanné.
+     * 1. Recherche SQL large (le DAO couvre internalCode/boucle/RFID/QR/noms).
+     * 2. Priorité à la correspondance RFID NORMALISÉE (NfcUid : hex casse/séparateurs,
+     *    repli exact pour les codes décimaux propriétaires) — jamais de devinette.
+     * 3. À défaut, résultat unique seulement si la recherche est sans ambiguïté.
+     */
+    fun findByBadge(uid: String, onFound: (String) -> Unit, onNotFound: () -> Unit) {
+        viewModelScope.launch {
+            val candidates = flockRepository.observeAnimals(AnimalFilter(search = uid)).first()
+            val match = candidates.firstOrNull { NfcUid.matches(it.rfidCode, uid) }
+                ?: candidates.singleOrNull()
+            if (match != null) onFound(match.id) else onNotFound()
+        }
+    }
+
+    
     /**
      * CORRECTIF A5 : édition d'un lot — préservation des champs non édités par le
      * formulaire (locationId, notes, createdAt). Un lot enrichi via synchronisation

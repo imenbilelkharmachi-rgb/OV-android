@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.ovigest.app.ui.MoreScreen
 import com.ovigest.feature.advice.adviceScreen
+import com.ovigest.feature.backup.BackupRoute
 import com.ovigest.feature.backup.backupScreen
 import com.ovigest.feature.communication.CommunicationRoute
 import com.ovigest.feature.communication.ContactDetailRoute
@@ -16,6 +17,7 @@ import com.ovigest.feature.communication.communicationScreen
 import com.ovigest.feature.communication.contactDetailScreen
 import com.ovigest.feature.communication.contactEditScreen
 import com.ovigest.feature.dashboard.DashboardDomain
+import com.ovigest.feature.dashboard.DashboardQuickAction
 import com.ovigest.feature.dashboard.DashboardRoute
 import com.ovigest.feature.dashboard.dashboardScreen
 import com.ovigest.feature.economics.EconomicsRoute
@@ -50,6 +52,7 @@ import com.ovigest.feature.reproduction.ReproductionRoute
 import com.ovigest.feature.reproduction.reproductionScreen
 import com.ovigest.feature.screenstreaming.screenStreamingScreen
 import com.ovigest.feature.settings.settingsScreen
+import com.ovigest.feature.sync.SyncRoute
 import com.ovigest.feature.sync.syncScreen
 import kotlinx.serialization.Serializable
 import com.ovigest.feature.taskassistant.TaskAssistantRoute
@@ -78,6 +81,9 @@ data object MoreRoute
  *
  * LOT ASSISTANT — taskAssistantGraph(navController) enregistre les 4 routes du module
  * (agenda, édition plan, édition modèle, exécution) ; le module navigue en interne.
+ *
+ * LOT INTEROP — onQuickAction / onSearchFlock : raccourcis du centre de pilotage et
+ * recherche express, mappés ici vers les routes type-safe (features découplées).
  */
 @Composable
 fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
@@ -92,7 +98,7 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
                 navController.navigate(AnimalEditRoute()) { launchSingleTop = true }
             },
             onOpenFlock = {
-                navController.navigate(FlockRoute) {
+                navController.navigate(FlockRoute()) {
                     popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                     launchSingleTop = true
                     restoreState = true
@@ -105,6 +111,21 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
                 domain.toRouteOrNull()?.let { route ->
                     navController.navigate(route) { launchSingleTop = true }
                 }
+            },
+            // LOT INTEROP — raccourcis du centre de pilotage (enum découplé → routes).
+            onQuickAction = { action ->
+                val route: Any = when (action) {
+                    DashboardQuickAction.ADD_ANIMAL -> AnimalEditRoute()
+                    DashboardQuickAction.TASKS -> TaskAssistantRoute
+                    DashboardQuickAction.REPORTS -> ReportsRoute
+                    DashboardQuickAction.COMMUNICATION -> CommunicationRoute()
+                    DashboardQuickAction.BACKUP -> BackupRoute
+                    DashboardQuickAction.SYNC -> SyncRoute
+                }
+                navController.navigate(route) { launchSingleTop = true }
+            },
+            onSearchFlock = { query ->
+                navController.navigate(FlockRoute(search = query)) { launchSingleTop = true }
             },
         )
 
@@ -200,7 +221,7 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
  * compilation ni la navigation.
  */
 private fun DashboardDomain.toRouteOrNull(): Any? = when (this) {
-    DashboardDomain.FLOCK -> FlockRoute
+    DashboardDomain.FLOCK -> FlockRoute()
     DashboardDomain.HEALTH -> HealthRoute
     DashboardDomain.NUTRITION -> NutritionRoute
     DashboardDomain.REPRODUCTION -> ReproductionRoute

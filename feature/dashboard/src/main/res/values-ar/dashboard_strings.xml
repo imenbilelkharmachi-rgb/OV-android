@@ -162,4 +162,11 @@
     <string name="agenda_withdrawal_milk">نهاية انتظار الحليب</string>
     <string name="agenda_runout">نفاد مخزون مقدّر</string>
     <string name="agenda_commercial">وزن تجاري مقدّر</string>
+    <!-- LOT INTEROP : إجراءات سريعة لمركز القيادة -->
+    <string name="dashboard_quick_actions">إجراءات سريعة</string>
+    <string name="dashboard_quick_tasks">مهام</string>
+    <string name="dashboard_quick_reports">تقارير</string>
+    <string name="dashboard_quick_share">مشاركة</string>
+    <string name="dashboard_quick_backup">نسخ احتياطي</string>
+    <string name="dashboard_quick_sync">مزامنة</string>
 </resources>

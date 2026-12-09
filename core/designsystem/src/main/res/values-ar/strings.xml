@@ -818,4 +818,22 @@
     <string name="module_communication">التواصل والمشاركة</string>
     <string name="back">رجوع</string>
     <string name="module_screen_streaming">مشاركة الشاشة</string>
+
+        <!-- LOT INTEROP : QR، المشاركة، شارات NFC -->
+    <string name="interop_section">QR والمشاركة وشارة NFC</string>
+    <string name="interop_qr_share">QR / مشاركة</string>
+    <string name="interop_qr_title">رمز QR لبطاقة الحيوان</string>
+    <string name="interop_qr_hint">امسح هذا الرمز بقارئ متوافق لفتح بطاقة هذا الحيوان مباشرة.</string>
+    <string name="interop_share_qr">مشاركة QR</string>
+    <string name="interop_share_sheet">مشاركة البطاقة</string>
+    <string name="interop_nfc_title">شارة NFC</string>
+    <string name="interop_nfc_write">كتابة شارة NFC</string>
+    <string name="interop_nfc_scan">شارة NFC</string>
+    <string name="interop_nfc_waiting">قرّب شارة NFC من ظهر الهاتف…</string>
+    <string name="interop_nfc_write_hint">ستحتوي الشارة على رابط هذه البطاقة. قرّبها من ظهر الهاتف.</string>
+    <string name="interop_nfc_success">تمت كتابة الشارة بنجاح.</string>
+    <string name="interop_nfc_error">فشلت الكتابة: الشارة غير متوافقة أو ممتلئة أو مقفلة.</string>
+    <string name="interop_nfc_unavailable">NFC غير متاح على هذا الجهاز.</string>
+    <string name="interop_nfc_disabled">فعّل NFC في إعدادات النظام ثم أعد المحاولة.</string>
+    <string name="interop_badge_not_found">لا يوجد حيوان مطابق لهذه الشارة. تم تعبئة البحث.</string>
 </resources>

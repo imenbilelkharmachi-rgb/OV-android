@@ -162,4 +162,11 @@
     <string name="agenda_withdrawal_milk">Fin d’attente lait</string>
     <string name="agenda_runout">Rupture de stock estimée</string>
     <string name="agenda_commercial">Poids commercial estimé</string>
+    <!-- LOT INTEROP : actions rapides du centre de pilotage -->
+    <string name="dashboard_quick_actions">Actions rapides</string>
+    <string name="dashboard_quick_tasks">Tâches</string>
+    <string name="dashboard_quick_reports">Rapports</string>
+    <string name="dashboard_quick_share">Partager</string>
+    <string name="dashboard_quick_backup">Sauvegarde</string>
+    <string name="dashboard_quick_sync">Sync</string>
 </resources>

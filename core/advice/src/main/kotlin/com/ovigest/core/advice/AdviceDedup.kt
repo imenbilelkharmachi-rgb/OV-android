@@ -1,25 +1,23 @@
 package com.ovigest.core.advice
 
-import java.text.Normalizer
+import com.ovigest.core.advice.markdown.TextNormalizer
 
 /**
  * Déduplication des conseils PAR CONTENU (titre + corps), à la source du service de
  * catalogue — jamais dans l'interface. Deux conseils sont des doublons dès que leur texte
- * rendu est identique, MÊME si leurs identifiants, sources, catégorie ou module diffèrent
- * (variantes d'une famille dont le modèle n'utilise pas tous les axes, ou conseils reformulés
- * à l'identique entre modules).
+ * rendu est identique, MÊME si leurs identifiants, sources, catégorie ou module diffèrent.
  *
- * Le contenu distinct est toujours préservé : deux conseils sur le même sujet mais avec des
- * repères/chiffres/contextes différents ont des empreintes différentes et ne sont pas fusionnés.
+ * Le contenu distinct est toujours préservé. L'empreinte est insensible à la casse, aux
+ * espaces et aux formes de compatibilité Unicode (NFKC). Elle n'inclut NI l'identifiant,
+ * NI les sources, NI la catégorie, NI le module. Chaque langue est dédupliquée séparément.
  *
- * L'empreinte est insensible à la casse, aux espaces et aux formes de compatibilité Unicode
- * (NFKC : formes de présentation arabes, chiffres pleine chasse, ligatures…). Elle n'inclut NI
- * l'identifiant, NI les sources, NI la catégorie, NI le module : le critère est purement textuel.
- * Chaque langue est dédupliquée séparément (une traduction n'est pas un doublon de sa source).
+ * LOT ADVICE-MD — l'empreinte est déléguée à [TextNormalizer] (partagée avec la recherche),
+ * comportement strictement identique au contrat historique. Depuis la correction des
+ * gabarits et dictionnaires, les catalogues livrés ne contiennent PLUS de doublon : ce
+ * mécanisme reste un filet de sécurité pour tout contenu futur.
  *
- * Représentant conservé : priorité la plus haute, puis le plus de sources, puis l'identifiant le
- * plus petit (déterministe). Les identifiants écartés sont conservés dans [Result.aliases] afin
- * que favoris, liens profonds et détails continuent de résoudre vers le représentant.
+ * Représentant conservé : priorité la plus haute, puis le plus de sources, puis l'identifiant
+ * le plus petit (déterministe). Les identifiants écartés sont conservés dans [Result.aliases].
  */
 internal object AdviceDedup {
 
@@ -28,20 +26,7 @@ internal object AdviceDedup {
 
     fun fingerprint(tip: AdviceTip): String = fingerprint(tip.title, tip.body)
 
-    fun fingerprint(title: String, body: String): String {
-        val normalized = Normalizer.normalize(title + "\n" + body, Normalizer.Form.NFKC)
-        val sb = StringBuilder(normalized.length)
-        var pendingSpace = false
-        for (ch in normalized) {
-            if (ch.isWhitespace()) {
-                if (sb.isNotEmpty()) pendingSpace = true
-            } else {
-                if (pendingSpace) { sb.append(' '); pendingSpace = false }
-                sb.append(ch.lowercaseChar())
-            }
-        }
-        return sb.toString()
-    }
+    fun fingerprint(title: String, body: String): String = TextNormalizer.fingerprint(title, body)
 
     fun dedupe(tips: List<AdviceTip>): Result {
         if (tips.size <= 1) return Result(tips, emptyMap())

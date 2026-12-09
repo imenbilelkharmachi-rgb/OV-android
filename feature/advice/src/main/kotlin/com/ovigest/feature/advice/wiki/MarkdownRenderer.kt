@@ -1,13 +1,10 @@
 package com.ovigest.feature.advice.wiki
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,9 +14,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -27,6 +25,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ovigest.core.advice.markdown.MarkdownParser
 import com.ovigest.core.advice.markdown.MdBlock
@@ -36,7 +35,8 @@ import com.ovigest.feature.advice.AdviceDirection
 /**
  * Rendu Compose du sous-ensemble Markdown du wiki (aucune dépendance externe).
  * Le sens d'écriture suit la langue de CONTENU (ar → RTL) via [AdviceDirection].
- * Les liens sont délégués à [onLink] : l'écran décide article interne vs lien externe.
+ * LOT ADVICE-MD : les blocs de CODE restent en LTR (chiffres, identifiants, extraits),
+ * même quand le contenu est en arabe. Les liens sont délégués à [onLink].
  */
 @Composable
 fun MarkdownContent(
@@ -93,12 +93,14 @@ private fun RenderBlock(block: MdBlock, language: String, onLink: (String) -> Un
             color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                block.code,
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(12.dp),
-            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    block.code,
+                    fontFamily = FontFamily.Monospace,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
         }
         MdBlock.Divider -> HorizontalDivider()
     }

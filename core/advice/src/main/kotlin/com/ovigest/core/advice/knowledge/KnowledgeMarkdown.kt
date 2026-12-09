@@ -15,7 +15,9 @@ import com.ovigest.core.advice.markdown.MarkdownParser
  *   (une ligne) et `### body` (lignes jointes par \n).
  *
  * Parseur linéaire, sans regex ni sérialisation : même comportement JVM/Android.
- * Les modèles [TemplateText]/[KnowledgeFile] sont définis par le chargeur Markdown.
+ * LOT ADVICE-MD — validation durcie : clés de dictionnaire et modèles dupliqués refusés,
+ * lignes malformées signalées avec leur numéro. Échec explicite plutôt qu'un catalogue
+ * silencieusement corrompu (philosophie du module).
  */
 internal object KnowledgeMarkdown {
 
@@ -36,11 +38,18 @@ internal object KnowledgeMarkdown {
             if (k != null && f != null) {
                 while (buf.isNotEmpty() && buf.last().isEmpty()) buf.removeAt(buf.size - 1)
                 val content = buf.joinToString("\n")
-                if (f == "t") title = content else templates[k] = TemplateText(title ?: "", content)
+                if (f == "t") {
+                    title = content
+                } else {
+                    require(k !in templates) { "Modèle dupliqué : $k" }
+                    templates[k] = TemplateText(title ?: "", content)
+                }
             }
             buf.clear()
         }
+        var lineNo = 0
         for (raw in body.replace("\r\n", "\n").split("\n")) {
+            lineNo++
             val line = raw.trimEnd()
             when {
                 line == "# Dictionary" -> { flush(); mode = "dict"; key = null; field = null }
@@ -49,8 +58,10 @@ internal object KnowledgeMarkdown {
                     // Coupe sur le PREMIER « | » : le texte peut contenir des pipes (extensible).
                     val payload = line.removePrefix("| ").removeSuffix(" |")
                     val sep = payload.indexOf(" | ")
-                    require(sep > 0) { "Ligne de dictionnaire invalide : $raw" }
-                    dict[payload.substring(0, sep)] = payload.substring(sep + 3)
+                    require(sep > 0) { "Ligne de dictionnaire invalide (ligne $lineNo) : $raw" }
+                    val dk = payload.substring(0, sep)
+                    require(dk !in dict) { "Clé de dictionnaire dupliquée (ligne $lineNo) : $dk" }
+                    dict[dk] = payload.substring(sep + 3)
                 }
                 mode == "tpl" && line.startsWith("## ") -> { flush(); key = line.substring(3); field = null; title = null }
                 mode == "tpl" && line == "### title" -> { flush(); field = "t" }

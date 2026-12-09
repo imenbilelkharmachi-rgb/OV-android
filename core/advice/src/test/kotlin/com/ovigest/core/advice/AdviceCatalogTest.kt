@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Garanties du catalogue : 700 conseils/module, 3 langues, aucun emplacement ni clé non traduite. */
+/** Garanties du catalogue : 700 conseils générés/module, 3 langues, unicité à la source. */
 class AdviceCatalogTest {
     private val languages = listOf("fr", "ar", "en")
 
@@ -16,14 +16,31 @@ class AdviceCatalogTest {
     private val leakedKey = Regex("\\b[a-z]{2,}_[a-z0-9_]+\\b")
 
     @Test
-    fun everyModule_hasExactly700Tips_inEveryLanguage() {
+    fun everyModule_generatesExactly700Tips_inEveryLanguage() {
         val modules = AdviceCatalog.availableModules()
         assertEquals("Les 15 modules doivent être couverts.", AdviceModule.entries.size, modules.size)
         languages.forEach { lang ->
             modules.forEach { module ->
-                val tips = AdviceCatalog.build(module, lang)
-                assertEquals("700 conseils requis pour ${module.key} ($lang)", 700, tips.size)
+                val tips = AdviceCatalog.buildRaw(module, lang)
+                assertEquals("700 conseils générés requis pour ${module.key} ($lang)", 700, tips.size)
                 assertEquals(700, tips.map { it.id }.distinct().size)
+            }
+        }
+    }
+
+    /** CORRECTIF DOUBLONS : l'API publique build() ne livre JAMAIS deux fois le même conseil. */
+    @Test
+    fun build_returnsEachAdviceOnce_inEveryLanguage() {
+        languages.forEach { lang ->
+            AdviceCatalog.availableModules().forEach { module ->
+                val tips = AdviceCatalog.build(module, lang)
+                val fingerprints = tips.map { AdviceDedup.fingerprint(it) }
+                assertEquals(
+                    "doublons affichés ${module.key} ($lang)",
+                    fingerprints.size, fingerprints.distinct().size,
+                )
+                assertEquals("identifiants dupliqués ${module.key} ($lang)", tips.size, tips.map { it.id }.distinct().size)
+                assertTrue(tips.isNotEmpty())
             }
         }
     }
@@ -66,8 +83,8 @@ class AdviceCatalogTest {
     }
 
     @Test
-    fun totalCatalog_is10500Tips() {
-        val total = AdviceCatalog.availableModules().sumOf { AdviceCatalog.build(it, "fr").size }
+    fun totalGeneratedCatalog_is10500Tips() {
+        val total = AdviceCatalog.availableModules().sumOf { AdviceCatalog.buildRaw(it, "fr").size }
         assertEquals(10_500, total)
     }
 }

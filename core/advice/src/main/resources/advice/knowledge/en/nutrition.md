@@ -164,6 +164,7 @@ Why: water is the forgotten nutrient; parameter {wq} beyond the limit in {s} cut
 How: keep {wq} at ≈ {lim} (mg/L except bacteria); test borehole, well or cistern yearly and after each drought or flood episode. Scrub drinkers weekly (biofilm).
 Benchmarks: total salinity < 5000 mg/L (lambs < 3000); sulfates < 1000; nitrates < 100; coliforms: none expected.
 Maghreb example: brackish southern Tunisian wells — blend with cistern water or give sensitive classes (lactating ewes, lambs) a soft source.
+Class: {c} — prioritise water access and trough cleanliness checks for this class.
 Ref.: NRC (2007); Merck Veterinary Manual.
 
 ## nutrition.water_temp
@@ -200,6 +201,7 @@ Why: measure {fs} protects the value you paid for: moisture, mould and rodents d
 How: grain moisture ≤ {pc}%; dry ventilated store, bags on pallets 10 cm off walls; first-in first-out rotation; visual and smell check at each delivery — musty smell = batch refused.
 Benchmarks: grain above 14–15% moisture heats and moulds within days; rodent losses: several % of stock per month without control.
 Maghreb example: barley stored on the floor in the humid northern summer — under-bag condensation, aflatoxins; raise and ventilate.
+Target class: {c} — size the stock and rotation to this class's intake.
 Ref.: FAO; Merck Veterinary Manual.
 
 ## nutrition.mycotoxins
@@ -224,6 +226,7 @@ Why: urea is cheap nitrogen but lethal when misused: released ammonia overwhelms
 How: ≤ {pc}% of total DM (≈ 15 g/day for a 50 kg ewe eating 1.5 kg DM), PERFECT mixing into the full ration, 10–14 day adaptation, fermentable energy (barley) at the same time. NEVER to lambs (rumen not functional), never dissolved in drinking water.
 Benchmarks: poisoning signs within 20–60 min: tremors, salivation, rapid death — oral vinegar as first aid + vet urgently.
 Example: lumpy urea in poorly mixed bran = sudden deaths at the first meal.
+Class: {c} — reserve urea for animals with a functional rumen and adjust the dose to this class.
 Ref.: NRC (2007); Pugh & Baird (2012).
 
 ## nutrition.byproduct_use
@@ -235,6 +238,7 @@ Ref.: NRC (2007); Pugh & Baird (2012).
 Why: by-products like {np} are the strength of Maghreb farming (price, local supply) but each has a ceiling: mineral imbalance, excess water or tannins beyond it.
 How: cap at {pc}% of DM, introduce over 7–10 days, balance Ca:P and energy. Benchmarks: olive cake ≈ 7 MJ/kg DM, tannins — start at 10%; culled dates very sugary: slow transition (acidosis); cactus only ≈ 10–15% DM, rich in Ca oxalate: pair with a nitrogen source and straw; brewer's grains ≈ 25% CP, keep poorly when wet.
 Tunisia example: winter maintenance ration of olive cake + straw + 200 g barley saves hay with no condition loss.
+System: {sy} — adjust by-product use to local availability and the farming system.
 Ref.: INRA (2018); FAO.
 
 ## nutrition.flushing_nut

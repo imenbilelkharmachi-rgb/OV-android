@@ -5,6 +5,10 @@ package com.ovigest.core.advice.markdown
  * Sous-ensemble volontaire (titres, paragraphes, listes, tableaux, citations,
  * code, séparateurs ; gras/italique/code/liens en ligne) : suffisant pour le
  * wiki pédagogique, testable sur JVM, identique sur Android (regex ICU-safe).
+ *
+ * LOT ADVICE-MD — tolérance élargie SANS changer le contrat : titres jusqu'à 6 niveaux,
+ * séparateurs de tableau à partir d'un tiret, cellules à pipe échappé (\|), listes
+ * ordonnées acceptant les chiffres arabo-indiens. Le rendu Compose n'a pas à re-parser.
  */
 sealed interface MdBlock {
     data class Heading(val level: Int, val text: String) : MdBlock
@@ -29,10 +33,11 @@ object MarkdownParser {
 
     // CORRECTIF ICU (leçon du module) : parenthèses/accolades fermantes échappées dans les classes.
     private val inlineRegex = Regex("\\*\\*(.+?)\\*\\*|\\*(.+?)\\*|`(.+?)`|\\[([^\\]]+)\\]\\(([^\\)]+)\\)")
-    private val headingRegex = Regex("^(#{1,4})\\s+(.*)$")
-    private val orderedRegex = Regex("^\\d+\\.\\s+(.*)$")
-    private val separatorCellRegex = Regex("^:?-{3,}:?$")
+    private val headingRegex = Regex("^(#{1,6})\\s+(.*)$")
+    private val orderedRegex = Regex("^[0-9\u0660-\u0669\u06F0-\u06F9]+\\.\\s+(.*)$")
+    private val separatorCellRegex = Regex("^:?-+:?$")
     private const val FENCE = "```"
+    private const val PIPE_TOKEN = "\u0000"
 
     /** Frontmatter « --- … --- » : paires clé/valeur + corps restant. */
     fun parseFrontmatter(text: String): Pair<Map<String, String>, String> {
@@ -129,8 +134,12 @@ object MarkdownParser {
         return blocks
     }
 
+    /** Découpe une ligne de tableau en respectant les pipes échappés (\|). */
     private fun splitRow(line: String): List<String> =
-        line.removePrefix("|").removeSuffix("|").split("|").map { it.trim() }
+        line.removePrefix("|").removeSuffix("|")
+            .replace("\\|", PIPE_TOKEN)
+            .split("|")
+            .map { it.trim().replace(PIPE_TOKEN, "|") }
 
     /** Segments inline (gras, italique, code, liens) — pas d'imbrication (sous-ensemble documenté). */
     fun parseInline(text: String): List<MdInline> {

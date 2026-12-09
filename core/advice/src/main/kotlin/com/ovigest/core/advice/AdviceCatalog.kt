@@ -64,9 +64,14 @@ internal object KnowledgeLoader {
 }
 
 /**
- * Catalogue déterministe : 25 familles × 28 contextes = 700 conseils par module.
+ * Catalogue déterministe : 25 familles × 28 contextes = 700 conseils générés par module.
  * Identifiants stables (module.famille.index) : favoris et historique survivent aux mises à jour.
- * LOT 3 : les 15 modules de l'application sont couverts (10 500 conseils au total).
+ *
+ * CORRECTIF DOUBLONS — [build] est l'API publique du module et garantit que CHAQUE conseil
+ * n'apparaît qu'UNE SEULE FOIS : les variantes dont le texte rendu (titre + corps) est identique
+ * sont fusionnées à la source par [AdviceDedup], quel que soit le consommateur. La génération
+ * brute (700) reste disponible via [buildRaw] pour l'invariant de génération et la table d'alias
+ * utilisée par AdviceManager (favoris / lus / masqués).
  */
 object AdviceCatalog {
     const val TIPS_PER_MODULE = 700
@@ -93,7 +98,18 @@ object AdviceCatalog {
 
     fun availableModules(): List<AdviceModule> = AdviceModule.entries.filter { hasCatalog(it) }
 
-    fun build(module: AdviceModule, langCode: String): List<AdviceTip> {
+    /**
+     * Catalogue UNIQUE : chaque conseil (titre + corps) n'apparaît qu'une seule fois.
+     * C'est le point d'entrée de tout affichage ; aucun doublon ne peut atteindre l'interface.
+     */
+    fun build(module: AdviceModule, langCode: String): List<AdviceTip> =
+        AdviceDedup.dedupe(buildRaw(module, langCode)).tips
+
+    /**
+     * Génération brute (700 conseils/module) : conservée pour l'invariant de génération et
+     * pour la déduplication avec alias côté AdviceManager. Ne pas utiliser pour l'affichage.
+     */
+    fun buildRaw(module: AdviceModule, langCode: String): List<AdviceTip> {
         val families = families(module)
         if (families.isEmpty()) return emptyList()
         val base = KnowledgeLoader.load(langCode)

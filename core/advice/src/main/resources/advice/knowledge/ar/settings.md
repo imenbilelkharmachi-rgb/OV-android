@@ -90,7 +90,7 @@ scope: settings
 | task_deworm | تجريع |
 | task_shear | جز |
 | task_lambing | ولادة |
-| task_mating | تلقيح |
+| task_mating | التزاوج |
 
 # Templates
 

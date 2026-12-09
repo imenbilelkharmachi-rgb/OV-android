@@ -7,7 +7,7 @@ import com.ovigest.core.advice.AdviceSource
 import com.ovigest.core.advice.AdviceSources
 import com.ovigest.core.advice.markdown.MarkdownParser
 import com.ovigest.core.advice.markdown.MdBlock
-import java.util.Locale
+import com.ovigest.core.advice.markdown.TextNormalizer
 import java.util.concurrent.ConcurrentHashMap
 
 /** Métadonnées d'un article (frontmatter) : identité stable, indépendante de la langue. */
@@ -33,19 +33,13 @@ data class WikiSection(val id: String, val title: String, val description: Strin
 /**
  * Wiki pédagogique embarqué : articles Markdown trilingues (fr/ar/en), 100 % hors ligne.
  *
- * Ressources LIVRÉES (génération : tools/migrate_advice_to_markdown.py) :
- * - `advice/wiki/manifest.md` : sections + articles ordonnés, identifiants neutres communs
- *   aux trois langues (la navigation survit au changement de langue) ;
- * - `advice/wiki/<lang>/<section>/_section.md` : titre + description de section ;
- * - `advice/wiki/<lang>/<section>/<article>.md` : frontmatter + corps Markdown ;
- * - `advice/wiki/<lang>/index.md` : introduction de l'accueil.
+ * Ressources : `advice/wiki/manifest.md`, `advice/wiki/<lang>/<section>/_section.md`,
+ * `advice/wiki/<lang>/<section>/<article>.md`, `advice/wiki/<lang>/index.md`.
  *
- * Si le manifeste est absent (build allégé), [isAvailable] vaut false et toutes les lectures
- * renvoient vide/null SANS lever d'exception : dégradation gracieuse, jamais de crash.
- *
- * Évolutif : ajouter un article = 3 fichiers (fr/ar/en) + 1 ligne au manifeste ; ajouter une
- * langue = un répertoire parallèle (mêmes identifiants) + l'ajouter à [LANGUAGES].
- * Repli systématique sur « fr » si une traduction manque (jamais d'écran vide).
+ * LOT ADVICE-MD — dégradation gracieuse ÉTENDUE : un manifeste ou un article malformé
+ * (frontmatter invalide) est ignoré sans lever d'exception, comme une ressource absente.
+ * Recherche plein texte normalisée (diacritiques/chiffres arabes, casse, espaces) via
+ * [TextNormalizer], identique à la recherche des conseils.
  */
 object WikiRepository {
 
@@ -71,7 +65,7 @@ object WikiRepository {
         val text = read("$ROOT/manifest.md")
         if (text == null) { manifestPresent = false; manifestResolved = true; return null }
         val (meta, body) = MarkdownParser.parseFrontmatter(text)
-        require(meta["type"] == "wiki-manifest") { "manifest.md : frontmatter type: wiki-manifest requis" }
+        if (meta["type"] != "wiki-manifest") { manifestPresent = false; manifestResolved = true; return null }
         val sections = mutableListOf<Pair<String, Int>>()
         val articles = mutableListOf<Pair<String, Int>>()
         var current: MutableList<Pair<String, Int>>? = null
@@ -83,16 +77,14 @@ object WikiRepository {
                     block.rows.forEach { row -> if (row.size >= 2) current!! += row[0] to (row[1].toIntOrNull() ?: 0) }
             }
         }
-        val m = Manifest(sections, articles)
+        val m = Manifest(sections.distinctBy { it.first }, articles.distinctBy { it.first })
         manifestCache["manifest"] = m
         manifestPresent = true; manifestResolved = true
         return m
     }
 
-    /** Le wiki est-il livré (manifeste présent) ? */
     fun isAvailable(): Boolean = manifestOrNull() != null
 
-    /** Identifiants d'articles dans l'ordre du manifeste (indépendant de la langue). */
     fun articleIds(): List<String> = manifestOrNull()?.articles?.map { it.first } ?: emptyList()
 
     fun sections(lang: String): List<WikiSection> {
@@ -109,7 +101,6 @@ object WikiRepository {
         }
     }
 
-    /** Accueil : blocs d'introduction localisés (index.md). */
     fun homeIntro(lang: String): List<MdBlock> {
         if (!isAvailable()) return emptyList()
         return homeCache.getOrPut(safe(lang)) {
@@ -127,8 +118,7 @@ object WikiRepository {
         val resolvedLang = if (primary != null) l else "fr"
         if (text == null) return null
         val (meta, body) = MarkdownParser.parseFrontmatter(text)
-        require(meta["type"] == "wiki-article") { "Article $id : frontmatter type: wiki-article requis" }
-        require(meta["id"] == id) { "Article $id : identifiant frontmatter ${meta["id"]} incohérent" }
+        if (meta["type"] != "wiki-article" || meta["id"] != id) return null
         val blocks = MarkdownParser.parseBlocks(body)
         val order = manifestOrNull()?.articles?.firstOrNull { it.first == id }?.second ?: 0
         val article = WikiArticle(
@@ -152,19 +142,18 @@ object WikiRepository {
         return article
     }
 
-    /** Tous les articles (métadonnées) dans l'ordre du manifeste, pour la langue demandée. */
     fun articleMetas(lang: String): List<WikiArticleMeta> = articleIds().mapNotNull { article(it, lang)?.meta }
 
     fun articlesInSection(sectionId: String, lang: String): List<WikiArticleMeta> =
         articleMetas(lang).filter { it.section == sectionId }.sortedBy { it.order }
 
-    /** Recherche plein texte (titre, résumé, corps) — insensible à la casse ET à la locale, tous mots requis. */
+    /** Recherche plein texte normalisée (titre, résumé, corps) — tous mots requis. */
     fun search(lang: String, query: String): List<WikiArticleMeta> {
-        val terms = query.trim().lowercase(Locale.ROOT).split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val terms = TextNormalizer.searchFold(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (terms.isEmpty()) return articleMetas(lang)
         return articleIds().mapNotNull { article(it, lang) }
             .filter { a ->
-                val haystack = (a.meta.title + " " + a.meta.summary + " " + a.plainBody).lowercase(Locale.ROOT)
+                val haystack = TextNormalizer.searchFold(a.meta.title + " " + a.meta.summary + " " + a.plainBody)
                 terms.all { it in haystack }
             }
             .map { it.meta }
@@ -172,8 +161,7 @@ object WikiRepository {
 
     /**
      * Article le plus pertinent pour un conseil contextuel : même module ET même catégorie
-     * d'abord, puis même module, puis même catégorie. Déterministe (ordre du manifeste),
-     * sans table de correspondance à maintenir : le lien conseil → wiki évolue avec le contenu.
+     * d'abord, puis même module, puis même catégorie. Déterministe (ordre du manifeste).
      */
     fun forContext(module: AdviceModule, category: AdviceCategory, lang: String): WikiArticleMeta? {
         val metas = articleMetas(lang)
@@ -182,14 +170,10 @@ object WikiRepository {
             ?: metas.firstOrNull { it.category == category }
     }
 
-    /** Articles liés (références croisées du frontmatter), existants uniquement. */
     fun related(meta: WikiArticleMeta, lang: String): List<WikiArticleMeta> =
         meta.related.mapNotNull { article(it, lang)?.meta }
 
-    /**
-     * Résout un lien Markdown relatif (`../reproduction/mating.md`, `water.md`) vers un
-     * identifiant d'article. Retourne null si la cible n'existe pas (lien externe, ancre…).
-     */
+    /** Résout un lien Markdown relatif vers un identifiant d'article (null si inexistant/externe). */
     fun resolveLink(fromId: String, target: String): String? {
         val clean = target.substringBefore('#').trim()
         if (clean.isEmpty() || clean.contains("://")) return null

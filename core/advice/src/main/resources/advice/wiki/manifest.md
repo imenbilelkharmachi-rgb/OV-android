@@ -38,3 +38,5 @@ type: wiki-manifest
 | economics/feed-costs | 16 |
 | data/backup-restore | 17 |
 | data/reports-kpi | 18 |
+| health/footrot | 19 |
+| welfare/heat-stress | 20 |

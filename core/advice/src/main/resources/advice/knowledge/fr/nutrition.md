@@ -164,6 +164,7 @@ Pourquoi : l'eau est le nutriment oublié ; un paramètre {wq} hors limite en {s
 Comment : limitez {wq} à ≈ {lim} (mg/L sauf bactéries) ; faites analyser forage, puits ou citerne une fois par an et après chaque épisode de sécheresse ou d'inondation. Nettoyez les abreuvoirs chaque semaine (biofilm).
 Repères : salinité totale < 5000 mg/L (agneaux : < 3000) ; sulfates < 1000 ; nitrates < 100 ; coliformes : absence attendue.
 Exemple Maghreb : puits saumâtres du Sud tunisien — mélangez avec eau de citerne ou abreuvez les classes sensibles (allaitantes, agneaux) sur une source douce.
+Classe : {c} — surveillez en priorité l'accès à l'eau et la propreté de l'abreuvoir pour cette classe.
 Réf. : NRC (2007) ; Merck Veterinary Manual.
 
 ## nutrition.water_temp
@@ -200,6 +201,7 @@ Pourquoi : la mesure {fs} protège la valeur payée : humidité, moisissures et 
 Comment : humidité du grain ≤ {pc} % ; local sec, ventilé, sacs sur palettes à 10 cm des murs ; rotation premier entré premier sorti ; contrôle visuel et olfactif à chaque livraison — odeur de moisi = lot refusé.
 Repères : grain > 14–15 % d'humidité s'échauffe et moisit en quelques jours ; pertes par rongeurs : plusieurs % du stock par mois sans dératisation.
 Exemple Maghreb : orge stockée à même le sol en été humide du Nord — condensation sous sac, aflatoxines ; surélevez et ventilez.
+Classe destinataire : {c} — dimensionnez le stock et la rotation sur la consommation de cette classe.
 Réf. : FAO ; Merck Veterinary Manual.
 
 ## nutrition.mycotoxins
@@ -224,6 +226,7 @@ Pourquoi : l'urée est un azote bon marché mais mortel mal employée : l'ammoni
 Comment : ≤ {pc} % de la MS totale (≈ 15 g/j pour une brebis de 50 kg ingérant 1,5 kg MS), mélange PARFAIT à la ration complète, adaptation sur 10–14 jours, énergie fermentescible (orge) simultanée. JAMAIS aux agneaux (rumen non fonctionnel), jamais dissoute dans l'eau de boisson.
 Repères : signes d'intoxication en 20–60 min : tremblements, salivation, mort rapide — vinaigre par voie orale en urgence + vétérinaire.
 Exemple : urée en grumeaux dans un son mal mélangé = mortalités brutales au premier repas.
+Classe : {c} — réservez l'urée aux animaux à rumen fonctionnel et adaptez la dose à cette classe.
 Réf. : NRC (2007) ; Pugh & Baird (2012).
 
 ## nutrition.byproduct_use
@@ -235,6 +238,7 @@ Réf. : NRC (2007) ; Pugh & Baird (2012).
 Pourquoi : les sous-produits {np} sont la force de l'élevage maghrébin (prix, disponibilité locale) mais chacun a un plafond : déséquilibre minéral, excès d'eau ou de tanins au-delà.
 Comment : plafonnez à {pc} % de la MS, introduisez sur 7–10 jours, équilibrez Ca:P et énergie. Repères : grignon d'olive ≈ 7 MJ/kg MS, tanins — commencer à 10 % ; dattes écartées très sucrées : transition lente (acidose) ; cactus ≈ 10–15 % MS seulement, riche en Ca oxalate : associer source azotée et paille ; drêches de brasserie ≈ 25 % PB, se conservent mal humides.
 Exemple Tunisie : ration d'entretien hivernal grignon + paille + 200 g d'orge économise le foin sans perte d'état.
+Système : {sy} — ajustez l'usage des sous-produits à la disponibilité locale et au mode de conduite.
 Réf. : INRA (2018) ; FAO.
 
 ## nutrition.flushing_nut
@@ -352,7 +356,7 @@ NEC {bc} au stade {st}
 
 ### body
 Pourquoi : la note d'état corporel {bc} au stade {st} est le tableau de bord biologique de la ration : palpable aux lombes, elle intègre tout ce que les tables ignorent (parasites, froid, parcours).
-Comment : ajustez l'énergie de {pc} % selon l'écart à la cible ; palpez CHAQUE MOIS le même éleveur, même technique (apophyses épineuses et transverses) ; cible 3–3,5 avant lutte et fin de gestation, 2,5–3 au sevrage ; notez dans l'app pour suivre la dérive.
+Comment : ajustez l'énergie de {pc} % selon l'écart à la cible ; palpez CHAQUE MOIS le même éleveur, même technique (apophyses épineuses et transverses) ; cible 3–3,5 avant lutte et fin gestation, 2,5–3 au sevrage ; notez dans l'app pour suivre la dérive.
 Repères : NEC < 2,5 = alerte immédiate (parasitisme ? ration ? dents ?) ; > 4 = risque dystocie et gaspillage ; corriger sur 4–8 semaines, pas en 3 jours.
 Exemple : troupeau Barbarine maigre en août — coprologie d'abord, puis énergie.
 Réf. : INRA (2018) ; Sargison (2008).

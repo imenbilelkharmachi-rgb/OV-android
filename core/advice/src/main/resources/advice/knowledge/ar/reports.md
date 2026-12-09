@@ -91,7 +91,7 @@ scope: reports
 | dec_cull | استبعاد |
 | dec_treat | علاج |
 | dec_feed | تغذية |
-| dec_mate | تلقيح |
+| dec_mate | التزاوج |
 | dec_sell | بيع |
 | dec_vaccinate | تلقيح |
 | dec_move | نقل |

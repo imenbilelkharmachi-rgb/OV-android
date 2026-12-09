@@ -9,9 +9,11 @@ import com.ovigest.core.advice.AdviceManager
 import com.ovigest.core.advice.AdviceModule
 import com.ovigest.core.advice.AdvicePriority
 import com.ovigest.core.advice.AdviceTip
+import com.ovigest.core.advice.markdown.TextNormalizer
 import com.ovigest.core.advice.wiki.WikiRepository
 import com.ovigest.core.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,9 +23,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import javax.inject.Inject
 
@@ -48,11 +49,9 @@ data class AdviceUiState(
 )
 
 /**
- * LOT ADVICE+ — le catalogue ET le détail suivent la langue de contenu persistée
- * (AdviceManager.language), indépendante de la langue de l'application. Un changement
- * de langue depuis le popup ou le détail : recharge le catalogue dans la nouvelle langue
- * et retraduit le conseil ouvert via son id stable — la feuille de détail reste ouverte.
- * Le lien vers l'article du wiki est recalculé dans la langue de contenu courante.
+ * Le catalogue ET le détail suivent la langue de contenu persistée (AdviceManager.language).
+ * Recherche tolérante (diacritiques/chiffres arabes via TextNormalizer, chemin rapide ASCII)
+ * et favoris canonicalisés (alias de déduplication → représentant) via manager.favoriteIds.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -72,7 +71,6 @@ class AdviceViewModel @Inject constructor(
     private val sortByTheme = MutableStateFlow(false)
     private val detail = MutableStateFlow<AdviceTip?>(null)
     private val detailArticleId = MutableStateFlow<String?>(null)
-    // Disponibilité du wiki : lecture de ressource hors thread principal (pas de Strict-mode).
     private val wikiAvailable = MutableStateFlow(false)
 
     private val catalog = combine(selected, manager.language) { module, lang -> module to lang }
@@ -81,14 +79,25 @@ class AdviceViewModel @Inject constructor(
         }
 
     val state: StateFlow<AdviceUiState> = combine(
-        combine(selected, catalog, manager.favorites) { module, tips, favs -> Triple(module, tips, favs) },
+        combine(selected, catalog, manager.favorites) { module, tips, favs ->
+            val canonicalFavs = if (module == null) favs else manager.favoriteIds(module, null, favs)
+            Triple(module, tips, canonicalFavs)
+        },
         combine(query, categories, priorities) { q, c, p -> Triple(q, c, p) },
         combine(favoritesOnly, sortByTheme, manager.enabled) { f, s, e -> Triple(f, s, e) },
         combine(detail, detailArticleId, wikiAvailable) { d, a, w -> Triple(d, a, w) },
         manager.language,
     ) { (module, tips, favs), (q, cats, pris), (favOnly, byTheme, enabled), (openTip, articleId, wikiAvail), lang ->
+        val foldedQuery = TextNormalizer.searchFold(q)
+        fun matches(tip: AdviceTip): Boolean {
+            if (q.isBlank()) return true
+            if (tip.title.contains(q, true) || tip.body.contains(q, true) || tip.theme.contains(q, true)) return true
+            return TextNormalizer.searchFold(tip.title).contains(foldedQuery) ||
+                TextNormalizer.searchFold(tip.body).contains(foldedQuery) ||
+                TextNormalizer.searchFold(tip.theme).contains(foldedQuery)
+        }
         val filtered = tips.filter { tip ->
-            (q.isBlank() || tip.title.contains(q, true) || tip.body.contains(q, true) || tip.theme.contains(q, true)) &&
+            matches(tip) &&
                 (cats.isEmpty() || tip.category in cats) &&
                 (pris.isEmpty() || tip.priority in pris) &&
                 (!favOnly || tip.id in favs)
@@ -99,7 +108,8 @@ class AdviceViewModel @Inject constructor(
         AdviceUiState(
             modules = modules, module = module, tips = filtered, total = tips.size,
             query = q, categories = cats, priorities = pris, favoritesOnly = favOnly,
-            sortByTheme = byTheme, favorites = favs, detail = openTip, detailArticleId = articleId, wikiAvailable = wikiAvail, enabled = enabled, loading = false,
+            sortByTheme = byTheme, favorites = favs, detail = openTip, detailArticleId = articleId,
+            wikiAvailable = wikiAvail, enabled = enabled, loading = false,
             language = AdviceManager.normalizeLanguage(lang ?: Locale.getDefault().language),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AdviceUiState(modules = modules))
@@ -120,9 +130,6 @@ class AdviceViewModel @Inject constructor(
                 detail.value = manager.tipById(open.module, open.id) ?: open
             }
         }
-    }
-
-    init {
         // Disponibilité du wiki : résolution IO unique, puis mise en cache côté dépôt.
         viewModelScope.launch {
             wikiAvailable.value = withContext(Dispatchers.IO) { WikiRepository.isAvailable() }

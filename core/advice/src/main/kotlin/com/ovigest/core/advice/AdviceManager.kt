@@ -25,8 +25,8 @@ import javax.inject.Singleton
  * priorités, favoris et historique. La désactivation masque tout affichage sans rien supprimer.
  *
  * Langue de CONTENU pilotable et persistée (fr/en/ar), INDÉPENDANTE de la langue de l'app.
- * Le cache est indexé par (module, langue) ; le catalogue est DÉDUPLIQUÉ par contenu
- * (AdviceDedup) — chaque conseil n'apparaît qu'une seule fois.
+ * Le cache est indexé par (module, langue) ; le catalogue est DÉDUPLIQUÉ par titre rendu
+ * (AdviceDedup) — chaque conseil n'apparaît qu'une seule fois dans la liste.
  *
  * [favoriteIds] canonicalise les favoris (alias de déduplication → représentant) pour
  * l'affichage ; les écritures (favoris / lus / masqués) sont elles aussi canonicalisées,
@@ -60,8 +60,14 @@ class AdviceManager @Inject constructor(
     private suspend fun resolveLang(explicit: String?): String =
         normalizeLanguage(explicit ?: prefs.languageNow() ?: Locale.getDefault().language)
 
+    /**
+     * CORRECTIF — déduplication UNIQUE du catalogue BRUT (et non de [AdviceCatalog.build] déjà
+     * dédupliqué) : la table d'alias variante → représentant est ainsi correctement peuplée,
+     * ce qui rétablit la canonicalisation des favoris / lus / masqués. [Result.tips] est
+     * strictement identique à [AdviceCatalog.build] pour le même (module, langue).
+     */
     private fun deduped(module: AdviceModule, resolved: String): AdviceDedup.Result =
-        cache.getOrPut("${module.key}:$resolved") { AdviceDedup.dedupe(AdviceCatalog.build(module, resolved)) }
+        cache.getOrPut("${module.key}:$resolved") { AdviceDedup.dedupe(AdviceCatalog.buildRaw(module, resolved)) }
 
     private suspend fun canonicalId(id: String): String {
         val module = AdviceModule.fromKey(id.substringBefore('.')) ?: return id

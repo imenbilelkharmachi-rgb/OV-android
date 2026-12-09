@@ -68,10 +68,10 @@ internal object KnowledgeLoader {
  * Identifiants stables (module.famille.index) : favoris et historique survivent aux mises à jour.
  *
  * CORRECTIF DOUBLONS — [build] est l'API publique du module et garantit que CHAQUE conseil
- * n'apparaît qu'UNE SEULE FOIS : les variantes dont le texte rendu (titre + corps) est identique
- * sont fusionnées à la source par [AdviceDedup], quel que soit le consommateur. La génération
- * brute (700) reste disponible via [buildRaw] pour l'invariant de génération et la table d'alias
- * utilisée par AdviceManager (favoris / lus / masqués).
+ * n'apparaît qu'UNE SEULE FOIS dans la liste : les variantes contextuelles partageant le MÊME
+ * TITRE RENDU sont fusionnées à la source par [AdviceDedup], quel que soit le consommateur.
+ * La génération brute (700) reste disponible via [buildRaw] pour l'invariant de génération et
+ * la table d'alias utilisée par AdviceManager (favoris / lus / masqués).
  */
 object AdviceCatalog {
     const val TIPS_PER_MODULE = 700
@@ -99,7 +99,7 @@ object AdviceCatalog {
     fun availableModules(): List<AdviceModule> = AdviceModule.entries.filter { hasCatalog(it) }
 
     /**
-     * Catalogue UNIQUE : chaque conseil (titre + corps) n'apparaît qu'une seule fois.
+     * Catalogue UNIQUE : chaque conseil (titre rendu) n'apparaît qu'une seule fois.
      * C'est le point d'entrée de tout affichage ; aucun doublon ne peut atteindre l'interface.
      */
     fun build(module: AdviceModule, langCode: String): List<AdviceTip> =

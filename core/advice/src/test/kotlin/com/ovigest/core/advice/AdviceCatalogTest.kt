@@ -1,5 +1,6 @@
 package com.ovigest.core.advice
 
+import com.ovigest.core.advice.markdown.TextNormalizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,6 +43,36 @@ class AdviceCatalogTest {
                 assertEquals("identifiants dupliqués ${module.key} ($lang)", tips.size, tips.map { it.id }.distinct().size)
                 assertTrue(tips.isNotEmpty())
             }
+        }
+    }
+
+    /** OBJECTIF MISSION : chaque TITRE rendu n'apparaît qu'une seule fois dans la liste déroulante. */
+    @Test
+    fun build_returnsEachTitleOnce_inEveryLanguage() {
+        languages.forEach { lang ->
+            AdviceCatalog.availableModules().forEach { module ->
+                val tips = AdviceCatalog.build(module, lang)
+                val keys = tips.map { TextNormalizer.titleKey(it.title) }
+                assertEquals(
+                    "titres dupliqués ${module.key} ($lang)",
+                    keys.size, keys.distinct().size,
+                )
+            }
+        }
+    }
+
+    /** Les variantes contextuelles d'une même famille partageant un titre sont fusionnées. */
+    @Test
+    fun build_collapsesSameTitleContextualVariants() {
+        AdviceCatalog.availableModules().forEach { module ->
+            val raw = AdviceCatalog.buildRaw(module, "fr")
+            val unique = AdviceCatalog.build(module, "fr")
+            assertTrue("la déduplication ne doit jamais ajouter de conseil", unique.size <= raw.size)
+            assertEquals(
+                "chaque titre distinct doit être représenté ${module.key}",
+                raw.map { TextNormalizer.titleKey(it.title) }.distinct().size,
+                unique.size,
+            )
         }
     }
 

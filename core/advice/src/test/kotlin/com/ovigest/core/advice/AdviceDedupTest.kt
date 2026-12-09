@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Déduplication par contenu : doublons éliminés à la source, conseils distincts préservés. */
+/** Déduplication par titre rendu : le même conseil n'apparaît qu'une fois, titres distincts préservés. */
 class AdviceDedupTest {
 
     private fun tip(
@@ -36,6 +36,29 @@ class AdviceDedupTest {
     fun distinctContent_sameTopic_isPreserved() {
         val a = tip("flock.water.0", "Eau : 3 L/j", "Brebis tarie")
         val b = tip("flock.water.1", "Eau : 6 L/j", "Brebis allaitante")
+        val result = AdviceDedup.dedupe(listOf(a, b))
+        assertEquals(2, result.tips.size)
+        assertTrue(result.aliases.isEmpty())
+    }
+
+    /** OBJECTIF MISSION : même titre, corps contextuels différents → un seul conseil affiché. */
+    @Test
+    fun sameTitle_differentContextualBody_isCollapsed() {
+        val a = tip("flock.ear_tag.0", "Boucle : pose correcte", "Brebis tarie en pastoral → pose au tiers moyen.")
+        val b = tip("flock.ear_tag.1", "Boucle : pose correcte", "Brebis tarie en intensif → pose au tiers moyen.")
+        val c = tip("flock.ear_tag.2", "Boucle : pose correcte", "Agneau sevré en pastoral → pose au tiers moyen.")
+        val result = AdviceDedup.dedupe(listOf(a, b, c))
+        assertEquals(1, result.tips.size)
+        assertEquals("flock.ear_tag.0", result.tips[0].id)
+        assertEquals("flock.ear_tag.0", result.aliases["flock.ear_tag.1"])
+        assertEquals("flock.ear_tag.0", result.aliases["flock.ear_tag.2"])
+    }
+
+    /** Des titres distincts d'une même famille restent des conseils distincts. */
+    @Test
+    fun distinctTitles_sameFamily_arePreserved() {
+        val a = tip("lambing.artificial_milk.0", "Lait artificiel : 15 % PV", "Semaine 1.")
+        val b = tip("lambing.artificial_milk.8", "Lait artificiel : 20 % PV", "Semaine 3.")
         val result = AdviceDedup.dedupe(listOf(a, b))
         assertEquals(2, result.tips.size)
         assertTrue(result.aliases.isEmpty())

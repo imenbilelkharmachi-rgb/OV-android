@@ -41,6 +41,7 @@ import com.ovigest.core.advice.R as AdviceR
 import com.ovigest.core.designsystem.R as R
 import com.ovigest.core.designsystem.theme.OvigestTheme
 import com.ovigest.feature.advice.AdviceRoute
+import com.ovigest.feature.advice.AdviceWikiRoute
 import com.ovigest.feature.advice.ContextualAdviceCard
 import com.ovigest.feature.backup.BackupRoute
 import com.ovigest.feature.communication.CommunicationRoute
@@ -227,6 +228,7 @@ private fun titleResFor(entry: NavBackStackEntry?): Int {
 
         destination.hasRoute(SettingsRoute::class) -> R.string.module_settings
         destination.hasRoute(AdviceRoute::class) -> AdviceR.string.advice_module_title
+        destination.hasRoute(AdviceWikiRoute::class) -> AdviceR.string.advice_wiki_title
         destination.hasRoute(BackupRoute::class) -> R.string.module_backup
         destination.hasRoute(SyncRoute::class) -> R.string.module_sync
         destination.hasRoute(ScreenStreamingRoute::class) -> R.string.module_screen_streaming
@@ -271,6 +273,7 @@ private fun adviceModuleFor(destination: NavDestination?): AdviceModule? {
         destination.hasRoute(BackupRoute::class) -> AdviceModule.BACKUP
         destination.hasRoute(SyncRoute::class) -> AdviceModule.SYNC
         destination.hasRoute(AdviceRoute::class) -> null
+        destination.hasRoute(AdviceWikiRoute::class) -> null
         destination.hasRoute(ScreenStreamingRoute::class) -> null
         else -> null
     }

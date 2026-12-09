@@ -9,6 +9,7 @@ import com.ovigest.core.advice.AdviceManager
 import com.ovigest.core.advice.AdviceModule
 import com.ovigest.core.advice.AdvicePriority
 import com.ovigest.core.advice.AdviceTip
+import com.ovigest.core.advice.wiki.WikiRepository
 import com.ovigest.core.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +21,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -37,6 +40,8 @@ data class AdviceUiState(
     val detail: AdviceTip? = null,
     val enabled: Boolean = true,
     val loading: Boolean = true,
+    val wikiAvailable: Boolean = false,
+    val detailArticleId: String? = null,
     /** Langue de CONTENU résolue (fr/en/ar) — pilotée par la préférence Advice, pas par l'app. */
     val language: String = "fr",
 )
@@ -64,6 +69,8 @@ class AdviceViewModel @Inject constructor(
     private val favoritesOnly = MutableStateFlow(false)
     private val sortByTheme = MutableStateFlow(false)
     private val detail = MutableStateFlow<AdviceTip?>(null)
+    private val detailArticleId = MutableStateFlow<String?>(null)
+    private val wikiAvailable = WikiRepository.isAvailable()
 
     private val catalog = combine(selected, manager.language) { module, lang -> module to lang }
         .flatMapLatest { (module, lang) ->
@@ -74,9 +81,9 @@ class AdviceViewModel @Inject constructor(
         combine(selected, catalog, manager.favorites) { module, tips, favs -> Triple(module, tips, favs) },
         combine(query, categories, priorities) { q, c, p -> Triple(q, c, p) },
         combine(favoritesOnly, sortByTheme, manager.enabled) { f, s, e -> Triple(f, s, e) },
-        detail,
+        combine(detail, detailArticleId) { d, a -> d to a },
         manager.language,
-    ) { (module, tips, favs), (q, cats, pris), (favOnly, byTheme, enabled), openTip, lang ->
+    ) { (module, tips, favs), (q, cats, pris), (favOnly, byTheme, enabled), (openTip, articleId), lang ->
         val filtered = tips.filter { tip ->
             (q.isBlank() || tip.title.contains(q, true) || tip.body.contains(q, true) || tip.theme.contains(q, true)) &&
                 (cats.isEmpty() || tip.category in cats) &&
@@ -89,7 +96,7 @@ class AdviceViewModel @Inject constructor(
         AdviceUiState(
             modules = modules, module = module, tips = filtered, total = tips.size,
             query = q, categories = cats, priorities = pris, favoritesOnly = favOnly,
-            sortByTheme = byTheme, favorites = favs, detail = openTip, enabled = enabled, loading = false,
+            sortByTheme = byTheme, favorites = favs, detail = openTip, detailArticleId = articleId, wikiAvailable = wikiAvailable, enabled = enabled, loading = false,
             language = AdviceManager.normalizeLanguage(lang ?: java.util.Locale.getDefault().language),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AdviceUiState(modules = modules))
@@ -108,6 +115,17 @@ class AdviceViewModel @Inject constructor(
             manager.language.collect {
                 val open = detail.value ?: return@collect
                 detail.value = manager.tipById(open.module, open.id) ?: open
+            }
+        }
+    }
+
+    init {
+        // Lien conseil → article du wiki (même module + catégorie), résolu hors thread principal.
+        viewModelScope.launch {
+            detail.collect { tip ->
+                detailArticleId.value = if (tip == null) null else withContext(Dispatchers.IO) {
+                    WikiRepository.forContext(tip.module, tip.category, state.value.language)?.id
+                }
             }
         }
     }

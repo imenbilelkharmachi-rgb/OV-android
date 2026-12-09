@@ -37,4 +37,16 @@
     <string name="advice_settings_title">نصائح علمية</string>
     <string name="advice_settings_desc">مساعد تربوي مدمج: نصائح موثوقة وموثّقة، مكيّفة حسب الوحدة المفتوحة. التعطيل يخفي النصائح دون حذف بياناتك.</string>
     <string name="advice_verified">موثّق ومصدري</string>
+    <string name="advice_wiki_title">موسوعة المربّي</string>
+    <string name="advice_wiki_open">تصفّح الموسوعة</string>
+    <string name="advice_wiki_related">اقرأ المقال المرتبط</string>
+    <string name="advice_wiki_search">ابحث في الموسوعة…</string>
+    <string name="advice_wiki_sections">الأقسام</string>
+    <string name="advice_wiki_articles">المقالات</string>
+    <string name="advice_wiki_related_articles">مقالات ذات صلة</string>
+    <string name="advice_wiki_sources">المراجع</string>
+    <string name="advice_wiki_empty">لا يوجد مقال مطابق لهذا البحث.</string>
+    <string name="advice_wiki_back">رجوع</string>
+    <string name="advice_wiki_home">الرئيسية</string>
+    <string name="advice_wiki_unavailable">ستتوفر الموسوعة مع تحديث المحتوى القادم.</string>
 </resources>

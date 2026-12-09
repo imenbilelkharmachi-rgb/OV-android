@@ -38,7 +38,7 @@ import com.ovigest.core.advice.R as AdviceR
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun AdviceScreen(viewModel: AdviceViewModel = hiltViewModel()) {
+fun AdviceScreen(viewModel: AdviceViewModel = hiltViewModel(), onOpenWiki: (String?) -> Unit = {}) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     if (!state.enabled) {
@@ -71,6 +71,14 @@ fun AdviceScreen(viewModel: AdviceViewModel = hiltViewModel()) {
                     onClick = {},
                     label = { Text(stringResource(AdviceR.string.advice_count, state.total), fontWeight = FontWeight.SemiBold) },
                 )
+                if (state.wikiAvailable) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { onOpenWiki(null) }) {
+                        Icon(Icons.Filled.Menu, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(AdviceR.string.advice_wiki_open))
+                    }
+                }
             }
         }
 
@@ -150,6 +158,8 @@ fun AdviceScreen(viewModel: AdviceViewModel = hiltViewModel()) {
                 language = state.language,
                 onLanguage = viewModel::setLanguage,
                 onFavorite = { viewModel.toggleFavorite(tip.id) },
+                wikiArticleId = state.detailArticleId,
+                onOpenWiki = onOpenWiki,
             )
         }
     }
@@ -220,6 +230,8 @@ private fun TipDetail(
     language: String,
     onLanguage: (String) -> Unit,
     onFavorite: () -> Unit,
+    wikiArticleId: String?,
+    onOpenWiki: (String?) -> Unit,
 ) {
     val color = categoryColor(tip.category)
     Column(
@@ -252,6 +264,13 @@ private fun TipDetail(
         }
         AdviceDirection(language) {
             Text(tip.body, style = MaterialTheme.typography.bodyLarge)
+        }
+        if (wikiArticleId != null) {
+            OutlinedButton(onClick = { onOpenWiki(wikiArticleId) }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Menu, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(AdviceR.string.advice_wiki_related))
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Favorite, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))

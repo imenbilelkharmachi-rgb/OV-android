@@ -37,4 +37,16 @@
     <string name="advice_settings_title">Conseils scientifiques</string>
     <string name="advice_settings_desc">Assistant pédagogique intégré : conseils vérifiés et sourcés, adaptés au module consulté. La désactivation masque les conseils sans supprimer vos données.</string>
     <string name="advice_verified">Vérifié &amp; sourcé</string>
+    <string name="advice_wiki_title">Wiki de l’éleveur</string>
+    <string name="advice_wiki_open">Explorer le wiki</string>
+    <string name="advice_wiki_related">Lire l’article lié</string>
+    <string name="advice_wiki_search">Rechercher dans le wiki…</string>
+    <string name="advice_wiki_sections">Sections</string>
+    <string name="advice_wiki_articles">Articles</string>
+    <string name="advice_wiki_related_articles">Articles liés</string>
+    <string name="advice_wiki_sources">Références</string>
+    <string name="advice_wiki_empty">Aucun article ne correspond à cette recherche.</string>
+    <string name="advice_wiki_back">Retour</string>
+    <string name="advice_wiki_home">Accueil du wiki</string>
+    <string name="advice_wiki_unavailable">Le wiki sera disponible avec la prochaine mise à jour de contenu.</string>
 </resources>

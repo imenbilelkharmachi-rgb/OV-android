@@ -37,4 +37,16 @@
     <string name="advice_settings_title">Scientific advice</string>
     <string name="advice_settings_desc">Built-in learning assistant: verified, sourced tips adapted to the module you are using. Disabling hides advice without deleting your data.</string>
     <string name="advice_verified">Verified &amp; sourced</string>
+    <string name="advice_wiki_title">Farmer wiki</string>
+    <string name="advice_wiki_open">Browse the wiki</string>
+    <string name="advice_wiki_related">Read the related article</string>
+    <string name="advice_wiki_search">Search the wiki…</string>
+    <string name="advice_wiki_sections">Sections</string>
+    <string name="advice_wiki_articles">Articles</string>
+    <string name="advice_wiki_related_articles">Related articles</string>
+    <string name="advice_wiki_sources">References</string>
+    <string name="advice_wiki_empty">No article matches this search.</string>
+    <string name="advice_wiki_back">Back</string>
+    <string name="advice_wiki_home">Wiki home</string>
+    <string name="advice_wiki_unavailable">The wiki will be available with the next content update.</string>
 </resources>

@@ -8,6 +8,7 @@ import com.ovigest.core.advice.knowledge.GeneticsKnowledge
 import com.ovigest.core.advice.knowledge.GrowthKnowledge
 import com.ovigest.core.advice.knowledge.HealthKnowledge
 import com.ovigest.core.advice.knowledge.InfrastructureKnowledge
+import com.ovigest.core.advice.knowledge.KnowledgeMarkdown
 import com.ovigest.core.advice.knowledge.LambingKnowledge
 import com.ovigest.core.advice.knowledge.NutritionKnowledge
 import com.ovigest.core.advice.knowledge.ProductionKnowledge
@@ -36,23 +37,45 @@ internal data class KnowledgeFile(val templates: Map<String, TemplateText>, val 
  */
 internal object KnowledgeLoader {
     private val json = Json { ignoreUnknownKeys = true }
-    private val baseCache = ConcurrentHashMap<String, KnowledgeFile>()
+    private val cache = ConcurrentHashMap<String, KnowledgeFile>()
+    private val absent = KnowledgeFile(emptyMap(), emptyMap())
 
     private fun safe(lang: String): String = if (lang in setOf("fr", "ar", "en")) lang else "fr"
 
-    private fun read(path: String): KnowledgeFile? {
+    private fun readMd(path: String, lang: String, scope: String): KnowledgeFile? {
         val stream = KnowledgeLoader::class.java.getResourceAsStream(path) ?: return null
-        return stream.use { json.decodeFromString(KnowledgeFile.serializer(), it.readBytes().decodeToString()) }
+        return stream.use { KnowledgeMarkdown.parse(it.readBytes().decodeToString(), lang, scope) }
     }
 
-    fun load(lang: String): KnowledgeFile =
-        baseCache.getOrPut(safe(lang)) {
-            read("/advice/knowledge_${safe(lang)}.json")
-                ?: error("Fichier linguistique advice/knowledge_${safe(lang)}.json introuvable")
-        }
+    private fun readJson(path: String): KnowledgeFile? {
+        val stream = KnowledgeLoader::class.java.getResourceAsStream(path) ?: return null
+        return stream.use { json.decodeFromString<KnowledgeFile>(it.readBytes().decodeToString()) }
+    }
 
-    fun loadModule(module: AdviceModule, lang: String): KnowledgeFile? =
-        read("/advice/knowledge_${module.key}_${safe(lang)}.json")
+    /**
+     * Markdown d'abord (cible phase 2), repli JSON (phase 1) : transition SANS régression.
+     * Tant que les .md ne sont pas livrés, les JSON existants restent la source active.
+     * Les surcharges module sont mises en cache (correctif : elles étaient relues à chaque appel).
+     */
+    fun load(lang: String): KnowledgeFile {
+        val l = safe(lang)
+        return cache.getOrPut("base:$l") {
+            readMd("/advice/knowledge/$l/base.md", l, "base")
+                ?: readJson("/advice/knowledge_$l.json")
+                ?: error("Fichier linguistique advice introuvable pour $l")
+        }
+    }
+
+    fun loadModule(module: AdviceModule, lang: String): KnowledgeFile? {
+        val l = safe(lang)
+        val key = "module:${module.key}:$l"
+        val hit = cache[key]
+        if (hit != null) return if (hit === absent) null else hit
+        val file = readMd("/advice/knowledge/$l/${module.key}.md", l, module.key)
+            ?: readJson("/advice/knowledge_${module.key}_$l.json")
+        cache[key] = file ?: absent
+        return file
+    }
 }
 
 /**

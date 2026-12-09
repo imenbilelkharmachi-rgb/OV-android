@@ -7,7 +7,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.ovigest.app.ui.MoreScreen
+import com.ovigest.feature.advice.AdviceWikiRoute
 import com.ovigest.feature.advice.adviceScreen
+import com.ovigest.feature.advice.adviceWikiScreen
 import com.ovigest.feature.backup.BackupRoute
 import com.ovigest.feature.backup.backupScreen
 import com.ovigest.feature.communication.CommunicationRoute
@@ -195,7 +197,17 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
 
         // ── Réglages, conseils, sauvegarde, synchronisation, streaming ────────────
         settingsScreen()
-        adviceScreen()
+        adviceScreen(
+            onOpenWiki = { articleId ->
+                navController.navigate(AdviceWikiRoute(articleId)) { launchSingleTop = true }
+            },
+        )
+        adviceWikiScreen(
+            onOpenArticle = { articleId ->
+                navController.navigate(AdviceWikiRoute(articleId)) { launchSingleTop = true }
+            },
+            onBack = { navController.popBackStack() },
+        )
         backupScreen()
         syncScreen()
         screenStreamingScreen()

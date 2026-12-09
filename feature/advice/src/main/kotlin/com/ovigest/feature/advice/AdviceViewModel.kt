@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 data class AdviceUiState(
@@ -51,6 +52,7 @@ data class AdviceUiState(
  * (AdviceManager.language), indépendante de la langue de l'application. Un changement
  * de langue depuis le popup ou le détail : recharge le catalogue dans la nouvelle langue
  * et retraduit le conseil ouvert via son id stable — la feuille de détail reste ouverte.
+ * Le lien vers l'article du wiki est recalculé dans la langue de contenu courante.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -70,7 +72,8 @@ class AdviceViewModel @Inject constructor(
     private val sortByTheme = MutableStateFlow(false)
     private val detail = MutableStateFlow<AdviceTip?>(null)
     private val detailArticleId = MutableStateFlow<String?>(null)
-    private val wikiAvailable = WikiRepository.isAvailable()
+    // Disponibilité du wiki : lecture de ressource hors thread principal (pas de Strict-mode).
+    private val wikiAvailable = MutableStateFlow(false)
 
     private val catalog = combine(selected, manager.language) { module, lang -> module to lang }
         .flatMapLatest { (module, lang) ->
@@ -81,9 +84,9 @@ class AdviceViewModel @Inject constructor(
         combine(selected, catalog, manager.favorites) { module, tips, favs -> Triple(module, tips, favs) },
         combine(query, categories, priorities) { q, c, p -> Triple(q, c, p) },
         combine(favoritesOnly, sortByTheme, manager.enabled) { f, s, e -> Triple(f, s, e) },
-        combine(detail, detailArticleId) { d, a -> d to a },
+        combine(detail, detailArticleId, wikiAvailable) { d, a, w -> Triple(d, a, w) },
         manager.language,
-    ) { (module, tips, favs), (q, cats, pris), (favOnly, byTheme, enabled), (openTip, articleId), lang ->
+    ) { (module, tips, favs), (q, cats, pris), (favOnly, byTheme, enabled), (openTip, articleId, wikiAvail), lang ->
         val filtered = tips.filter { tip ->
             (q.isBlank() || tip.title.contains(q, true) || tip.body.contains(q, true) || tip.theme.contains(q, true)) &&
                 (cats.isEmpty() || tip.category in cats) &&
@@ -96,8 +99,8 @@ class AdviceViewModel @Inject constructor(
         AdviceUiState(
             modules = modules, module = module, tips = filtered, total = tips.size,
             query = q, categories = cats, priorities = pris, favoritesOnly = favOnly,
-            sortByTheme = byTheme, favorites = favs, detail = openTip, detailArticleId = articleId, wikiAvailable = wikiAvailable, enabled = enabled, loading = false,
-            language = AdviceManager.normalizeLanguage(lang ?: java.util.Locale.getDefault().language),
+            sortByTheme = byTheme, favorites = favs, detail = openTip, detailArticleId = articleId, wikiAvailable = wikiAvail, enabled = enabled, loading = false,
+            language = AdviceManager.normalizeLanguage(lang ?: Locale.getDefault().language),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AdviceUiState(modules = modules))
 
@@ -120,11 +123,17 @@ class AdviceViewModel @Inject constructor(
     }
 
     init {
-        // Lien conseil → article du wiki (même module + catégorie), résolu hors thread principal.
+        // Disponibilité du wiki : résolution IO unique, puis mise en cache côté dépôt.
         viewModelScope.launch {
-            detail.collect { tip ->
+            wikiAvailable.value = withContext(Dispatchers.IO) { WikiRepository.isAvailable() }
+        }
+        // Lien conseil → article du wiki : réactif à la langue de CONTENU (même module + catégorie).
+        viewModelScope.launch {
+            combine(detail, manager.language) { tip, lang ->
+                tip to AdviceManager.normalizeLanguage(lang ?: Locale.getDefault().language)
+            }.collect { (tip, lang) ->
                 detailArticleId.value = if (tip == null) null else withContext(Dispatchers.IO) {
-                    WikiRepository.forContext(tip.module, tip.category, state.value.language)?.id
+                    WikiRepository.forContext(tip.module, tip.category, lang)?.id
                 }
             }
         }

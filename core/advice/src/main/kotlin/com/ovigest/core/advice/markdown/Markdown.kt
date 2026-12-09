@@ -28,7 +28,7 @@ sealed interface MdInline {
 object MarkdownParser {
 
     // CORRECTIF ICU (leçon du module) : parenthèses/accolades fermantes échappées dans les classes.
-    private val inlineRegex = Regex("\\*\\*(.+?)\\*\\*|\\*(.+?)\\*|`(.+?)`|\\[([^\\]]+)\\]\\(([^)]+)\\)")
+    private val inlineRegex = Regex("\\*\\*(.+?)\\*\\*|\\*(.+?)\\*|`(.+?)`|\\[([^\\]]+)\\]\\(([^\\)]+)\\)")
     private val headingRegex = Regex("^(#{1,4})\\s+(.*)$")
     private val orderedRegex = Regex("^\\d+\\.\\s+(.*)$")
     private val separatorCellRegex = Regex("^:?-{3,}:?$")

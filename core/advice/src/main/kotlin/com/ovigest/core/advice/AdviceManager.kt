@@ -27,8 +27,9 @@ import javax.inject.Singleton
  * langue de l'application. Résolution : paramètre explicite > préférence persistée >
  * langue système > repli « fr ». Les identifiants de conseils (module.famille.index)
  * sont stables entre langues : favoris, vus, masqués et rotation survivent au changement.
- * Le cache du catalogue est déjà indexé par (module, langue) : chaque langue est construite
- * une seule fois, 100 % hors ligne (ressources JSON embarquées).
+ * Le cache du catalogue est indexé par (module, langue) : chaque langue est construite
+ * une seule fois, 100 % hors ligne (ressources Markdown embarquées), puis DÉDUPLIQUÉE par
+ * contenu (AdviceDedup) — les doublons sont éliminés à la source, pas dans l'interface.
  */
 @Singleton
 class AdviceManager @Inject constructor(
@@ -49,7 +50,7 @@ class AdviceManager @Inject constructor(
 
     val favorites: Flow<Set<String>> = prefs.favorites
 
-    private val cache = ConcurrentHashMap<String, List<AdviceTip>>()
+    private val cache = ConcurrentHashMap<String, AdviceDedup.Result>()
 
     fun availableModules(): List<AdviceModule> = AdviceCatalog.availableModules()
 
@@ -63,11 +64,15 @@ class AdviceManager @Inject constructor(
 
     suspend fun catalog(module: AdviceModule, lang: String? = null): List<AdviceTip> = withContext(io) {
         val resolved = resolveLang(lang)
-        cache.getOrPut("${module.key}:$resolved") { AdviceCatalog.build(module, resolved) }
+        cache.getOrPut("${module.key}:$resolved") { AdviceDedup.dedupe(AdviceCatalog.build(module, resolved)) }.tips
     }
 
-    suspend fun tipById(module: AdviceModule, id: String, lang: String? = null): AdviceTip? =
-        catalog(module, lang).firstOrNull { it.id == id }
+    suspend fun tipById(module: AdviceModule, id: String, lang: String? = null): AdviceTip? = withContext(io) {
+        val resolved = resolveLang(lang)
+        val result = cache.getOrPut("${module.key}:$resolved") { AdviceDedup.dedupe(AdviceCatalog.build(module, resolved)) }
+        val canonical = result.aliases[id] ?: id
+        result.tips.firstOrNull { it.id == canonical }
+    }
 
     /** Meilleur conseil pour le contexte : priorité, signaux, non-lu, rotation du jour. */
     suspend fun contextual(module: AdviceModule, tags: Set<String>, lang: String? = null): AdviceTip? = withContext(io) {

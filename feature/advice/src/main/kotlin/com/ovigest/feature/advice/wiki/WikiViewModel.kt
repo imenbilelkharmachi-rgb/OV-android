@@ -44,7 +44,8 @@ data class WikiUiState(
 /**
  * ViewModel du wiki : langue de CONTENU partagée avec les conseils (AdviceManager),
  * navigation accueil → section (état interne) → article (route). Lectures hors thread principal.
- * En phase 1 (sans ressources), [WikiUiState.available] = false : l'écran affiche un message.
+ * Les ressources Markdown étant livrées, [WikiUiState.available] = true ; si le manifeste
+ * est absent (build allégé), l'écran affiche un message sans jamais lever d'exception.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel

@@ -5,18 +5,17 @@ import com.ovigest.core.advice.TemplateText
 import com.ovigest.core.advice.markdown.MarkdownParser
 
 /**
- * Lecteur du format Markdown « knowledge » (cible de la phase 2 ; les JSON restent la
- * source active tant que les .md ne sont pas livrés — voir KnowledgeLoader).
+ * Lecteur du format Markdown « knowledge » — source UNIQUE et active du catalogue
+ * (la prise en charge JSON a été entièrement retirée, aucune dépendance kotlinx.serialization).
  *
  * Structure stricte, vérifiée par tests de parité :
  * - frontmatter : type: knowledge, lang, scope (base ou clé module) ;
  * - `# Dictionary` : tableau `| key | text |` (une entrée par ligne) ;
  * - `# Templates` : une section `## <module.famille>` par modèle, avec `### title`
- *   (une ligne) et `### body` (lignes jointes par \n, comme dans les JSON d'origine).
+ *   (une ligne) et `### body` (lignes jointes par \n).
  *
  * Parseur linéaire, sans regex ni sérialisation : même comportement JVM/Android.
- * Les modèles de données [TemplateText]/[KnowledgeFile] restent définis par le chargeur
- * JSON existant ; ce lecteur produit la même structure pour une transition sans régression.
+ * Les modèles [TemplateText]/[KnowledgeFile] sont définis par le chargeur Markdown.
  */
 internal object KnowledgeMarkdown {
 
@@ -42,17 +41,20 @@ internal object KnowledgeMarkdown {
             buf.clear()
         }
         for (raw in body.replace("\r\n", "\n").split("\n")) {
+            val line = raw.trimEnd()
             when {
-                raw == "# Dictionary" -> { flush(); mode = "dict"; key = null; field = null }
-                raw == "# Templates" -> { flush(); mode = "tpl"; key = null; field = null }
-                mode == "dict" && raw.startsWith("| ") && raw != "| key | text |" && raw != "| --- | --- |" -> {
-                    val cells = raw.removePrefix("| ").removeSuffix(" |").split(" | ")
-                    require(cells.size == 2) { "Ligne de dictionnaire invalide : $raw" }
-                    dict[cells[0]] = cells[1]
+                line == "# Dictionary" -> { flush(); mode = "dict"; key = null; field = null }
+                line == "# Templates" -> { flush(); mode = "tpl"; key = null; field = null }
+                mode == "dict" && line.startsWith("| ") && line != "| key | text |" && line != "| --- | --- |" -> {
+                    // Coupe sur le PREMIER « | » : le texte peut contenir des pipes (extensible).
+                    val payload = line.removePrefix("| ").removeSuffix(" |")
+                    val sep = payload.indexOf(" | ")
+                    require(sep > 0) { "Ligne de dictionnaire invalide : $raw" }
+                    dict[payload.substring(0, sep)] = payload.substring(sep + 3)
                 }
-                mode == "tpl" && raw.startsWith("## ") -> { flush(); key = raw.substring(3); field = null; title = null }
-                mode == "tpl" && raw == "### title" -> { flush(); field = "t" }
-                mode == "tpl" && raw == "### body" -> { flush(); field = "b" }
+                mode == "tpl" && line.startsWith("## ") -> { flush(); key = line.substring(3); field = null; title = null }
+                mode == "tpl" && line == "### title" -> { flush(); field = "t" }
+                mode == "tpl" && line == "### body" -> { flush(); field = "b" }
                 mode == "tpl" && field != null -> { if (buf.isNotEmpty() || raw.isNotEmpty()) buf += raw }
             }
         }

@@ -7,6 +7,7 @@ import com.ovigest.core.advice.AdviceSource
 import com.ovigest.core.advice.AdviceSources
 import com.ovigest.core.advice.markdown.MarkdownParser
 import com.ovigest.core.advice.markdown.MdBlock
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /** Métadonnées d'un article (frontmatter) : identité stable, indépendante de la langue. */
@@ -32,17 +33,15 @@ data class WikiSection(val id: String, val title: String, val description: Strin
 /**
  * Wiki pédagogique embarqué : articles Markdown trilingues (fr/ar/en), 100 % hors ligne.
  *
- * PHASE 1 : ce dépôt est prêt mais les ressources `advice/wiki/…` ne sont pas encore livrées.
- * [isAvailable] vaut alors false et toutes les lectures renvoient vide/null SANS lever
- * d'exception : l'application fonctionne exactement comme avant (conseils JSON inchangés).
- * La phase 2 ajoute les ressources ; le wiki s'active alors automatiquement.
- *
- * Organisation cible des ressources :
+ * Ressources LIVRÉES (génération : tools/migrate_advice_to_markdown.py) :
  * - `advice/wiki/manifest.md` : sections + articles ordonnés, identifiants neutres communs
  *   aux trois langues (la navigation survit au changement de langue) ;
  * - `advice/wiki/<lang>/<section>/_section.md` : titre + description de section ;
  * - `advice/wiki/<lang>/<section>/<article>.md` : frontmatter + corps Markdown ;
  * - `advice/wiki/<lang>/index.md` : introduction de l'accueil.
+ *
+ * Si le manifeste est absent (build allégé), [isAvailable] vaut false et toutes les lectures
+ * renvoient vide/null SANS lever d'exception : dégradation gracieuse, jamais de crash.
  *
  * Évolutif : ajouter un article = 3 fichiers (fr/ar/en) + 1 ligne au manifeste ; ajouter une
  * langue = un répertoire parallèle (mêmes identifiants) + l'ajouter à [LANGUAGES].
@@ -90,7 +89,7 @@ object WikiRepository {
         return m
     }
 
-    /** Le wiki est-il livré (manifeste présent) ? False en phase 1 → UI wiki masquée. */
+    /** Le wiki est-il livré (manifeste présent) ? */
     fun isAvailable(): Boolean = manifestOrNull() != null
 
     /** Identifiants d'articles dans l'ordre du manifeste (indépendant de la langue). */
@@ -159,13 +158,13 @@ object WikiRepository {
     fun articlesInSection(sectionId: String, lang: String): List<WikiArticleMeta> =
         articleMetas(lang).filter { it.section == sectionId }.sortedBy { it.order }
 
-    /** Recherche plein texte (titre, résumé, corps) — insensible à la casse, tous mots requis. */
+    /** Recherche plein texte (titre, résumé, corps) — insensible à la casse ET à la locale, tous mots requis. */
     fun search(lang: String, query: String): List<WikiArticleMeta> {
-        val terms = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val terms = query.trim().lowercase(Locale.ROOT).split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (terms.isEmpty()) return articleMetas(lang)
         return articleIds().mapNotNull { article(it, lang) }
             .filter { a ->
-                val haystack = (a.meta.title + " " + a.meta.summary + " " + a.plainBody).lowercase()
+                val haystack = (a.meta.title + " " + a.meta.summary + " " + a.plainBody).lowercase(Locale.ROOT)
                 terms.all { it in haystack }
             }
             .map { it.meta }

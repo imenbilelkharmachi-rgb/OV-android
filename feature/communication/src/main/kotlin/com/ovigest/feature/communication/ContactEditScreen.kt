@@ -1,6 +1,7 @@
 package com.ovigest.feature.communication
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -139,7 +140,18 @@ fun ContactEditScreen(onDone: () -> Unit, viewModel: ContactEditViewModel = hilt
         Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = {
-                pickContact.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                // CORRECTIF INTEROP-1 — launch() lève ActivityNotFoundException si aucun
+                // sélecteur de contacts n'est installé/activé (appareil AOSP/TV, app Contacts
+                // désactivée, profil restreint) : crash du process et perte du formulaire en cours.
+                // Même garde que les autres lancements externes du module (audioRecorder,
+                // ExternalApps.launch) : absence d'app → message localisé, jamais de crash.
+                try {
+                    pickContact.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                } catch (_: ActivityNotFoundException) {
+                    viewModel.update { it.copy(errorKey = "comm_error_no_app") }
+                } catch (_: SecurityException) {
+                    viewModel.update { it.copy(errorKey = "comm_error_no_app") }
+                }
             },
             modifier = Modifier.fillMaxWidth(),
         ) {

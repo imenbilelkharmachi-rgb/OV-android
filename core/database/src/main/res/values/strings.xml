@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clé d'erreur d'intégrité de la hiérarchie d'emplacements (FlockRepositoryImpl.saveLocation).
+         Fusionnée dans les ressources de l'application ; résolue par ErrorText (repli dynamique). -->
+    <string name="error_location_cycle">Hiérarchie invalide : un emplacement ne peut pas être son propre parent.</string>
+</resources>

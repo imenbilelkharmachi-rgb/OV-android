@@ -7,11 +7,6 @@ import com.ovigest.core.database.converter.Converters
 import com.ovigest.core.database.dao.*
 import com.ovigest.core.database.entity.*
 
-import com.ovigest.core.database.dao.CommunicationDao
-import com.ovigest.core.database.entity.CommMediaEntity
-import com.ovigest.core.database.entity.ContactEntity
-import com.ovigest.core.database.entity.ExchangeEntity
-
 /**
  * Base Room locale unique — source de vérité de l'application (local-first).
  * version 3 (LOT 1 — Infrastructures) : + equipment, maintenance_tasks.
@@ -25,6 +20,11 @@ import com.ovigest.core.database.entity.ExchangeEntity
  * version 7 (CORRECTIF R1) : + index animal_lot_history.fromLotId / toLotId (FK RESTRICT vers lots).
  * Migration additive testée (Migration6To7Test).
  * Toute évolution de schéma = Migration explicite + test (jamais de fallback destructif).
+ *
+ * CORRECTIF DB‑1 : la version du schéma est une SOURCE UNIQUE ([SCHEMA_VERSION]).
+ * L'annotation @Database référence cette constante (constante de compilation) : impossible
+ * de faire diverger la version Room et la version publiée dans le contrat de synchronisation
+ * (SyncEngine.handshake / BackupManager comparent OvigestDatabase.SCHEMA_VERSION).
  */
 @Database(
     entities = [
@@ -46,7 +46,7 @@ import com.ovigest.core.database.entity.ExchangeEntity
         ContactEntity::class, ExchangeEntity::class, CommMediaEntity::class,
         TaskWorkerEntity::class, TaskTemplateEntity::class, TaskPlanEntity::class, TaskOccurrenceEntity::class,
     ],
-    version = 7,
+    version = OvigestDatabase.SCHEMA_VERSION,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

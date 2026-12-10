@@ -1,10 +1,12 @@
 package com.ovigest.core.database.repository
 
+import androidx.room.withTransaction
 import com.ovigest.core.common.result.AppException
 import com.ovigest.core.common.result.AppResult
 import com.ovigest.core.common.result.appError
 import com.ovigest.core.common.result.appResultOf
 import com.ovigest.core.common.time.AppClock
+import com.ovigest.core.database.OvigestDatabase
 import com.ovigest.core.database.dao.CommunicationDao
 import com.ovigest.core.database.mapper.toDomain
 import com.ovigest.core.database.mapper.toEntity
@@ -21,6 +23,7 @@ import javax.inject.Singleton
 class CommunicationRepositoryImpl @Inject constructor(
     private val dao: CommunicationDao,
     private val clock: AppClock,
+    private val database: OvigestDatabase,
 ) : CommunicationRepository {
 
     override fun observeContacts(): Flow<List<Contact>> =
@@ -29,6 +32,13 @@ class CommunicationRepositoryImpl @Inject constructor(
     override fun observeContact(id: String): Flow<Contact?> =
         dao.observeContact(id).map { it?.toDomain() }
 
+    /**
+     * CORRECTIF DB‑6 — upsert ATOMIQUE. L'ancien « update puis insert » hors transaction
+     * laissait deux créations concurrentes du même id faire update=0 des deux côtés, puis
+     * deux insert (le second ABORT → échec « unexpected »). La transaction Room sérialise
+     * les écritures : le second upsert voit la ligne du premier et fait un update.
+     * Aucune dépendance à un upsert Room récent ; sémantique métier inchangée.
+     */
     override suspend fun saveContact(contact: Contact): AppResult<Contact> = appResultOf {
         if (contact.name.isBlank()) throw AppException(appError("comm_contact_name", "comm_error_contact_name"))
         val saved = contact.copy(
@@ -39,8 +49,9 @@ class CommunicationRepositoryImpl @Inject constructor(
             notes = contact.notes?.trim()?.ifBlank { null },
             updatedAt = clock.now(),
         )
-        // Update d'abord (0 ligne = nouvel enregistrement) : pas de dépendance à un upsert Room récent.
-        if (dao.updateContact(saved.toEntity()) == 0) dao.insertContact(saved.toEntity())
+        database.withTransaction {
+            if (dao.updateContact(saved.toEntity()) == 0) dao.insertContact(saved.toEntity())
+        }
         saved
     }
 

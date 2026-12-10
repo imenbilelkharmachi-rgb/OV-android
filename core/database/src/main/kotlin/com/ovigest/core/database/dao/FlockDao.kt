@@ -120,6 +120,15 @@ interface FlockDao {
     @Query("SELECT * FROM locations WHERE id = :id")
     suspend fun getLocation(id: String): LocationEntity?
 
+    /**
+     * CORRECTIF DB‑2 — garde-fou suppression d'emplacement : emplacements ENFANTS actifs.
+     * Sans ce compte, un parent pouvait être supprimé logiquement en laissant des enfants
+     * actifs pointant vers un tombstone (hiérarchie orpheline propagée par sync/backup).
+     * Requête ADDITIVE (aucune entité touchée, aucune migration) ; locations.parentId est indexé.
+     */
+    @Query("SELECT COUNT(*) FROM locations WHERE parentId = :parentId AND deletedAt IS NULL")
+    suspend fun countActiveChildLocations(parentId: String): Int
+
     // ---- Transferts ----
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertLotHistory(entity: AnimalLotHistoryEntity)

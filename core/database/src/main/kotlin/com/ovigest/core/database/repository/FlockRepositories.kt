@@ -219,9 +219,19 @@ class FlockRepositoryImpl @Inject constructor(
     override fun observeLocations(): Flow<List<FarmLocation>> =
         dao.observeLocations().map { it.map(LocationEntity::toDomain) }
 
+    /**
+     * CORRECTIF DB‑1 — intégrité de la hiérarchie des emplacements.
+     * Le picker UI n'exclut que l'emplacement lui‑même : un cycle A↔B (ou un parent
+     * supprimé/inexistant) restait possible et se propageait par sync/backup. Garde‑fous
+     * posés à la passerelle unique d'écriture : nom obligatoire, parent existant non
+     * supprimé, ni soi‑même ni descendant (anti‑cycle), tombstone non ressuscitable.
+     */
     override suspend fun saveLocation(location: FarmLocation): AppResult<FarmLocation> = appResultOf {
         writer.transaction {
+            if (location.name.isBlank()) throw AppException(appError("location_name_required", "error_location_name_required"))
+            validateLocationParent(location)
             val existing = dao.getLocation(location.id)
+            if (existing?.deletedAt != null) throw AppException(appError("not_found", "error_not_found"))
             val model = location.copy(createdAt = existing?.createdAt ?: now, updatedAt = now)
             val stamp = stamp()
             val entity = model.toEntity(stamp)
@@ -231,9 +241,26 @@ class FlockRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Anti‑cycle de la hiérarchie d'emplacements : parcours itératif des ancêtres du parent proposé. */
+    private suspend fun validateLocationParent(location: FarmLocation) {
+        val parentId = location.parentId ?: return
+        if (parentId == location.id) throw AppException(appError("location_cycle", "error_location_cycle"))
+        val parent = dao.getLocation(parentId)
+        if (parent == null || parent.deletedAt != null) throw AppException(appError("not_found", "error_not_found"))
+        val visited = mutableSetOf<String>()
+        var current: String? = parentId
+        while (current != null) {
+            if (current == location.id) throw AppException(appError("location_cycle", "error_location_cycle"))
+            if (!visited.add(current)) break // tolère un cycle préexistant sans boucler
+            current = dao.getLocation(current)?.parentId
+        }
+    }
+
     override suspend fun transferAnimal(animalId: String, toLotId: String?, reason: String?): AppResult<Unit> = appResultOf {
         writer.transaction {
             val animal = dao.getAnimal(animalId) ?: throw AppException(appError("animal_not_found", "error_animal_not_found"))
+            // CORRECTIF DB‑3 : un animal supprimé logiquement ne peut plus être transféré.
+            if (animal.deletedAt != null) throw AppException(appError("animal_not_found", "error_animal_not_found"))
             if (toLotId != null) {
                 val targetLot = dao.getLot(toLotId)
                     ?: throw AppException(appError("lot_not_found", "error_lot_not_found"))

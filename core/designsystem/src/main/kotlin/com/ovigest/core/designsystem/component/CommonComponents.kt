@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ovigest.core.common.format.Formatters
@@ -46,7 +47,11 @@ fun InfoRow(label: String, value: String?) {
 
 @Composable
 fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(vertical = 8.dp),
+    )
 }
 
 @Composable
@@ -145,7 +150,18 @@ fun DatePickerField(
     }
 }
 
-/** Traduction des clés d'erreur métier stables (aucune donnée sensible affichée). */
+/**
+ * Traduction des clés d'erreur métier stables (aucune donnée sensible affichée).
+ *
+ * CORRECTIF DB‑7 : la carte ci‑dessous reste la référence pour les clés historiques
+ * (comportement STRICTEMENT inchangé). Pour toute clé non listée, on résout désormais
+ * dynamiquement la ressource de chaîne fusionnée dans l'application (getIdentifier) avant
+ * de retomber sur error_unexpected. Cela permet aux modules données (core/database) de
+ * publier leurs propres clés d'erreur d'intégrité trilingues — p. ex. error_location_cycle —
+ * sans modifier ce fichier à chaque nouvelle garde, et corrige au passage les clés déjà
+ * émises mais non mappées (p. ex. growth_error_target_duplicate). Aucune régression :
+ * une clé introuvable retombe sur error_unexpected exactement comme avant.
+ */
 @Composable
 fun ErrorText(errorKey: String?) {
     if (errorKey == null) return
@@ -231,7 +247,11 @@ fun ErrorText(errorKey: String?) {
         "error_sync_dependencies" -> R.string.error_sync_dependencies
         "error_sync_timeout" -> R.string.error_sync_timeout
         "error_sync_conflict_state" -> R.string.error_sync_conflict_state
-        else -> R.string.error_unexpected
+        else -> {
+            val context = LocalContext.current
+            val dynamic = context.resources.getIdentifier(errorKey, "string", context.packageName)
+            if (dynamic != 0) dynamic else R.string.error_unexpected
+        }
     }
     Text(stringResource(res), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 }

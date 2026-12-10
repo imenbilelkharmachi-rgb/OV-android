@@ -181,6 +181,22 @@ class TaskRepositoryImpl @Inject constructor(
         }
         writer.transaction {
             val existing = dao.plan(plan.id)
+            // CORRECTIF DB‑4 : à la CRÉATION, un plan issu d'un modèle doit référencer un modèle
+            // existant non supprimé (pas de référence source pendante). En édition, le lien est
+            // informatif (récurrence déjà copiée) : aucune garde supplémentaire, zéro régression.
+            //
+            // CORRECTIF COMPILATION : capture LOCALE de plan.templateId avant le test de nullité.
+            // `templateId` est une propriété publique d'un autre module (core/domain) : Kotlin
+            // interdit le smart cast de String? vers String après `!= null` sur ce type de
+            // propriété (« Smart cast … impossible … public API property declared in different
+            // module »). Une val locale est, elle, smart‑castable. Sémantique inchangée.
+            val templateId = plan.templateId
+            if (existing == null && templateId != null) {
+                val template = dao.template(templateId)
+                if (template == null || template.deletedAt != null) {
+                    throw com.ovigest.core.common.result.AppException(appError("task_not_found", "ta_err_notfound"))
+                }
+            }
             val stamp = stamp()
             val now = clock.now()
             val saved = plan.copy(
@@ -273,13 +289,24 @@ class TaskRepositoryImpl @Inject constructor(
     override suspend fun setOccurrenceNotes(id: String, notes: String?): AppResult<Unit> =
         mutate(id) { entity, _ -> entity.copy(notes = notes?.trim()?.ifBlank { null }) }
 
-    override suspend fun completeOccurrence(id: String, cost: Double?, expenseId: String?): AppResult<Unit> =
-        mutate(id) { entity, now ->
+    /**
+     * CORRECTIF DB‑5 (NF‑1) : le coût est une colonne REAL (ta_occurrences.costAmount) qui
+     * alimente les statistiques de tâches. TaskInput.parseCost rejette déjà NaN/±∞ côté UI,
+     * mais la validation finale doit rester dans le repository (passerelle unique d'écriture,
+     * y compris appels hors UI). Un coût non fini ou négatif est refusé AVANT toute écriture.
+     * `cost` est un paramètre de fonction : le smart cast après `!= null` est autorisé.
+     */
+    override suspend fun completeOccurrence(id: String, cost: Double?, expenseId: String?): AppResult<Unit> {
+        if (cost != null && (!cost.isFinite() || cost < 0.0)) {
+            return AppResult.failure(appError("cost_invalid", "error_cost_invalid"))
+        }
+        return mutate(id) { entity, now ->
             entity.copy(
                 status = TaskStatus.DONE.name, completedAt = now,
                 startedAt = entity.startedAt ?: now, costAmount = cost, expenseId = expenseId,
             )
         }
+    }
 
     private suspend fun mutate(
         id: String,

@@ -189,7 +189,11 @@ class InfrastructureRepositoryImpl @Inject constructor(
         }
     }
 
-    /** Emplacement supprimable uniquement s'il n'est plus utilisé (animaux, lots, stocks, équipements actifs). */
+    /**
+     * Emplacement supprimable uniquement s'il n'est plus utilisé (animaux, lots, stocks,
+     * équipements actifs). CORRECTIF DB‑2 : les emplacements ENFANTS actifs sont aussi
+     * vérifiés — un parent ne peut pas être supprimé en laissant une hiérarchie orpheline.
+     */
     override suspend fun deleteLocation(id: String): AppResult<Unit> = appResultOf {
         writer.transaction {
             val location = flockDao.getLocation(id) ?: throw AppException(appError("not_found", "error_not_found"))
@@ -197,7 +201,8 @@ class InfrastructureRepositoryImpl @Inject constructor(
             val inUse = flockDao.countActiveByLocation(id) > 0 ||
                 flockDao.countLotsByLocation(id) > 0 ||
                 nutritionDao.countActiveStocksForLocation(id) > 0 ||
-                dao.countActiveEquipmentForLocation(id) > 0
+                dao.countActiveEquipmentForLocation(id) > 0 ||
+                flockDao.countActiveChildLocations(id) > 0
             if (inUse) throw AppException(appError("location_in_use", "error_location_in_use"))
             val stamp = stamp()
             flockDao.softDeleteLocation(id, now, deviceId, stamp.version)

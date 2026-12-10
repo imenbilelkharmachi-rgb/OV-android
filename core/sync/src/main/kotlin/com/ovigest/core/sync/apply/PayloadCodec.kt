@@ -20,6 +20,8 @@ import kotlinx.serialization.json.longOrNull
  * LOT FINAL : milk_delivery.
  * LOT ASSISTANT+ : les 4 types ta_* sont branchés via TaskAssistantSyncContract
  * (auparavant déclaré mais JAMAIS référencé → SyncApplier skippait toutes les tâches).
+ * LOT RESSOURCES : `resource` → `resources` (liens/vidéos/lieux/notes ; aucun binaire,
+ * les fichiers voyagent déjà par `attachment`).
  * Un type inconnu est ignoré (skip), jamais appliqué.
  */
 object SyncEntityRegistry {
@@ -59,6 +61,7 @@ object SyncEntityRegistry {
         EntityTypes.ATTACHMENT to "attachments",
         EntityTypes.EVENT to "events",
         EntityTypes.ALERT to "alerts",
+        EntityTypes.RESOURCE to "resources",
         "equipment" to "equipment",
         "maintenance_task" to "maintenance_tasks",
     ) + TaskAssistantSyncContract.tables

@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -64,6 +65,9 @@ import com.ovigest.feature.nutrition.NutritionRoute
 import com.ovigest.feature.production.ProductionRoute
 import com.ovigest.feature.reports.ReportsRoute
 import com.ovigest.feature.reproduction.ReproductionRoute
+import com.ovigest.feature.resources.ResourceSaveRoute
+import com.ovigest.feature.resources.ResourcesRoute
+import com.ovigest.feature.resources.R as ResourcesR
 import com.ovigest.feature.screenstreaming.ScreenStreamingRoute
 import com.ovigest.feature.settings.SettingsRoute
 import com.ovigest.feature.sync.SyncRoute
@@ -80,10 +84,13 @@ import com.ovigest.feature.taskassistant.R as TaskAssistantR
  * Insets : le Scaffold consomme les insets système ; le contenu applique imePadding().
  * LOT COMMUNICATION — titres des trois destinations + rattachement conseils.
  * LOT ASSISTANT+ — titres des 4 routes de l'assistant (barre supérieure cohérente).
+ * LOT RESSOURCES — titres des deux destinations + ouverture de l'écran d'enregistrement
+ * lorsqu'un partage entrant est publié dans SharedInbox.
  */
 @Composable
 fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
     val preferences = viewModel.preferences.collectAsStateWithLifecycle().value
+    val sharePending by viewModel.sharedNavigationPending.collectAsStateWithLifecycle()
 
     if (preferences == null) {
         OvigestTheme {
@@ -106,6 +113,14 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
         val currentDestination = backStackEntry?.destination
         val isTopLevel = currentDestination != null &&
             TopLevelDestination.entries.any { currentDestination.hasRoute(it.route::class) }
+
+        // LOT RESSOURCES — un partage entrant ouvre l'écran d'enregistrement (une seule fois).
+        LaunchedEffect(sharePending) {
+            if (sharePending) {
+                viewModel.acknowledgeShareNavigation()
+                navController.navigate(ResourceSaveRoute) { launchSingleTop = true }
+            }
+        }
 
         Scaffold(
             topBar = {
@@ -239,6 +254,10 @@ private fun titleResFor(entry: NavBackStackEntry?): Int {
         destination.hasRoute(TaskPlanEditRoute::class) -> TaskAssistantR.string.ta_add_plan
         destination.hasRoute(TaskTemplateEditRoute::class) -> TaskAssistantR.string.ta_add_template
         destination.hasRoute(TaskExecutionRoute::class) -> TaskAssistantR.string.ta_execute
+
+        // LOT RESSOURCES
+        destination.hasRoute(ResourcesRoute::class) -> ResourcesR.string.resources_module_title
+        destination.hasRoute(ResourceSaveRoute::class) -> ResourcesR.string.resources_save_title
 
         else -> R.string.app_name
     }

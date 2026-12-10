@@ -39,6 +39,7 @@ abstract class RepositoryModule {
     @Binds @Singleton abstract fun production(impl: ProductionRepositoryImpl): ProductionRepository
     @Binds @Singleton abstract fun infrastructure(impl: InfrastructureRepositoryImpl): InfrastructureRepository
     @Binds @Singleton abstract fun attachment(impl: AttachmentRepositoryImpl): AttachmentRepository
+    @Binds @Singleton abstract fun resource(impl: ResourceRepositoryImpl): ResourceRepository
     @Binds @Singleton abstract fun event(impl: EventRepositoryImpl): EventRepository
     @Binds @Singleton abstract fun dashboard(impl: DashboardRepositoryImpl): DashboardRepository
     @Binds @Singleton abstract fun dashboardDomain(impl: DashboardDomainRepositoryImpl): DashboardDomainRepository

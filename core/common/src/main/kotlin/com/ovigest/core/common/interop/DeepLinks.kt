@@ -18,6 +18,12 @@ object DeepLinks {
     const val REPORTS = "ovigest://reports"
     const val DASHBOARD = "ovigest://dashboard"
 
+    /** Bibliothèque de ressources externes (liens, vidéos, lieux GPS, notes, fichiers). */
+    const val RESOURCES = "ovigest://resources"
+
+    /** Ressources filtrées sur un propriétaire (animal, lot, emplacement, tâche). */
+    const val RESOURCES_PATTERN = "ovigest://resources?ownerType={ownerType}&ownerId={ownerId}"
+
     /** URI de fiche animal (QR imprimé sur boucle, badge NFC, partage). */
     fun animal(animalId: String): String {
         require(animalId.isNotBlank()) { "Identifiant animal vide : URI impossible." }
@@ -29,6 +35,12 @@ object DeepLinks {
     fun flock(search: String? = null): String =
         if (search.isNullOrBlank()) FLOCK
         else "ovigest://flock?search=" + URLEncoder.encode(search.trim(), "UTF-8")
+
+    /** URI de la bibliothèque, éventuellement filtrée sur un propriétaire métier. */
+    fun resources(ownerType: String? = null, ownerId: String? = null): String =
+        if (ownerType.isNullOrBlank() || ownerId.isNullOrBlank()) RESOURCES
+        else "ovigest://resources?ownerType=" + URLEncoder.encode(ownerType.trim(), "UTF-8") +
+            "&ownerId=" + URLEncoder.encode(ownerId.trim(), "UTF-8").replace("+", "%20")
 
     /** Extrait l'identifiant d'une URI ovigest://animal/<id> ; strict, jamais d'exception. */
     fun parseAnimalId(uri: String): String? {

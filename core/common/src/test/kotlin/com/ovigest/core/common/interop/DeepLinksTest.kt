@@ -32,6 +32,14 @@ class DeepLinksTest {
         assertEquals("ovigest://flock?search=Brebis+012", DeepLinks.flock("Brebis 012"))
         assertEquals("ovigest://flock?search=%C3%A9levage", DeepLinks.flock("élevage"))
     }
+    @Test fun resources_uris() {
+        assertEquals("ovigest://resources", DeepLinks.resources())
+        assertEquals("ovigest://resources", DeepLinks.resources(null, "x"))
+        assertEquals("ovigest://resources?ownerType=animal&ownerId=abc", DeepLinks.resources("animal", "abc"))
+        assertEquals("ovigest://resources?ownerType=animal&ownerId=id%20avec%20espace", DeepLinks.resources("animal", "id avec espace"))
+        assertEquals("ovigest://resources", DeepLinks.RESOURCES)
+        assertEquals("ovigest://resources?ownerType={ownerType}&ownerId={ownerId}", DeepLinks.RESOURCES_PATTERN)
+    }
     @Test fun fixedUris_matchNavigationPatterns() {
         assertEquals("ovigest://add-animal", DeepLinks.ADD_ANIMAL)
         assertEquals("ovigest://tasks", DeepLinks.TASKS)

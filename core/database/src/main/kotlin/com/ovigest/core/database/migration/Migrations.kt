@@ -13,6 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  *   v4 → v5 : + comm_contacts, comm_exchanges, comm_media (LOT COMMUNICATION) — délégué à [MIGRATION_4_5].
  *   v5 → v6 : + ta_workers, ta_templates, ta_plans, ta_occurrences (LOT ASSISTANT) — [MIGRATION_5_6].
  *   v6 → v7 : + index animal_lot_history.fromLotId / toLotId (FK) — [MIGRATION_6_7].
+ *   v7 → v8 : + resources (LOT RESSOURCES) — [MIGRATION_7_8].
  *
  * Le corps SQL de chaque migration reproduit EXACTEMENT le createSql des schémas exportés
  * (3.json / 4.json) : noms de tables, colonnes, index et clés étrangères identiques à la
@@ -180,6 +181,26 @@ object Migrations {
     }
 
     /**
+     * v7 → v8 : LOT RESSOURCES — table `resources` (liens, vidéos, lieux GPS, notes partagés).
+     * STRICTEMENT ADDITIVE : aucune table/colonne existante modifiée, aucune donnée touchée.
+     * Le SQL reproduit le createSql exporté par KSP (8.json, régénéré au build puis committé —
+     * convention du module, identique à 7.json). Les fichiers binaires restent dans `attachments`.
+     */
+    val MIGRATION_7_8: Migration = object : Migration(7, 8) {
+        override fun migrate(database: SupportSQLiteDatabase) {
+            database.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `resources` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `title` TEXT NOT NULL, `url` TEXT, `latitude` REAL, `longitude` REAL, `note` TEXT, `ownerType` TEXT, `ownerId` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `deletedByDeviceId` TEXT, `syncVersion` INTEGER NOT NULL, `updatedByDeviceId` TEXT NOT NULL, PRIMARY KEY(`id`))
+                """.trimIndent(),
+            )
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_resources_ownerType_ownerId` ON `resources` (`ownerType`, `ownerId`)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_resources_kind` ON `resources` (`kind`)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_resources_syncVersion` ON `resources` (`syncVersion`)")
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_resources_deletedAt` ON `resources` (`deletedAt`)")
+        }
+    }
+
+    /**
      * Ordre strictement croissant ; passé à Room via addMigrations(*Migrations.ALL).
      * MIGRATION_4_5 est défini dans Migration4To5.kt (même package) : source unique du SQL v4 → v5.
      */
@@ -190,5 +211,6 @@ object Migrations {
         MIGRATION_4_5,
         MIGRATION_5_6,
         MIGRATION_6_7,
+        MIGRATION_7_8,
     )
 }

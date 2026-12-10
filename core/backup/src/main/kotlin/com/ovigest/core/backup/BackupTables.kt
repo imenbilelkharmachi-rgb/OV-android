@@ -27,6 +27,8 @@ enum class BackupDomain {
  * LOT ASSISTANT+ — les tables ta_* (aucune FK) sont rattachées au domaine SUPPORT :
  * la restauration sélective peut désormais les inclure (elles étaient déjà dans ORDERED
  * pour la sauvegarde complète, mais absentes de DOMAINS).
+ * LOT RESSOURCES — `resources` (aucune FK) rejoint ORDERED et le domaine SUPPORT.
+ * Les fichiers binaires associés restent portés par `attachments` (déjà dans SUPPORT).
  */
 object BackupTables {
     val ORDERED: List<String> = listOf(
@@ -38,7 +40,7 @@ object BackupTables {
         "feed_stocks", "feed_stock_movements", "ration_ingredients", "feed_distributions",
         "shearing_records", "milk_records", "transactions", "milk_deliveries",
         "equipment", "maintenance_tasks",
-        "attachments", "events", "alerts", "sync_changelog",
+        "attachments", "events", "alerts", "resources", "sync_changelog",
         "comm_contacts", "comm_exchanges", "comm_media",
         "ta_workers", "ta_templates", "ta_plans", "ta_occurrences",
     )
@@ -52,7 +54,7 @@ object BackupTables {
         BackupDomain.PRODUCTION to listOf("shearing_records", "milk_records", "milk_deliveries"),
         BackupDomain.ECONOMICS to listOf("partners", "transactions"),
         BackupDomain.INFRASTRUCTURE to listOf("equipment", "maintenance_tasks"),
-        BackupDomain.SUPPORT to listOf("attachments", "events", "alerts", "ta_workers", "ta_templates", "ta_plans", "ta_occurrences"),
+        BackupDomain.SUPPORT to listOf("attachments", "events", "alerts", "resources", "ta_workers", "ta_templates", "ta_plans", "ta_occurrences"),
         BackupDomain.SYNC_HISTORY to listOf("sync_changelog"),
         // SETTINGS : traité via settings.json (DataStore), pas une table.
     )

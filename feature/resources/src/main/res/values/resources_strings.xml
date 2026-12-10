@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT RESSOURCES — bibliothèque de ressources externes (liens, vidéos, lieux GPS, notes, fichiers). -->
+<resources>
+    <string name="resources_module_title">Ressources</string>
+    <string name="resources_save_title">Enregistrer une ressource</string>
+    <string name="resources_shared_from">Partagé depuis une application externe. Rien n\'est envoyé sur Internet : tout est conservé dans OVIGEST PRO.</string>
+    <string name="resources_empty">Aucune ressource. Partagez un lien YouTube, une page web, un lieu Google Maps ou un fichier vers OVIGEST PRO, ou ajoutez-les ici.</string>
+    <string name="resources_empty_owner">Aucune ressource associée pour le moment.</string>
+    <string name="resources_add">Ajouter</string>
+    <string name="resources_open">Ouvrir</string>
+    <string name="resources_share">Partager</string>
+    <string name="resources_search_hint">Rechercher (titre, lien, note…)</string>
+    <string name="resources_filter_all">Tous</string>
+    <string name="resources_kind_link">Liens</string>
+    <string name="resources_kind_video">Vidéos</string>
+    <string name="resources_kind_place">Lieux</string>
+    <string name="resources_kind_note">Notes</string>
+    <string name="resources_kind_file">Fichiers</string>
+    <string name="resources_type_link">Lien</string>
+    <string name="resources_type_video">Vidéo</string>
+    <string name="resources_type_place">Lieu</string>
+    <string name="resources_type_note">Note</string>
+    <string name="resources_type_file">Fichier</string>
+    <string name="resources_owner">Associer à</string>
+    <string name="resources_owner_label">Associé à : %1$s</string>
+    <string name="resources_owner_animal">Animal</string>
+    <string name="resources_owner_lot">Lot</string>
+    <string name="resources_owner_location">Emplacement</string>
+    <string name="resources_owner_task">Tâche</string>
+    <string name="resources_field_title">Titre</string>
+    <string name="resources_field_url">Lien (URL)</string>
+    <string name="resources_field_latitude">Latitude</string>
+    <string name="resources_field_longitude">Longitude</string>
+    <string name="resources_detected_link">Lien détecté</string>
+    <string name="resources_detected_video">Vidéo YouTube détectée</string>
+    <string name="resources_detected_place">Position GPS détectée</string>
+    <string name="resources_detected_note">Texte partagé</string>
+    <string name="resources_files_count">%1$d fichier(s) à importer</string>
+    <string name="resources_nothing">Rien à enregistrer.</string>
+    <string name="resources_delete_confirm_title">Supprimer la ressource ?</string>
+    <string name="resources_delete_file_title">Supprimer le fichier ?</string>
+    <string name="resources_delete_confirm_message">Cet élément sera retiré de la bibliothèque.</string>
+    <string name="resources_error_title_required">Le titre est obligatoire.</string>
+    <string name="resources_error_url_invalid">Lien invalide : seules les adresses http/https sont acceptées.</string>
+    <string name="resources_error_coordinates_invalid">Coordonnées invalides (latitude −90 à 90, longitude −180 à 180).</string>
+    <string name="resources_error_owner_invalid">Association incomplète.</string>
+    <string name="resources_error_no_app">Aucune application installée ne peut ouvrir ce contenu.</string>
+    <string name="resources_error_nothing_to_save">Rien n\'a pu être enregistré.</string>
+</resources>

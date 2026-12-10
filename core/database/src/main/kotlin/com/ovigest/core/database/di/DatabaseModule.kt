@@ -57,6 +57,7 @@ object DatabaseModule {
     @Provides fun provideEconomicsDao(db: OvigestDatabase) = db.economicsDao()
     @Provides fun provideInfrastructureDao(db: OvigestDatabase) = db.infrastructureDao()
     @Provides fun provideAttachmentDao(db: OvigestDatabase) = db.attachmentDao()
+    @Provides fun provideResourceDao(db: OvigestDatabase) = db.resourceDao()
     @Provides fun provideEventDao(db: OvigestDatabase) = db.eventDao()
     @Provides fun provideDashboardDao(db: OvigestDatabase) = db.dashboardDao()
     @Provides fun provideDashboardDomainDao(db: OvigestDatabase) = db.dashboardDomainDao()

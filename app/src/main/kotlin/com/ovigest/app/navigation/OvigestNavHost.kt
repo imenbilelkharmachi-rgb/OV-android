@@ -7,6 +7,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.ovigest.app.ui.MoreScreen
+import com.ovigest.core.common.id.EntityTypes
 import com.ovigest.feature.advice.AdviceWikiRoute
 import com.ovigest.feature.advice.adviceScreen
 import com.ovigest.feature.advice.adviceWikiScreen
@@ -52,6 +53,9 @@ import com.ovigest.feature.reports.ReportsRoute
 import com.ovigest.feature.reports.reportsScreen
 import com.ovigest.feature.reproduction.ReproductionRoute
 import com.ovigest.feature.reproduction.reproductionScreen
+import com.ovigest.feature.resources.ResourcesRoute
+import com.ovigest.feature.resources.resourceSaveScreen
+import com.ovigest.feature.resources.resourcesScreen
 import com.ovigest.feature.screenstreaming.screenStreamingScreen
 import com.ovigest.feature.settings.settingsScreen
 import com.ovigest.feature.sync.SyncRoute
@@ -86,6 +90,9 @@ data object MoreRoute
  *
  * LOT INTEROP — onQuickAction / onSearchFlock : raccourcis du centre de pilotage et
  * recherche express, mappés ici vers les routes type-safe (features découplées).
+ *
+ * LOT RESSOURCES — resourcesScreen / resourceSaveScreen + entrée « Ressources liées »
+ * depuis la fiche animal (callback mappé vers ResourcesRoute filtré, features découplées).
  */
 @Composable
 fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
@@ -145,6 +152,9 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
                 navController.navigate(AnimalEditRoute(animalId)) { launchSingleTop = true }
             },
             onBack = { navController.popBackStack() },       // was: onDeleted ❌
+            onOpenResources = { animalId ->
+                navController.navigate(ResourcesRoute(ownerType = EntityTypes.ANIMAL, ownerId = animalId)) { launchSingleTop = true }
+            },
         )
         animalEditScreen(onDone = { navController.popBackStack() })
 
@@ -212,6 +222,10 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
         syncScreen()
         screenStreamingScreen()
         taskAssistantGraph(navController)
+
+        // ── LOT RESSOURCES : bibliothèque + enregistrement d'un partage entrant ───
+        resourcesScreen()
+        resourceSaveScreen(onDone = { navController.popBackStack() })
 
         // ── Écran « Plus » (modules secondaires) ──────────────────────────────────
         composable<MoreRoute> {

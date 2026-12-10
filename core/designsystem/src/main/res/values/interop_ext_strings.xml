@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT RESSOURCES — point d'entrée depuis la fiche animal (fichier additif : aucune modification des grands catalogues de chaînes). -->
+<resources>
+    <string name="interop_resources">Ressources liées</string>
+</resources>

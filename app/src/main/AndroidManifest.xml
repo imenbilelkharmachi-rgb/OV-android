@@ -59,6 +59,26 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="ovigest" />
             </intent-filter>
+            <!-- LOT RESSOURCES — réception de partages entrants (YouTube, Gmail, Maps,
+                navigateur, gestionnaire de fichiers…). Aucune permission requise : les
+                URI content:// octroyées sont copiées en stockage privé puis référencées. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/*" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />

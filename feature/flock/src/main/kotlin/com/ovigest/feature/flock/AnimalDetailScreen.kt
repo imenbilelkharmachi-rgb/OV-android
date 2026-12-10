@@ -37,6 +37,7 @@ fun AnimalDetailScreen(
     animalId: String,
     onEdit: (String) -> Unit,
     onBack: () -> Unit,
+    onOpenResources: (String) -> Unit = {},
     viewModel: AnimalDetailViewModel = hiltViewModel(),
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
@@ -132,6 +133,10 @@ fun AnimalDetailScreen(
                     TextButton(onClick = { showName = true }) { Text(stringResource(R.string.add_name)) }
                     SectionTitle(stringResource(R.string.interop_section))
                     AnimalInteropSection(animal, names[animal.breedId], names[animal.lotId])
+                    OutlinedButton(
+                        onClick = { onOpenResources(animalId) },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text(stringResource(R.string.interop_resources)) }
                 }
             }
             1 -> LazyColumn(contentPadding = PaddingValues(16.dp)) {

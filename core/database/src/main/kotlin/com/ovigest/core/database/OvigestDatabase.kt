@@ -19,6 +19,8 @@ import com.ovigest.core.database.entity.*
  * Migration additive testée (Migration5To6Test).
  * version 7 (CORRECTIF R1) : + index animal_lot_history.fromLotId / toLotId (FK RESTRICT vers lots).
  * Migration additive testée (Migration6To7Test).
+ * version 8 (LOT RESSOURCES) : + resources (liens, vidéos, lieux GPS, notes partagés).
+ * Migration additive testée (Migration7To8Test).
  * Toute évolution de schéma = Migration explicite + test (jamais de fallback destructif).
  *
  * CORRECTIF DB‑1 : la version du schéma est une SOURCE UNIQUE ([SCHEMA_VERSION]).
@@ -40,7 +42,7 @@ import com.ovigest.core.database.entity.*
         RationEntity::class, RationIngredientEntity::class, FeedDistributionEntity::class,
         ShearingRecordEntity::class, MilkRecordEntity::class, MilkDeliveryEntity::class,
         TransactionEntity::class, PartnerEntity::class,
-        AttachmentEntity::class, EventEntity::class, AlertEntity::class,
+        AttachmentEntity::class, EventEntity::class, AlertEntity::class, ResourceEntity::class,
         SyncPeerEntity::class, SyncChangelogEntity::class, SyncSessionEntity::class,
         SyncConflictEntity::class, BackupHistoryEntity::class,
         ContactEntity::class, ExchangeEntity::class, CommMediaEntity::class,
@@ -61,6 +63,7 @@ abstract class OvigestDatabase : RoomDatabase() {
     abstract fun economicsDao(): EconomicsDao
     abstract fun infrastructureDao(): InfrastructureDao
     abstract fun attachmentDao(): AttachmentDao
+    abstract fun resourceDao(): ResourceDao
     abstract fun eventDao(): EventDao
     abstract fun dashboardDao(): DashboardDao
     abstract fun dashboardDomainDao(): DashboardDomainDao
@@ -71,6 +74,6 @@ abstract class OvigestDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "ovigest.db"
-        const val SCHEMA_VERSION = 7
+        const val SCHEMA_VERSION = 8
     }
 }

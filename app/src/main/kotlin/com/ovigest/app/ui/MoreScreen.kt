@@ -40,6 +40,8 @@ import com.ovigest.feature.sync.SyncRoute
 import com.ovigest.feature.screenstreaming.ScreenStreamingRoute
 import com.ovigest.feature.screenstreaming.R as StreamingR
 import com.ovigest.feature.communication.CommunicationRoute
+import com.ovigest.feature.resources.ResourcesRoute
+import com.ovigest.feature.resources.R as ResourcesR
 import com.ovigest.feature.taskassistant.TaskAssistantRoute
 import com.ovigest.feature.taskassistant.R as TaskAssistantR
 
@@ -60,6 +62,8 @@ private val secondaryModules = listOf(
     ModuleEntry(SyncRoute, R.string.module_sync),
     ModuleEntry(ScreenStreamingRoute, StreamingR.string.screen_streaming_module_title),
     ModuleEntry(CommunicationRoute(), R.string.module_communication),
+    // LOT RESSOURCES — bibliothèque de ressources externes (ajout strictement additif).
+    ModuleEntry(ResourcesRoute(), ResourcesR.string.resources_module_title),
     // LOT ASSISTANT — accès au module depuis l'écran « Plus » (ajout strictement additif).
     ModuleEntry(TaskAssistantRoute, TaskAssistantR.string.ta_title),
 )

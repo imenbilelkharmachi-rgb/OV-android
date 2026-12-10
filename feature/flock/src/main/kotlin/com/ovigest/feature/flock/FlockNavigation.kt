@@ -22,13 +22,17 @@ fun NavGraphBuilder.flockScreen(onAnimalClick: (String) -> Unit, onAddAnimal: ()
     ) { FlockListScreen(onAnimalClick = onAnimalClick, onAddAnimal = onAddAnimal) }
 }
 
-fun NavGraphBuilder.animalDetailScreen(onEdit: (String) -> Unit, onBack: () -> Unit) {
+fun NavGraphBuilder.animalDetailScreen(
+    onEdit: (String) -> Unit,
+    onBack: () -> Unit,
+    onOpenResources: (String) -> Unit,
+) {
     composable<AnimalDetailRoute>(
         // QR de fiche / badge NFC NDEF / partage : ouverture directe de la fiche.
         deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.ANIMAL_PATTERN }),
     ) { entry ->
         val route = entry.toRoute<AnimalDetailRoute>()
-        AnimalDetailScreen(animalId = route.animalId, onEdit = onEdit, onBack = onBack)
+        AnimalDetailScreen(animalId = route.animalId, onEdit = onEdit, onBack = onBack, onOpenResources = onOpenResources)
     }
 }
 

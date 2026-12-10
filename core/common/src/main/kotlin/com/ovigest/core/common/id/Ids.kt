@@ -52,4 +52,14 @@ object EntityTypes {
     const val ATTACHMENT = "attachment"
     const val EVENT = "event"
     const val ALERT = "alert"
+
+    /** LOT RESSOURCES — ressource externe (lien, vidéo, lieu GPS, note). Identifiant STABLE (contrat sync). */
+    const val RESOURCE = "resource"
+
+    /**
+     * LOT RESSOURCES — propriétaire « exploitation entière » des pièces jointes générales
+     * (fichiers partagés vers OVIGEST sans association précise). La table attachments n'a
+     * aucune clé étrangère : ce type est un simple regroupement, jamais une entité.
+     */
+    const val FARM = "farm"
 }

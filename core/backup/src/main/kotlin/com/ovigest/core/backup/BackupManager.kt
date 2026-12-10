@@ -346,8 +346,15 @@ class BackupManager @Inject constructor(
                     } else {
                         0L
                     }
-                    val tables = applyDatabase(staging, selection, deviceId, preservedLocalVersion)
+                    // CORRECTIF RESTORE-ATOMIC — les fichiers sont copiés de façon ADDITIVE
+                    // (chemins UUID, aucune collision) AVANT le commit de la base. La base est
+                    // committée en dernier ; les orphelins ne sont purgés qu'APRES le commit.
+                    // Ainsi : échec de copie -> base intacte + anciens fichiers intacts ;
+                    // échec du commit -> nouveaux fichiers = orphelins inoffensifs, ancienne
+                    // base + anciens fichiers intacts. Plus aucune fenêtre de perte de données.
                     val files = applyFiles(staging, selection)
+                    val tables = applyDatabase(staging, selection, deviceId, preservedLocalVersion)
+                    if (selection is RestoreSelection.Full) pruneOrphanAttachments()
                     applySettings(staging, selection)
                     // Curseur recalculé pour CET appareil (l'archive peut venir d'un autre).
                     settings.setBackupCursor(database.syncDao().maxLocalVersion(deviceId) ?: 0L)
@@ -470,6 +477,12 @@ class BackupManager @Inject constructor(
         return counts
     }
 
+    /**
+     * CORRECTIF RESTORE-ATOMIC — copie ADDITIVE des fichiers de l'archive (overwrite, chemins
+     * UUID donc aucune collision avec l'existant). AUCUNE suppression ici : la destruction des
+     * anciens fichiers est différée à [pruneOrphanAttachments], APRÈS le commit de la base.
+     * Une interruption pendant la copie laisse donc les anciens fichiers intacts.
+     */
     private fun applyFiles(staging: File, selection: RestoreSelection): Int {
         val wanted = selection is RestoreSelection.Full ||
             selection is RestoreSelection.ApplyIncremental ||
@@ -477,9 +490,6 @@ class BackupManager @Inject constructor(
         if (!wanted) return 0
         val staged = File(staging, BackupFormat.ATTACHMENTS_PREFIX)
         if (!staged.isDirectory) return 0
-        if (selection is RestoreSelection.Full) {
-            storage.attachmentsDir.listFiles()?.forEach { it.deleteRecursively() }
-        }
         var count = 0
         staged.walkTopDown().filter { it.isFile }.forEach { file ->
             val relative = "attachments/" + file.relativeTo(staged).path.replace('\\', '/')
@@ -489,6 +499,19 @@ class BackupManager @Inject constructor(
             count++
         }
         return count
+    }
+
+    /**
+     * CORRECTIF RESTORE-ATOMIC — purge des seuls fichiers NON référencés par les lignes actives
+     * restaurées (appelée APRÈS le commit, uniquement pour une restauration complète). Un échec
+     * de purge laisse des orphelins inoffensifs : jamais de perte de donnée référencée.
+     */
+    private suspend fun pruneOrphanAttachments() {
+        val referenced = database.attachmentDao().allActive().map { it.relativePath }.toHashSet()
+        storage.attachmentsDir.walkTopDown().filter { it.isFile }.forEach { file ->
+            val relative = "attachments/" + file.relativeTo(storage.attachmentsDir).path.replace('\\', '/')
+            if (relative !in referenced) runCatching { file.delete() }
+        }
     }
 
     private suspend fun applySettings(staging: File, selection: RestoreSelection) {

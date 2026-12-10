@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ta_add_to_calendar">إضافة إلى التقويم</string>
+    <string name="ta_calendar_no_app">لا يوجد تطبيق تقويم مثبت.</string>
+</resources>

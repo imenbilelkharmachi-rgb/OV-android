@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advice_wiki_youtube">Demonstration videos</string>
+    <string name="advice_wiki_youtube_query">%1$s sheep farming</string>
+</resources>

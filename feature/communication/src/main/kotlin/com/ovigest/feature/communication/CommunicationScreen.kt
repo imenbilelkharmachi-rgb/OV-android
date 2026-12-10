@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +23,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ovigest.core.designsystem.component.ConfirmDialog
 import com.ovigest.core.designsystem.component.EmptyText
+import com.ovigest.core.designsystem.interop.ExternalApps
 import com.ovigest.core.domain.model.Contact
 import com.ovigest.core.domain.model.ContactCategory
 import com.ovigest.core.domain.model.Exchange
@@ -67,6 +69,8 @@ private fun ContactsTab(
     val state by viewModel.contactsState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var toDelete by remember { mutableStateOf<Contact?>(null) }
+    var nearbyError by remember { mutableStateOf<String?>(null) }
+    val nearbyQuery = stringResource(R.string.comm_nearby_query)
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -80,6 +84,20 @@ private fun ContactsTab(
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.comm_contact_add))
             }
         }
+        // LOT INTEROP+ — recherche « vétérinaire à proximité » dans l'app carto de l'éleveur.
+        // OVIGEST ne lit PAS la position : c'est l'application de cartographie qui localise
+        // la recherche avec sa propre permission (aucune permission ajoutée à OVIGEST).
+        OutlinedButton(
+            onClick = {
+                if (!ExternalApps.openMapsSearch(context, nearbyQuery)) nearbyError = "comm_error_no_app"
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            Icon(Icons.Filled.Place, contentDescription = null)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.comm_nearby_vet))
+        }
+        CommunicationError(nearbyError)
         LazyRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             item {
                 FilterChip(

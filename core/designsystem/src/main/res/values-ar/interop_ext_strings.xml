@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="interop_resources">الموارد المرتبطة</string>
+    <string name="interop_quick_share">مشاركة سريعة للبطاقة</string>
+    <string name="interop_share_whatsapp">واتساب</string>
+    <string name="interop_share_messenger">ماسنجر</string>
+    <string name="interop_share_gmail">Gmail</string>
+    <string name="interop_share_facebook">فيسبوك</string>
+    <string name="interop_no_app">لا يوجد تطبيق متوافق مثبت.</string>
 </resources>

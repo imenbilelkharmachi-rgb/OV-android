@@ -53,6 +53,9 @@ import java.io.File
  * et fichiers importés (table attachments). Filtres par type + recherche, association métier,
  * ouverture / partage / édition / suppression. Capture photo, galerie et fichier réutilisent
  * les contrats Activity Result sans permission dangereuse (pattern module Cheptel).
+ *
+ * LOT INTEROP+ — ouverture des vidéos dans l'app YouTube (via ResourceInterop/ExternalApps)
+ * et itinéraire vers les lieux enregistrés (bouton « Itinéraire » des cartes PLACE).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -154,6 +157,7 @@ fun ResourcesScreen(viewModel: ResourcesViewModel = hiltViewModel()) {
                     resource = resource,
                     ownerLabel = resource.ownerType?.let { t -> resource.ownerId?.let { i -> ownerNames["$t:$i"] } },
                     onOpen = { if (!ResourceInterop.openResource(context, resource)) viewModel.setErrorNoApp() },
+                    onNavigate = { if (!ResourceInterop.openDirections(context, resource)) viewModel.setErrorNoApp() },
                     onShare = { ResourceInterop.shareText(context, ResourceInterop.resourceShareText(resource)) },
                     onEdit = { editTarget = resource },
                     onDelete = { deleteTarget = resource },

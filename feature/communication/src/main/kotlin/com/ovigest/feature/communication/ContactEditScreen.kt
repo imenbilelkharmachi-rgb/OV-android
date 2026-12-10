@@ -1,11 +1,17 @@
 package com.ovigest.feature.communication
 
+import android.app.Activity
+import android.content.Intent
+import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,6 +25,7 @@ import androidx.navigation.toRoute
 import com.ovigest.core.common.id.newUuid
 import com.ovigest.core.common.result.AppResult
 import com.ovigest.core.common.time.AppClock
+import com.ovigest.core.designsystem.interop.ExternalApps
 import com.ovigest.core.domain.model.Contact
 import com.ovigest.core.domain.model.ContactCategory
 import com.ovigest.core.domain.repository.CommunicationRepository
@@ -103,8 +110,26 @@ class ContactEditViewModel @Inject constructor(
 @Composable
 fun ContactEditScreen(onDone: () -> Unit, viewModel: ContactEditViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showCategory by remember { mutableStateOf(false) }
     LaunchedEffect(state.saved) { if (state.saved) onDone() }
+
+    // LOT INTEROP+ — import depuis les contacts système (ACTION_PICK, AUCUNE permission
+    // READ_CONTACTS : le sélecteur octroie un accès temporaire à la ligne choisie).
+    // Le nom n'est pré-rempli que s'il est encore vide ; le numéro est toujours repris.
+    val pickContact = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == Activity.RESULT_OK && uri != null) {
+            ExternalApps.readPickedPhone(context, uri)?.let { picked ->
+                viewModel.update {
+                    it.copy(
+                        name = it.name.ifBlank { picked.name.orEmpty() },
+                        phone = picked.phone,
+                    )
+                }
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text(
@@ -112,6 +137,15 @@ fun ContactEditScreen(onDone: () -> Unit, viewModel: ContactEditViewModel = hilt
             style = MaterialTheme.typography.headlineSmall,
         )
         Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = {
+                pickContact.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.comm_import_contact))
+        }
+        Spacer(Modifier.height(8.dp))
         OutlinedTextField(state.name, { v -> viewModel.update { it.copy(name = v) } },
             label = { Text(stringResource(R.string.comm_field_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))

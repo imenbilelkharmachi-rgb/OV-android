@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT INTEROP+ — interactions natives (Gmail, Messenger, Maps, contacts système).
+     Fichier additif : les grands catalogues comm_* restent inchangés. -->
+<resources>
+    <string name="comm_action_messenger">Messenger</string>
+    <string name="comm_log_messenger">Message Messenger préparé</string>
+    <string name="comm_action_save_contact">Enregistrer dans les contacts</string>
+    <string name="comm_import_contact">Importer depuis les contacts</string>
+    <string name="comm_nearby_vet">Vétérinaire à proximité</string>
+    <string name="comm_nearby_query">vétérinaire</string>
+    <string name="comm_share_email">Envoyer par e-mail (Gmail)</string>
+    <string name="comm_share_messenger">Résumé via Messenger</string>
+    <string name="comm_email_dossier_body">Bonjour,\n\nVeuillez trouver ci-joint le dossier sanitaire préparé avec OVIGEST PRO.\n\nCordialement.</string>
+    <string name="comm_email_body_hello">Bonjour %1$s,\n\n</string>
+</resources>

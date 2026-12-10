@@ -11,11 +11,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import android.widget.Toast
 import com.ovigest.core.advice.wiki.WikiArticleMeta
 import com.ovigest.core.advice.wiki.WikiRepository
 import com.ovigest.feature.advice.AdviceDirection
@@ -24,10 +26,16 @@ import com.ovigest.feature.advice.categoryColor
 import com.ovigest.feature.advice.categoryIcon
 import com.ovigest.feature.advice.categoryLabel
 import com.ovigest.core.advice.R as AdviceR
+import com.ovigest.core.designsystem.R as DesignR
+import com.ovigest.core.designsystem.interop.ExternalApps
+import com.ovigest.feature.advice.R
 
 /**
  * Écran du wiki pédagogique : accueil (sections + recherche), section (liste d'articles),
  * article (rendu Markdown + références croisées + sources). RTL via AdviceDirection.
+ *
+ * LOT INTEROP+ — les liens http/https ouvrent l'application native pertinente (YouTube,
+ * Maps…) avec repli navigateur ; chaque article propose une recherche YouTube ciblée.
  */
 @Composable
 fun AdviceWikiScreen(
@@ -37,9 +45,11 @@ fun AdviceWikiScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     val onLink: (String) -> Unit = { target ->
         if (target.startsWith("http://") || target.startsWith("https://")) {
-            uriHandler.openUri(target)
+            // LOT INTEROP+ — application native d'abord (YouTube, Maps…), repli navigateur.
+            if (!ExternalApps.openUrl(context, target)) uriHandler.openUri(target)
         } else {
             WikiRepository.resolveLink(state.article?.meta?.id ?: "", target)?.let(onOpenArticle)
         }
@@ -83,10 +93,24 @@ fun AdviceWikiScreen(
 @Composable
 private fun ArticleView(state: WikiUiState, onLink: (String) -> Unit, onOpenArticle: (String) -> Unit) {
     val article = state.article ?: return
+    val context = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(article.meta.title, style = MaterialTheme.typography.headlineSmall, color = categoryColor(article.meta.category))
             AssistChip(onClick = {}, label = { Text(stringResource(categoryLabel(article.meta.category)), color = categoryColor(article.meta.category)) })
+        }
+        item {
+            // LOT INTEROP+ — recherche YouTube ciblée sur le sujet de l'article (app YouTube
+            // si installée, sinon navigateur). Aucune vidéo n'est téléchargée par OVIGEST.
+            val youtubeQuery = stringResource(R.string.advice_wiki_youtube_query, article.meta.title)
+            AssistChip(
+                onClick = {
+                    if (!ExternalApps.openYouTubeSearch(context, youtubeQuery)) {
+                        Toast.makeText(context, DesignR.string.interop_no_app, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                label = { Text(stringResource(R.string.advice_wiki_youtube)) },
+            )
         }
         item { MarkdownContent(article.blocks, state.language, onLink) }
         if (state.related.isNotEmpty()) {

@@ -79,6 +79,14 @@
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="application/*" />
             </intent-filter>
+                <!-- LOT INTEROP+ — texte sélectionné dans une app tierce (YouTube, Gmail,
+                navigateur…) : « Enregistrer dans OVIGEST » apparaît dans le menu de
+                sélection. Aucune permission ; le texte est copié comme note/lien. -->
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />

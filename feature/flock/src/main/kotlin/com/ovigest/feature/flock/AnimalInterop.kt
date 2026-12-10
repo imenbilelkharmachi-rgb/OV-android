@@ -2,11 +2,14 @@ package com.ovigest.feature.flock
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +35,8 @@ import com.ovigest.core.designsystem.component.categoryLabel
 import com.ovigest.core.designsystem.component.lifeStatusLabel
 import com.ovigest.core.designsystem.component.qrBitmap
 import com.ovigest.core.designsystem.component.sexLabel
+import com.ovigest.core.designsystem.interop.ExternalApps
+import com.ovigest.core.designsystem.interop.ShareTarget
 import com.ovigest.core.designsystem.R as DesignR
 import com.ovigest.core.domain.model.Animal
 import java.io.File
@@ -39,13 +44,15 @@ import java.io.FileOutputStream
 import java.util.Locale
 
 /**
- * LOT INTEROP — QR de fiche, partage et badge NFC (fiche animal).
+ * LOT INTEROP / INTEROP+ — QR de fiche, partage et badge NFC (fiche animal).
  *
  * - QR : encode `ovigest://animal/<id>` (DeepLinks, source de vérité commune avec
  *   les badges NFC et les navDeepLink). Affiché, partageable en PNG (FileProvider
  *   existant, dossier cache tmp/ déjà déclaré dans file_paths.xml), imprimable.
  * - Partage de fiche : résumé textuel localisé (ACTION_SEND + chooser système),
  *   réutilisable dans SMS/e-mail/WhatsApp — aucune donnée envoyée sans action de l'utilisateur.
+ * - LOT INTEROP+ : partage rapide vers WhatsApp / Messenger / Gmail (texte) et Facebook
+ *   (image du QR) via ExternalApps, repli transparent sur le sélecteur Android.
  * - Badge NFC : délègue à NfcWriteDialog (NDEF URI réel).
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -61,6 +68,7 @@ fun AnimalInteropSection(animal: Animal, breedName: String?, lotName: String?) {
     if (showNfc) NfcWriteDialog(animal.id) { showNfc = false }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QrShareDialog(animal: Animal, breedName: String?, lotName: String?, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -73,6 +81,7 @@ private fun QrShareDialog(animal: Animal, breedName: String?, lotName: String?, 
         title = { Text(stringResource(DesignR.string.interop_qr_title)) },
         text = {
             Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -91,12 +100,35 @@ private fun QrShareDialog(animal: Animal, breedName: String?, lotName: String?, 
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { shareQrPng(context, animal.internalCode, uri, shareQrTitle) }) {
+                    OutlinedButton(onClick = {
+                        if (!shareQrPng(context, animal.internalCode, uri, shareQrTitle)) notifyNoApp(context)
+                    }) {
                         Text(stringResource(DesignR.string.interop_share_qr))
                     }
-                    OutlinedButton(onClick = { shareText(context, sheet, shareSheetTitle) }) {
+                    OutlinedButton(onClick = {
+                        if (!ExternalApps.shareText(context, sheet, shareSheetTitle)) notifyNoApp(context)
+                    }) {
                         Text(stringResource(DesignR.string.interop_share_sheet))
                     }
+                }
+                Text(
+                    stringResource(DesignR.string.interop_quick_share),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        if (!ExternalApps.shareTextTo(context, sheet, ShareTarget.WHATSAPP)) notifyNoApp(context)
+                    }) { Text(stringResource(DesignR.string.interop_share_whatsapp)) }
+                    OutlinedButton(onClick = {
+                        if (!ExternalApps.shareTextTo(context, sheet, ShareTarget.MESSENGER)) notifyNoApp(context)
+                    }) { Text(stringResource(DesignR.string.interop_share_messenger)) }
+                    OutlinedButton(onClick = {
+                        if (!ExternalApps.shareTextTo(context, sheet, ShareTarget.GMAIL, subject = animal.internalCode)) notifyNoApp(context)
+                    }) { Text(stringResource(DesignR.string.interop_share_gmail)) }
+                    OutlinedButton(onClick = {
+                        if (!shareQrToFacebook(context, animal.internalCode, uri)) notifyNoApp(context)
+                    }) { Text(stringResource(DesignR.string.interop_share_facebook)) }
                 }
             }
         },
@@ -122,28 +154,18 @@ private fun animalSheetText(animal: Animal, breedName: String?, lotName: String?
     return lines.joinToString("\n")
 }
 
-/** Partage texte via le chooser système (SMS, e-mail, WhatsApp… aucun destinataire imposé). */
-private fun shareText(context: Context, text: String, title: String) {
-    runCatching {
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, text)
-        }
-        context.startActivity(Intent.createChooser(send, title))
-    }
+/** Signale l'absence d'application compatible (jamais de crash, message localisé). */
+private fun notifyNoApp(context: Context) {
+    Toast.makeText(context, DesignR.string.interop_no_app, Toast.LENGTH_SHORT).show()
 }
 
 /**
- * Partage du QR en PNG : fichier temporaire dans cache/tmp (déjà couvert par
- * file_paths.xml), URI FileProvider non exportée, lecture seule accordée au chooser.
+ * Partage du QR en PNG via le chooser système : fichier temporaire dans cache/tmp
+ * (déjà couvert par file_paths.xml), URI FileProvider non exportée, lecture seule.
  */
-private fun shareQrPng(context: Context, code: String, content: String, title: String) {
-    runCatching {
-        val bitmap = qrBitmap(content) ?: return
-        val dir = File(context.cacheDir, "tmp").apply { mkdirs() }
-        val safe = code.replace(Regex("[^A-Za-z0-9_-]"), "_")
-        val file = File(dir, "qr-$safe.png")
-        FileOutputStream(file).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+private fun shareQrPng(context: Context, code: String, content: String, title: String): Boolean {
+    val file = writeQrPng(context, code, content) ?: return false
+    return runCatching {
         val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "image/png"
@@ -151,5 +173,28 @@ private fun shareQrPng(context: Context, code: String, content: String, title: S
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-    }
+        true
+    }.getOrDefault(false)
 }
+
+/** Partage du QR vers Facebook (image) via ExternalApps, repli sélecteur. */
+private fun shareQrToFacebook(context: Context, code: String, content: String): Boolean {
+    val file = writeQrPng(context, code, content) ?: return false
+    return ExternalApps.shareImageTo(
+        context = context,
+        file = file,
+        authority = context.packageName + ".fileprovider",
+        target = ShareTarget.FACEBOOK,
+        subject = code,
+    )
+}
+
+/** Écrit le QR en PNG dans cache/tmp ; null si l'encodage ou l'écriture échoue. */
+private fun writeQrPng(context: Context, code: String, content: String): File? = runCatching {
+    val bitmap = qrBitmap(content) ?: return null
+    val dir = File(context.cacheDir, "tmp").apply { mkdirs() }
+    val safe = code.replace(Regex("[^A-Za-z0-9_-]"), "_")
+    val file = File(dir, "qr-$safe.png")
+    FileOutputStream(file).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    file
+}.getOrNull()

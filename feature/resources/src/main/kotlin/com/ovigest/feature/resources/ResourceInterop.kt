@@ -7,14 +7,17 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import com.ovigest.core.common.interop.GeoLinks
 import com.ovigest.core.common.interop.GeoPoint
+import com.ovigest.core.designsystem.interop.ExternalApps
 import com.ovigest.core.domain.model.Resource
 import com.ovigest.core.domain.model.ResourceKind
 import java.io.File
 
 /**
- * LOT RESSOURCES — ouverture et partage 100 % natifs (aucun envoi réseau par OVIGEST).
- * - Lieu : URI geo: vers l'app carto installée, repli Google Maps web si absente.
- * - Lien / vidéo : ACTION_VIEW http/https (navigateur ou app YouTube).
+ * LOT RESSOURCES / INTEROP+ — ouverture et partage 100 % natifs (aucun envoi réseau par OVIGEST).
+ * - Lieu : URI geo: vers l'app carto installée, repli Google Maps web si absente ;
+ *   itinéraire via [openDirections] (navigation Google Maps, repli geo: puis web).
+ * - Lien / vidéo : délégué à [ExternalApps.openUrl] — app YouTube d'abord pour les vidéos,
+ *   app Maps pour les lieux, navigateur sinon (App Links : app officielle si installée).
  * - Fichier : FileProvider applicatif (grant lecture temporaire), ACTION_VIEW / ACTION_SEND.
  * Toute absence d'app compatible est signalée par un retour false (jamais de crash).
  */
@@ -29,7 +32,15 @@ object ResourceInterop {
             return launchView(context, Uri.parse(GeoLinks.webUrlFor(point)))
         }
         val url = resource.url ?: return false
-        return launchView(context, Uri.parse(url))
+        return ExternalApps.openUrl(context, url)
+    }
+
+    /** LOT INTEROP+ — itinéraire vers un lieu enregistré (réservé aux ressources PLACE). */
+    fun openDirections(context: Context, resource: Resource): Boolean {
+        if (resource.kind != ResourceKind.PLACE) return false
+        val lat = resource.latitude ?: return false
+        val lng = resource.longitude ?: return false
+        return ExternalApps.openDirections(context, lat, lng, resource.title)
     }
 
     fun resourceShareText(resource: Resource): String = buildString {

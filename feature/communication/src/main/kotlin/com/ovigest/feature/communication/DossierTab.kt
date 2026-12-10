@@ -83,6 +83,9 @@ import java.io.File
  * Le partage réutilise [ShareLauncher] (FileProvider + ACTION_SEND / SEND_MULTIPLE) et [ShareComposer]
  * (sujet / corps / MIME) : un seul chemin de partage natif pour tout le module.
  * Partage 100 % natif, aucune permission dangereuse, rien n'est transmis sans confirmation explicite.
+ *
+ * LOT INTEROP+ — deux cibles supplémentaires : e-mail Gmail avec le dossier PDF en pièce jointe
+ * (destinataire repris du contact sélectionné) et résumé textuel via Messenger.
  */
 @Composable
 fun DossierTab(
@@ -280,6 +283,12 @@ fun DossierTab(
                     OutlinedButton(onClick = { shareTarget = SHARE_WHATSAPP }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.comm_share_whatsapp))
                     }
+                    OutlinedButton(onClick = { shareTarget = SHARE_EMAIL }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.comm_share_email))
+                    }
+                    OutlinedButton(onClick = { shareTarget = SHARE_MESSENGER }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.comm_share_messenger))
+                    }
                     TextButton(onClick = viewModel::dismissPayload, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(android.R.string.cancel))
                     }
@@ -334,19 +343,36 @@ fun DossierTab(
             listOf(stringResource(R.string.pdf_title), stringResource(R.string.pdf_footer)),
         )
         val shareMime = ShareComposer.mimeFor(payload.mimes)
+        // LOT INTEROP+ — destinataire e-mail repris du contact sélectionné (sinon composeur libre) ;
+        // corps poli pré-rempli ; Messenger reçoit le résumé textuel (objet + codes).
+        val recipientEmail = contacts.firstOrNull { it.id == selection.contactId }?.email
+        val emailBody = shareBody + "\n\n" + stringResource(R.string.comm_email_dossier_body)
+        val messengerText = shareSubject + "\n" + shareBody
         ConfirmDialog(
             stringResource(R.string.comm_share_confirm_title),
             stringResource(R.string.comm_share_confirm_msg, selection.animalIds.size, shareFiles.size),
             {
-                val ok = ShareLauncher.shareFiles(
-                    context = context,
-                    authority = viewModel.authority,
-                    files = shareFiles,
-                    mime = shareMime,
-                    subject = shareSubject,
-                    text = shareBody,
-                    whatsappOnly = target == SHARE_WHATSAPP,
-                )
+                val ok = when (target) {
+                    SHARE_EMAIL -> ShareLauncher.emailFiles(
+                        context = context,
+                        authority = viewModel.authority,
+                        files = shareFiles,
+                        mime = shareMime,
+                        subject = shareSubject,
+                        body = emailBody,
+                        address = recipientEmail,
+                    )
+                    SHARE_MESSENGER -> ShareLauncher.messenger(context, messengerText)
+                    else -> ShareLauncher.shareFiles(
+                        context = context,
+                        authority = viewModel.authority,
+                        files = shareFiles,
+                        mime = shareMime,
+                        subject = shareSubject,
+                        text = shareBody,
+                        whatsappOnly = target == SHARE_WHATSAPP,
+                    )
+                }
                 if (ok) viewModel.logShare(shareSubject) else launchErrorKey = "comm_error_no_app"
                 shareTarget = null
             },
@@ -577,3 +603,5 @@ private fun kindLabelRes(kind: CommMediaKind): Int = when (kind) {
 
 private const val SHARE_ANDROID = "android"
 private const val SHARE_WHATSAPP = "whatsapp"
+private const val SHARE_EMAIL = "email"
+private const val SHARE_MESSENGER = "messenger"

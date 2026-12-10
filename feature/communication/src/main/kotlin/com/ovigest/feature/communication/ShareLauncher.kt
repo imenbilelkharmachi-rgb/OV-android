@@ -6,12 +6,18 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.ovigest.core.designsystem.interop.ExternalApps
+import com.ovigest.core.designsystem.interop.ShareTarget
 import java.io.File
 
 /**
- * Partage 100 % natif : ACTION_SEND / SEND_MULTIPLE + FileProvider (grant lecture par URI, ClipData
- * pour les fichiers multiples). WhatsApp direct si installé (queries manifest), sinon repli chooser.
- * Aucun envoi réseau par OVIGEST : l'app tierce choisie par l'éleveur fait la transmission.
+ * Partage 100 % natif du module Communication : ACTION_SEND / SEND_MULTIPLE + FileProvider
+ * (grant lecture par URI, ClipData pour les fichiers multiples).
+ *
+ * LOT INTEROP+ — les ciblages d'applications et les replis sont délégués à [ExternalApps]
+ * (design system, source unique) : WhatsApp / Messenger / Gmail directs si installés,
+ * sinon repli transparent sur le sélecteur Android. Aucun envoi réseau par OVIGEST :
+ * l'app tierce choisie par l'éleveur fait la transmission.
  */
 object ShareLauncher {
 
@@ -67,23 +73,13 @@ object ShareLauncher {
         }
     }
 
-    fun shareText(context: Context, text: String, whatsappOnly: Boolean): Boolean {
-        val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-        if (whatsappOnly) {
-            for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
-                try {
-                    context.startActivity(Intent(intent).setPackage(pkg))
-                    return true
-                } catch (_: ActivityNotFoundException) { }
-            }
-        }
-        return try {
-            context.startActivity(Intent.createChooser(intent, null))
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        }
-    }
+    fun shareText(context: Context, text: String, whatsappOnly: Boolean): Boolean =
+        if (whatsappOnly) ExternalApps.shareTextTo(context, text, ShareTarget.WHATSAPP)
+        else ExternalApps.shareText(context, text)
+
+    /** LOT INTEROP+ — partage texte vers Messenger (repli sélecteur si absent). */
+    fun messenger(context: Context, text: String): Boolean =
+        ExternalApps.shareTextTo(context, text, ShareTarget.MESSENGER)
 
     /** ACTION_DIAL : ouvre le composeur SANS permission CALL_PHONE (l'éleveur valide l'appel). */
     fun dial(context: Context, phone: String): Boolean = try {
@@ -96,11 +92,33 @@ object ShareLauncher {
         true
     } catch (_: ActivityNotFoundException) { false }
 
-    fun email(context: Context, address: String, subject: String): Boolean = try {
-        context.startActivity(
-            Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(address)))
-                .putExtra(Intent.EXTRA_SUBJECT, subject)
-        )
-        true
-    } catch (_: ActivityNotFoundException) { false }
+    /**
+     * LOT INTEROP+ — e-mail pré-rempli (objet + corps) via Gmail ou tout client mail.
+     * [body] optionnel : conserve l'appel historique email(context, address, subject).
+     */
+    fun email(context: Context, address: String, subject: String, body: String? = null): Boolean =
+        ExternalApps.composeEmail(context, address = address, subject = subject, body = body)
+
+    /**
+     * LOT INTEROP+ — e-mail avec pièces jointes (dossier PDF + médias) via FileProvider.
+     * Gmail ciblé d'abord (mailto ignore les attachments), puis sélecteur des clients mail.
+     * [address] null = composeur libre (l'éleveur choisit le destinataire).
+     */
+    fun emailFiles(
+        context: Context,
+        authority: String,
+        files: List<File>,
+        mime: String,
+        subject: String,
+        body: String,
+        address: String?,
+    ): Boolean = ExternalApps.composeEmail(
+        context = context,
+        address = address,
+        subject = subject,
+        body = body,
+        files = files,
+        mime = mime,
+        authority = authority,
+    )
 }

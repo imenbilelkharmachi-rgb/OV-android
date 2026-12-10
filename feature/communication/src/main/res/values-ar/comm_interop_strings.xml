@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comm_action_messenger">ماسنجر</string>
+    <string name="comm_log_messenger">تم تحضير رسالة ماسنجر</string>
+    <string name="comm_action_save_contact">حفظ في جهات الاتصال</string>
+    <string name="comm_import_contact">استيراد من جهات الاتصال</string>
+    <string name="comm_nearby_vet">طبيب بيطري قريب</string>
+    <string name="comm_nearby_query">طبيب بيطري</string>
+    <string name="comm_share_email">إرسال عبر البريد (Gmail)</string>
+    <string name="comm_share_messenger">ملخص عبر ماسنجر</string>
+    <string name="comm_email_dossier_body">مرحباً،\n\nتجدون مرفقاً الملف الصحي المُعدّ بواسطة OVIGEST PRO.\n\nمع التحية.</string>
+    <string name="comm_email_body_hello">مرحباً %1$s،\n\n</string>
+</resources>

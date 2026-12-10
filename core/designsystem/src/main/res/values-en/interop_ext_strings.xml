@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="interop_resources">Linked resources</string>
+    <string name="interop_quick_share">Quick share of the record</string>
+    <string name="interop_share_whatsapp">WhatsApp</string>
+    <string name="interop_share_messenger">Messenger</string>
+    <string name="interop_share_gmail">Gmail</string>
+    <string name="interop_share_facebook">Facebook</string>
+    <string name="interop_no_app">No compatible app installed.</string>
 </resources>

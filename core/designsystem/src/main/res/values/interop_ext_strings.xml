@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT RESSOURCES — point d'entrée depuis la fiche animal (fichier additif : aucune modification des grands catalogues de chaînes). -->
+<!-- LOT INTEROP / INTEROP+ — point d'entrée ressources + partage rapide (fichier additif :
+     aucune modification des grands catalogues de chaînes). -->
 <resources>
     <string name="interop_resources">Ressources liées</string>
+    <string name="interop_quick_share">Partage rapide de la fiche</string>
+    <string name="interop_share_whatsapp">WhatsApp</string>
+    <string name="interop_share_messenger">Messenger</string>
+    <string name="interop_share_gmail">Gmail</string>
+    <string name="interop_share_facebook">Facebook</string>
+    <string name="interop_no_app">Aucune application compatible installée.</string>
 </resources>

@@ -85,6 +85,7 @@ fun ResourceCard(
     onShare: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onNavigate: (() -> Unit)? = null,
 ) {
     val locale = Locale.getDefault()
     ElevatedCard(Modifier.fillMaxWidth()) {
@@ -126,6 +127,9 @@ fun ResourceCard(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (resource.kind != ResourceKind.NOTE) {
                     TextButton(onClick = onOpen) { Text(stringResource(R.string.resources_open)) }
+                }
+                if (resource.kind == ResourceKind.PLACE && onNavigate != null) {
+                    TextButton(onClick = onNavigate) { Text(stringResource(R.string.resources_directions)) }
                 }
                 TextButton(onClick = onShare) { Text(stringResource(R.string.resources_share)) }
                 TextButton(onClick = onEdit) { Text(stringResource(DesignR.string.edit)) }

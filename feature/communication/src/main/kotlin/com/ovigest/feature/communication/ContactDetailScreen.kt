@@ -8,6 +8,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -25,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.ovigest.core.common.id.newUuid
 import com.ovigest.core.common.time.AppClock
+import com.ovigest.core.designsystem.interop.ExternalApps
 import com.ovigest.core.domain.model.Contact
 import com.ovigest.core.domain.model.Exchange
 import com.ovigest.core.domain.model.ExchangeChannel
@@ -71,6 +73,7 @@ class ContactDetailViewModel @Inject constructor(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ContactDetailScreen(
     onBack: () -> Unit,
@@ -88,6 +91,8 @@ fun ContactDetailScreen(
     val smsSubject = stringResource(R.string.comm_log_sms)
     val emailSubject = stringResource(R.string.comm_log_email)
     val waSubject = stringResource(R.string.comm_log_whatsapp)
+    val messengerSubject = stringResource(R.string.comm_log_messenger)
+    var actionError by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -102,6 +107,9 @@ fun ContactDetailScreen(
             }
         }
         if (contact == null) return@Column
+
+        // Corps d'e-mail pré-rempli (résolu en scope composable, pas dans le onClick).
+        val emailBody = stringResource(R.string.comm_email_body_hello, contact.name)
 
         ElevatedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
@@ -119,48 +127,76 @@ fun ContactDetailScreen(
             }
         }
 
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // LOT INTEROP+ — actions natives (appel, SMS, e-mail pré-rempli, WhatsApp, Messenger,
+        // enregistrement dans les contacts système). Chaque action ouvre l'app choisie ;
+        // l'envoi réel reste validé par l'éleveur. Absence d'app → message d'erreur localisé.
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             contact.phone?.let { phone ->
                 OutlinedButton(onClick = {
                     if (ShareLauncher.dial(context, phone)) viewModel.logQuickAction(ExchangeChannel.CALL, callSubject)
-                }, modifier = Modifier.weight(1f)) {
+                    else actionError = "comm_error_no_app"
+                }) {
                     Icon(Icons.Filled.Call, contentDescription = null); Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.comm_action_call))
                 }
                 OutlinedButton(onClick = {
                     if (ShareLauncher.sms(context, phone)) viewModel.logQuickAction(ExchangeChannel.SMS, smsSubject)
-                }, modifier = Modifier.weight(1f)) {
+                    else actionError = "comm_error_no_app"
+                }) {
                     Icon(Icons.Filled.Send, contentDescription = null); Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.comm_action_sms))
                 }
             }
             contact.email?.let { mail ->
                 OutlinedButton(onClick = {
-                    if (ShareLauncher.email(context, mail, contact.name)) viewModel.logQuickAction(ExchangeChannel.EMAIL, emailSubject)
-                }, modifier = Modifier.weight(1f)) {
+                    if (ShareLauncher.email(context, mail, contact.name, emailBody)) {
+                        viewModel.logQuickAction(ExchangeChannel.EMAIL, emailSubject)
+                    } else actionError = "comm_error_no_app"
+                }) {
                     Icon(Icons.Filled.Email, contentDescription = null); Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.comm_action_email))
                 }
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = {
-                val text = buildString {
-                    append(contact.name)
-                    contact.phone?.let { append("\n").append(it) }
-                    contact.email?.let { append("\n").append(it) }
-                }
+                val text = contactCardText(contact)
                 if (ShareLauncher.shareText(context, text, whatsappOnly = true)) {
                     viewModel.logQuickAction(ExchangeChannel.MESSAGING, waSubject)
-                }
-            }, modifier = Modifier.weight(1f)) {
+                } else actionError = "comm_error_no_app"
+            }) {
                 Text(stringResource(R.string.comm_action_whatsapp))
             }
-            Button(onClick = { onPrepareDossier(contact.id) }, modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = {
+                val text = contactCardText(contact)
+                if (ShareLauncher.messenger(context, text)) {
+                    viewModel.logQuickAction(ExchangeChannel.MESSAGING, messengerSubject)
+                } else actionError = "comm_error_no_app"
+            }) {
+                Text(stringResource(R.string.comm_action_messenger))
+            }
+            OutlinedButton(onClick = {
+                val ok = ExternalApps.insertSystemContact(
+                    context = context,
+                    name = contact.name,
+                    phone = contact.phone,
+                    email = contact.email,
+                    organization = contact.organization,
+                    notes = contact.notes,
+                )
+                if (!ok) actionError = "comm_error_no_app"
+            }) {
+                Icon(Icons.Filled.Person, contentDescription = null); Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.comm_action_save_contact))
+            }
+            Button(onClick = { onPrepareDossier(contact.id) }) {
                 Icon(Icons.Filled.Share, contentDescription = null); Spacer(Modifier.width(4.dp))
                 Text(stringResource(R.string.comm_prepare_dossier))
             }
         }
+        CommunicationError(actionError)
         Text(
             stringResource(R.string.comm_quick_note),
             style = MaterialTheme.typography.labelSmall,
@@ -186,4 +222,12 @@ fun ContactDetailScreen(
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
+}
+
+/** Carte de contact textuelle (nom, structure, téléphone, e-mail) pour WhatsApp / Messenger. */
+private fun contactCardText(contact: Contact): String = buildString {
+    append(contact.name)
+    contact.organization?.let { append("\n").append(it) }
+    contact.phone?.let { append("\n").append(it) }
+    contact.email?.let { append("\n").append(it) }
 }

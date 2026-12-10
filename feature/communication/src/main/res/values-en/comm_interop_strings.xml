@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comm_action_messenger">Messenger</string>
+    <string name="comm_log_messenger">Messenger message prepared</string>
+    <string name="comm_action_save_contact">Save to system contacts</string>
+    <string name="comm_import_contact">Import from contacts</string>
+    <string name="comm_nearby_vet">Veterinarian nearby</string>
+    <string name="comm_nearby_query">veterinarian</string>
+    <string name="comm_share_email">Send by email (Gmail)</string>
+    <string name="comm_share_messenger">Summary via Messenger</string>
+    <string name="comm_email_dossier_body">Hello,\n\nPlease find attached the health record prepared with OVIGEST PRO.\n\nBest regards.</string>
+    <string name="comm_email_body_hello">Hello %1$s,\n\n</string>
+</resources>

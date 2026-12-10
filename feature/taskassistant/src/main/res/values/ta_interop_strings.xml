@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT INTEROP+ — export d'échéance vers l'agenda système (fichier additif). -->
+<resources>
+    <string name="ta_add_to_calendar">Ajouter au calendrier</string>
+    <string name="ta_calendar_no_app">Aucune application d\'agenda installée.</string>
+</resources>

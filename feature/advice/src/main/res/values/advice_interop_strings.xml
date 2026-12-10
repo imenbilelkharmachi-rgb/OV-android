@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT INTEROP+ — vidéos de démonstration YouTube depuis le wiki (fichier additif). -->
+<resources>
+    <string name="advice_wiki_youtube">Vidéos de démonstration</string>
+    <string name="advice_wiki_youtube_query">%1$s élevage ovin</string>
+</resources>

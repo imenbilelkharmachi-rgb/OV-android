@@ -24,6 +24,8 @@ import javax.inject.Inject
  * LOT RESSOURCES — réception des partages entrants (ACTION_SEND / SEND_MULTIPLE) :
  * le contenu est publié dans SharedInbox ; OvigestApp ouvre l'écran d'enregistrement.
  * Seules les URI content:// sont acceptées (octroi temporaire de l'app source).
+ * LOT INTEROP+ — ACTION_PROCESS_TEXT : le texte sélectionné dans une app tierce est
+ * publié comme brouillon texte (note/lien), sans URI ni permission.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -47,6 +49,17 @@ class MainActivity : ComponentActivity() {
 
     private fun handleShareIntent(intent: Intent?) {
         if (intent == null) return
+        // LOT INTEROP+ — texte SÉLECTIONNÉ dans une app tierce (YouTube, Gmail, navigateur…)
+        // via ACTION_PROCESS_TEXT : publié comme note/lien dans SharedInbox, sans URI.
+        if (intent.action == Intent.ACTION_PROCESS_TEXT) {
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+                ?.take(SharedInbox.MAX_TEXT_LENGTH)
+            if (text.isNullOrBlank()) return
+            sharedInbox.publish(
+                SharedDraft(text = text, subject = null, uris = emptyList(), mimeType = "text/plain"),
+            )
+            return
+        }
         val uris: List<Uri> = when (intent.action) {
             Intent.ACTION_SEND ->
                 listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))

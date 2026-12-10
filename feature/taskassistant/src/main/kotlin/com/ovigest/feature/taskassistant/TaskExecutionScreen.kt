@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -33,8 +34,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ovigest.core.designsystem.component.EmptyText
 import com.ovigest.core.designsystem.component.SectionTitle
 import com.ovigest.core.designsystem.component.SelectorDialog
+import com.ovigest.core.designsystem.interop.ExternalApps
 import com.ovigest.core.domain.model.TaskDomain
 import com.ovigest.core.domain.model.TaskStatus
+import java.time.ZoneOffset
 
 /**
  * Exécution d'une occurrence. LOT ASSISTANT+ :
@@ -42,6 +45,8 @@ import com.ovigest.core.domain.model.TaskStatus
  *  - titre/échéance/assigné résolus ; progression des étapes ; notes et assigné éditables ;
  *  - coût initialisé depuis l'occurrence ; validation explicite avant complétion ;
  *  - démarrage (IN_PROGRESS), complétion, report, réouverture.
+ *
+ * LOT INTEROP+ — export de l'échéance vers l'agenda système (ACTION_INSERT, sans permission).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,6 +57,7 @@ fun TaskExecutionScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val occ by viewModel.occurrence(occurrenceId).collectAsStateWithLifecycle(initialValue = null)
+    val context = LocalContext.current
 
     val current = occ
     if (current == null) {
@@ -77,6 +83,7 @@ fun TaskExecutionScreen(
         ?: catalogEntry?.let { stringResource(it.titleRes) }
         ?: stringResource(R.string.ta_title)
     val assigneeName = state.workers.firstOrNull { it.id == current.assigneeId }?.name ?: stringResource(R.string.ta_unassigned)
+    val assigneeLabel = stringResource(R.string.ta_assigned_to, assigneeName)
 
     var costText by remember(current.id) {
         mutableStateOf(current.costAmount?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() } ?: "")
@@ -85,6 +92,7 @@ fun TaskExecutionScreen(
     var notesText by remember(current.id) { mutableStateOf(current.notes ?: "") }
     var showAssignee by remember { mutableStateOf(false) }
     var localError by remember { mutableStateOf<String?>(null) }
+    var calendarError by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
         Text(taskTitle, style = MaterialTheme.typography.titleLarge)
@@ -93,6 +101,33 @@ fun TaskExecutionScreen(
             TaskStatusBadge(current.status, overdue = current.isOverdue(state.today))
         }
         Text(stringResource(R.string.ta_due_date, dateText(current.dueDate)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+
+        // LOT INTEROP+ — export de l'échéance vers l'agenda système (ACTION_INSERT, aucune
+        // permission calendrier : l'éleveur valide l'événement « journée entière » pré-rempli).
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            onClick = {
+                val start = current.dueDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                val end = current.dueDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                val description = buildString {
+                    append("OVIGEST PRO")
+                    append("\n").append(assigneeLabel)
+                    current.notes?.takeIf { it.isNotBlank() }?.let { append("\n").append(it) }
+                }
+                calendarError = !ExternalApps.insertCalendarEvent(
+                    context = context,
+                    title = taskTitle,
+                    description = description,
+                    location = null,
+                    startMillis = start,
+                    endMillis = end,
+                    allDay = true,
+                )
+            },
+        ) { Text(stringResource(R.string.ta_add_to_calendar)) }
+        if (calendarError) {
+            Text(stringResource(R.string.ta_calendar_no_app), color = MaterialTheme.colorScheme.error)
+        }
 
         OutlinedButton(onClick = { showAssignee = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(stringResource(R.string.ta_assigned_to, assigneeName))

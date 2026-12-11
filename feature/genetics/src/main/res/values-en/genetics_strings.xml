@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LOT GENETICS 2 — tabs -->
+    <string name="genetics_tab_herd">Flock</string>
+    <string name="genetics_tab_plan">Mating plan</string>
+
+    <!-- Breeds -->
+    <string name="breed_notes">Notes</string>
+    <string name="breed_gestation_hint">Between 120 and 180 days</string>
+    <plurals name="breed_animal_count">
+        <item quantity="one">%1$d animal</item>
+        <item quantity="other">%1$d animals</item>
+    </plurals>
+
+    <!-- Pedigree -->
+    <string name="pedigree_completeness">Pedigree completeness</string>
+    <string name="pedigree_generation">Generation %1$d</string>
+    <string name="pedigree_unknown_parent">Unknown</string>
+    <string name="pedigree_father">Sire</string>
+    <string name="pedigree_mother">Dam</string>
+    <string name="pedigree_repeated">Repeated</string>
+    <string name="pedigree_tap_hint">Tap an ancestor to re-center the tree.</string>
+    <string name="pedigree_cycle_warning">Pedigree cycle detected: fix the parent links to compute inbreeding.</string>
+    <string name="pedigree_depth">%1$d-generation tree</string>
+
+    <!-- Ram ranking -->
+    <string name="ranking_title">Rams ranked for this ewe</string>
+    <string name="ranking_hint">Automatic ranking by expected offspring inbreeding (lowest first). Tap a ram to select it.</string>
+    <string name="ranking_empty">Select an ewe to rank the available rams.</string>
+    <string name="ranking_no_rams">No living ram recorded.</string>
+
+    <!-- Flock summary -->
+    <string name="herd_alive">Alive flock</string>
+    <string name="herd_mean_f">Mean inbreeding</string>
+    <string name="herd_max_f">Maximum inbreeding</string>
+    <string name="herd_elevated">Animals F ≥ 6.25%</string>
+    <string name="herd_high">Animals F > 12.5%</string>
+    <string name="herd_known_sire">Known sire</string>
+    <string name="herd_known_dam">Known dam</string>
+    <string name="herd_founders">Founders</string>
+    <string name="herd_effective_founders">Effective founders</string>
+    <string name="herd_founders_hint">Genetic diversity: the higher the effective founder count, the wider the genetic base of the flock.</string>
+    <string name="herd_top_inbred">Most inbred animals</string>
+    <string name="herd_sire_usage">Ram usage</string>
+    <string name="herd_sire_usage_hint">Share of living offspring per ram: a dominant ram concentrates the flock genetics.</string>
+    <string name="herd_audit">Pedigree integrity</string>
+    <string name="herd_audit_ok">No pedigree anomaly detected.</string>
+    <string name="herd_audit_hint">These anomalies usually come from imported or synced data: fix the affected records in the Flock module.</string>
+    <string name="herd_empty">No living animal: add animals in the Flock module.</string>
+    <plurals name="herd_offspring_count">
+        <item quantity="one">%1$d offspring</item>
+        <item quantity="other">%1$d offspring</item>
+    </plurals>
+
+    <!-- Integrity issues -->
+    <string name="issue_cycle">Parentage cycle (animal is its own ancestor)</string>
+    <string name="issue_self_parent">Animal declared as its own parent</string>
+    <string name="issue_unknown_parent">Referenced parent not found</string>
+    <string name="issue_sex_mismatch">Inconsistent parent sex</string>
+    <string name="issue_parent_not_older">Parent not older than offspring</string>
+
+    <!-- Mating plan -->
+    <string name="plan_scope">Ewes to mate</string>
+    <string name="plan_all_ewes">All ewes</string>
+    <string name="plan_capacity">Max ewes per ram (optional)</string>
+    <string name="plan_exclude_pregnant">Exclude pregnant ewes</string>
+    <string name="plan_compute">Compute plan</string>
+    <string name="plan_no_ewes">No eligible ewe in this scope.</string>
+    <string name="plan_no_rams">No living ram: add a ram in the Flock module.</string>
+    <string name="plan_result_title">Suggested plan</string>
+    <string name="plan_assigned">Assigned ewes</string>
+    <string name="plan_mean_f">Plan mean F</string>
+    <string name="plan_risky">Risky matings</string>
+    <string name="plan_unknown_count">Unknown pedigrees</string>
+    <string name="plan_unassigned">Unassigned ewes (insufficient capacity)</string>
+    <string name="plan_ram_loads">Load per ram</string>
+    <string name="plan_hint">Greedy assignment minimizing expected inbreeding: each ewe gets the least related compatible ram within the capacity limit. Then check physiology in the Reproduction module.</string>
+    <plurals name="plan_scope_count">
+        <item quantity="one">%1$d ewe in scope</item>
+        <item quantity="other">%1$d ewes in scope</item>
+    </plurals>
+
+    <!-- Searchable selector -->
+    <string name="genetics_search">Search an animal…</string>
+</resources>

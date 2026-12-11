@@ -38,16 +38,21 @@ data class MatingRiskAssessment(
  *   La demi-fratrie (F = 12,5 % exactement) reste donc MODERATE : la borne haute est exclusive.
  * - UNKNOWN : pedigree incomplet (animal absent) ou cyclique → coefficient null,
  *   AUCUNE exception ne traverse cette API.
+ *
+ * LOT GÉNÉTIQUE 2 — extensions internes SANS changement de comportement :
+ * - [solverOrNull] : solveur tabulaire réutilisable par [HerdGenetics] (un seul passage
+ *   topologique pour tout un troupeau, au lieu d'un solveur par paire) ;
+ * - [directRelationshipReasons] / [riskLevelFor] : factorisation STRICTE de la logique
+ *   de relation et de niveau utilisée par [assessMatingRisk], partagée avec le classement
+ *   de béliers et le plan de lutte (aucune duplication de règle métier).
+ * Les fonctions publiques existantes conservent exactement leurs signatures, leur ordre
+ * de raisons et leurs seuils (couvertes par GeneticsMetricsTest, inchangé).
  */
 object GeneticsMetrics {
 
     fun inbreedingCoefficient(animalId: String, pedigree: Map<String, PedigreeAnimal>): ZootechResult<Double> {
         if (animalId !in pedigree) return insufficientData()
-        val solver = try {
-            PedigreeSolver(pedigree)
-        } catch (_: CycleException) {
-            return invalidInput()
-        }
+        val solver = solverOrNull(pedigree) ?: return invalidInput()
         return ZootechResult.Calculated(solver.inbreeding(animalId), Units.FRACTION)
     }
 
@@ -61,40 +66,16 @@ object GeneticsMetrics {
         val reasons = mutableListOf<RiskReason>()
         val known = sireId in pedigree && damId in pedigree
         if (!known) reasons += RiskReason.UNKNOWN_PEDIGREE
-        val sire = pedigree[sireId]
-        val dam = pedigree[damId]
-        val parentOffspring =
-            sire?.sireId == damId || sire?.damId == damId || dam?.sireId == sireId || dam?.damId == sireId
-        val fullSibs = sire != null && dam != null &&
-            sire.sireId != null && sire.sireId == dam.sireId &&
-            sire.damId != null && sire.damId == dam.damId
-        val sharedSire = sire?.sireId != null && sire?.sireId == dam?.sireId
-        val sharedDam = sire?.damId != null && sire?.damId == dam?.damId
-        val halfSibs = (sharedSire xor sharedDam)
-        if (parentOffspring) reasons += RiskReason.PARENT_OFFSPRING
-        if (fullSibs) reasons += RiskReason.FULL_SIBS
-        if (halfSibs) reasons += RiskReason.HALF_SIBS
+        val relationship = directRelationshipReasons(sireId, damId, pedigree)
+        reasons += relationship
         // CORRECTIF A : le solveur tabulaire n'accepte que des identifiants présents dans
         // le pedigree (orderIndex.getValue lèverait NoSuchElementException sinon).
         // Pedigree incomplet → coefficient null, niveau UNKNOWN, jamais d'exception.
-        val coefficient = if (known) {
-            try {
-                PedigreeSolver(pedigree).kinship(sireId, damId)
-            } catch (_: CycleException) {
-                null
-            }
-        } else {
-            null
-        }
+        val coefficient = if (known) solverOrNull(pedigree)?.kinship(sireId, damId) else null
         if (coefficient != null && coefficient >= moderateThreshold) reasons += RiskReason.ELEVATED_INBREEDING
         // CORRECTIF B : borne haute EXCLUSIVE (>). La demi-fratrie (F = 0.125 exactement)
         // est MODERATE ; HIGH uniquement au-delà du seuil ou relation directe prohibée.
-        val level = when {
-            !known || coefficient == null -> RiskLevel.UNKNOWN
-            parentOffspring || fullSibs || coefficient > highThreshold -> RiskLevel.HIGH
-            halfSibs || coefficient >= moderateThreshold -> RiskLevel.MODERATE
-            else -> RiskLevel.LOW
-        }
+        val level = riskLevelFor(known, coefficient, relationship, moderateThreshold, highThreshold)
         val common = if (known) commonAncestors(sireId, damId, pedigree) else emptySet()
         return MatingRiskAssessment(coefficient, level, reasons, common)
     }
@@ -120,14 +101,69 @@ object GeneticsMetrics {
         return ancestorsOf(a) intersect ancestorsOf(b)
     }
 
-    private class CycleException : Exception()
+    /** Solveur réutilisable, ou null si le pedigree est cyclique (jamais d'exception). */
+    internal fun solverOrNull(pedigree: Map<String, PedigreeAnimal>): PedigreeSolver? = try {
+        PedigreeSolver(pedigree)
+    } catch (_: CycleException) {
+        null
+    }
 
-    /** Solveur tabulaire mémoïsé sur un pedigree donné. */
-    private class PedigreeSolver(pedigree: Map<String, PedigreeAnimal>) {
+    /**
+     * Relations directes prohibées ou à risque entre les deux parents candidats,
+     * dans l'ordre canonique PARENT_OFFSPRING, FULL_SIBS, HALF_SIBS.
+     * Extrait à l'identique de [assessMatingRisk] pour être partagé sans duplication.
+     */
+    internal fun directRelationshipReasons(
+        sireId: String,
+        damId: String,
+        pedigree: Map<String, PedigreeAnimal>,
+    ): List<RiskReason> {
+        val sire = pedigree[sireId]
+        val dam = pedigree[damId]
+        val parentOffspring =
+            sire?.sireId == damId || sire?.damId == damId || dam?.sireId == sireId || dam?.damId == sireId
+        val fullSibs = sire != null && dam != null &&
+            sire.sireId != null && sire.sireId == dam.sireId &&
+            sire.damId != null && sire.damId == dam.damId
+        val sharedSire = sire?.sireId != null && sire?.sireId == dam?.sireId
+        val sharedDam = sire?.damId != null && sire?.damId == dam?.damId
+        val halfSibs = (sharedSire xor sharedDam)
+        val result = mutableListOf<RiskReason>()
+        if (parentOffspring) result += RiskReason.PARENT_OFFSPRING
+        if (fullSibs) result += RiskReason.FULL_SIBS
+        if (halfSibs) result += RiskReason.HALF_SIBS
+        return result
+    }
+
+    /** Niveau de risque — logique STRICTEMENT identique à celle d'[assessMatingRisk]. */
+    internal fun riskLevelFor(
+        known: Boolean,
+        coefficient: Double?,
+        relationship: List<RiskReason>,
+        moderateThreshold: Double,
+        highThreshold: Double,
+    ): RiskLevel = when {
+        !known || coefficient == null -> RiskLevel.UNKNOWN
+        RiskReason.PARENT_OFFSPRING in relationship ||
+            RiskReason.FULL_SIBS in relationship ||
+            coefficient > highThreshold -> RiskLevel.HIGH
+        RiskReason.HALF_SIBS in relationship || coefficient >= moderateThreshold -> RiskLevel.MODERATE
+        else -> RiskLevel.LOW
+    }
+
+    internal class CycleException : Exception()
+
+    /**
+     * Solveur tabulaire mémoïsé sur un pedigree donné.
+     * Interne au module : [HerdGenetics] réutilise le MÊME solveur pour tout un troupeau
+     * (coefficients, classement de béliers, plan de lutte) — un seul tri topologique.
+     */
+    internal class PedigreeSolver(pedigree: Map<String, PedigreeAnimal>) {
         private val nodes: Map<String, PedigreeAnimal>
         private val orderIndex: Map<String, Int>
         private val inbreeding = HashMap<String, Double>()
         private val kinshipMemo = HashMap<Pair<String, String>, Double>()
+        private val topoOrder: List<String>
 
         init {
             val allIds = linkedSetOf<String>()
@@ -152,6 +188,7 @@ object GeneticsMetrics {
             }
             allIds.forEach { visit(it) }
             orderIndex = order.withIndex().associate { (index, id) -> id to index }
+            topoOrder = order.toList()
             order.forEach { id ->
                 val node = nodes.getValue(id)
                 val f = if (node.sireId != null && node.damId != null) kinship(node.sireId, node.damId) else 0.0
@@ -160,6 +197,12 @@ object GeneticsMetrics {
         }
 
         fun inbreeding(id: String): Double = inbreeding.getValue(id)
+
+        /** Ordre topologique parents-avant-descendants (pour la propagation de contributions). */
+        fun order(): List<String> = topoOrder
+
+        /** Nœud normalisé (parents absents du pedigree = fondateurs implicites). */
+        fun node(id: String): PedigreeAnimal = nodes.getValue(id)
 
         fun kinship(a: String?, b: String?): Double {
             if (a == null || b == null) return 0.0

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LOT الوراثة 2 — التبويبات -->
+    <string name="genetics_tab_herd">القطيع</string>
+    <string name="genetics_tab_plan">خطة التلقيح</string>
+
+    <!-- السلالات -->
+    <string name="breed_notes">ملاحظات</string>
+    <string name="breed_gestation_hint">بين 120 و180 يومًا</string>
+    <plurals name="breed_animal_count">
+        <item quantity="zero">%1$d رأس</item>
+        <item quantity="one">رأس واحد</item>
+        <item quantity="two">رأسان</item>
+        <item quantity="few">%1$d رؤوس</item>
+        <item quantity="many">%1$d رأسًا</item>
+        <item quantity="other">%1$d رأس</item>
+    </plurals>
+
+    <!-- النسب -->
+    <string name="pedigree_completeness">اكتمال النسب</string>
+    <string name="pedigree_generation">الجيل %1$d</string>
+    <string name="pedigree_unknown_parent">غير معروف</string>
+    <string name="pedigree_father">الأب</string>
+    <string name="pedigree_mother">الأم</string>
+    <string name="pedigree_repeated">مكرر</string>
+    <string name="pedigree_tap_hint">اضغط على أحد الأسلاف لإعادة تمركز الشجرة حوله.</string>
+    <string name="pedigree_cycle_warning">تم اكتشاف حلقة في النسب: صحّح روابط الأبوة لحساب معامل القرابة.</string>
+    <string name="pedigree_depth">شجرة على %1$d أجيال</string>
+
+    <!-- ترتيب الكباش -->
+    <string name="ranking_title">الكباش مرتبة لهذه النعجة</string>
+    <string name="ranking_hint">ترتيب تلقائي حسب القرابة المتوقعة للمولود (الأقل أولًا). اضغط على كبش لاختياره.</string>
+    <string name="ranking_empty">اختر نعجة لترتيب الكباش المتاحة.</string>
+    <string name="ranking_no_rams">لا يوجد كبش حي مسجل.</string>
+
+    <!-- ملخص القطيع -->
+    <string name="herd_alive">عدد الرؤوس الحية</string>
+    <string name="herd_mean_f">متوسط القرابة</string>
+    <string name="herd_max_f">أقصى قرابة</string>
+    <string name="herd_elevated">حيوانات F ≥ 6.25٪</string>
+    <string name="herd_high">حيوانات F > 12.5٪</string>
+    <string name="herd_known_sire">الأب معروف</string>
+    <string name="herd_known_dam">الأم معروفة</string>
+    <string name="herd_founders">المؤسسون</string>
+    <string name="herd_effective_founders">المؤسسون الفعليون</string>
+    <string name="herd_founders_hint">التنوع الوراثي: كلما ارتفع العدد الفعلي للمؤسسين اتسعت القاعدة الوراثية للقطيع.</string>
+    <string name="herd_top_inbred">أكثر الحيوانات قرابة</string>
+    <string name="herd_sire_usage">استخدام الكباش</string>
+    <string name="herd_sire_usage_hint">نسبة النسل الحي لكل كبش: الكبش المهيمن يركّز وراثة القطيع.</string>
+    <string name="herd_audit">سلامة النسب</string>
+    <string name="herd_audit_ok">لم يتم اكتشاف أي خلل في النسب.</string>
+    <string name="herd_audit_hint">هذه الخللات ناتجة غالبًا عن بيانات مستوردة أو متزامنة: صحّح البطاقات المعنية في وحدة القطيع.</string>
+    <string name="herd_empty">لا توجد حيوانات حية: أضف حيوانات في وحدة القطيع.</string>
+    <plurals name="herd_offspring_count">
+        <item quantity="zero">%1$d نسل</item>
+        <item quantity="one">نسل واحد</item>
+        <item quantity="two">نسلان</item>
+        <item quantity="few">%1$d أنسال</item>
+        <item quantity="many">%1$d نسلًا</item>
+        <item quantity="other">%1$d نسل</item>
+    </plurals>
+
+    <!-- خللات السلامة -->
+    <string name="issue_cycle">حلقة أبوة (الحيوان سلف نفسه)</string>
+    <string name="issue_self_parent">الحيوان مسجل كأحد أبويه</string>
+    <string name="issue_unknown_parent">أب مرجعي غير موجود</string>
+    <string name="issue_sex_mismatch">جنس الأب غير متوافق</string>
+    <string name="issue_parent_not_older">الأب ليس أكبر سنًا من نسله</string>
+
+    <!-- خطة التلقيح -->
+    <string name="plan_scope">النعاج المراد تلقيحها</string>
+    <string name="plan_all_ewes">كل النعاج</string>
+    <string name="plan_capacity">أقصى عدد نعاج لكل كبش (اختياري)</string>
+    <string name="plan_exclude_pregnant">استبعاد النعاج الحوامل</string>
+    <string name="plan_compute">حساب الخطة</string>
+    <string name="plan_no_ewes">لا توجد نعجة مؤهلة في هذا النطاق.</string>
+    <string name="plan_no_rams">لا يوجد كبش حي: أضف كبشًا في وحدة القطيع.</string>
+    <string name="plan_result_title">الخطة المقترحة</string>
+    <string name="plan_assigned">النعاج المعينة</string>
+    <string name="plan_mean_f">متوسط F للخطة</string>
+    <string name="plan_risky">تلقيحات خطرة</string>
+    <string name="plan_unknown_count">أنساب غير معروفة</string>
+    <string name="plan_unassigned">نعاج غير معينة (السعة غير كافية)</string>
+    <string name="plan_ram_loads">الحمل لكل كبش</string>
+    <string name="plan_hint">تعيين تلقائي يقلل القرابة المتوقعة: تحصل كل نعجة على أقل الكباش قرابة بها ضمن السعة المحددة. تحقق بعد ذلك من الحالة الفيزيولوجية في وحدة التكاثر.</string>
+    <plurals name="plan_scope_count">
+        <item quantity="zero">%1$d نعجة في النطاق</item>
+        <item quantity="one">نعجة واحدة في النطاق</item>
+        <item quantity="two">نعجتان في النطاق</item>
+        <item quantity="few">%1$d نعاج في النطاق</item>
+        <item quantity="many">%1$d نعجة في النطاق</item>
+        <item quantity="other">%1$d نعجة في النطاق</item>
+    </plurals>
+
+    <!-- محدد مع بحث -->
+    <string name="genetics_search">ابحث عن حيوان…</string>
+</resources>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LOT GÉNÉTIQUE 2 — onglets -->
+    <string name="genetics_tab_herd">Troupeau</string>
+    <string name="genetics_tab_plan">Plan de lutte</string>
+
+    <!-- Races -->
+    <string name="breed_notes">Notes</string>
+    <string name="breed_gestation_hint">Entre 120 et 180 jours</string>
+    <plurals name="breed_animal_count">
+        <item quantity="one">%1$d animal</item>
+        <item quantity="other">%1$d animaux</item>
+    </plurals>
+
+    <!-- Pedigree -->
+    <string name="pedigree_completeness">Complétude du pedigree</string>
+    <string name="pedigree_generation">Génération %1$d</string>
+    <string name="pedigree_unknown_parent">Inconnu</string>
+    <string name="pedigree_father">Père</string>
+    <string name="pedigree_mother">Mère</string>
+    <string name="pedigree_repeated">Répété</string>
+    <string name="pedigree_tap_hint">Touchez un ancêtre pour recentrer l’arbre.</string>
+    <string name="pedigree_cycle_warning">Généalogie cyclique détectée : corrigez les liens de parenté pour calculer la consanguinité.</string>
+    <string name="pedigree_depth">Arbre sur %1$d générations</string>
+
+    <!-- Classement de béliers -->
+    <string name="ranking_title">Béliers classés pour cette brebis</string>
+    <string name="ranking_hint">Classement automatique par consanguinité attendue du produit (la plus faible d’abord). Touchez un bélier pour le sélectionner.</string>
+    <string name="ranking_empty">Sélectionnez une brebis pour classer les béliers disponibles.</string>
+    <string name="ranking_no_rams">Aucun bélier vivant enregistré.</string>
+
+    <!-- Synthèse du troupeau -->
+    <string name="herd_alive">Effectif vivant</string>
+    <string name="herd_mean_f">Consanguinité moyenne</string>
+    <string name="herd_max_f">Consanguinité maximale</string>
+    <string name="herd_elevated">Animaux F ≥ 6,25 %</string>
+    <string name="herd_high">Animaux F > 12,5 %</string>
+    <string name="herd_known_sire">Père connu</string>
+    <string name="herd_known_dam">Mère connue</string>
+    <string name="herd_founders">Fondateurs</string>
+    <string name="herd_effective_founders">Fondateurs effectifs</string>
+    <string name="herd_founders_hint">Diversité génétique : plus le nombre effectif de fondateurs est élevé, plus la base génétique du troupeau est large.</string>
+    <string name="herd_top_inbred">Animaux les plus consanguins</string>
+    <string name="herd_sire_usage">Utilisation des béliers</string>
+    <string name="herd_sire_usage_hint">Part des descendants vivants par bélier : un bélier dominant concentre la génétique du troupeau.</string>
+    <string name="herd_audit">Intégrité de la généalogie</string>
+    <string name="herd_audit_ok">Aucune anomalie de généalogie détectée.</string>
+    <string name="herd_audit_hint">Anomalies issues de données importées ou synchronisées : corrigez les fiches concernées dans le module Cheptel.</string>
+    <string name="herd_empty">Aucun animal vivant : ajoutez des animaux dans le module Cheptel.</string>
+    <plurals name="herd_offspring_count">
+        <item quantity="one">%1$d descendant</item>
+        <item quantity="other">%1$d descendants</item>
+    </plurals>
+
+    <!-- Anomalies d’intégrité -->
+    <string name="issue_cycle">Cycle de parenté (animal ancêtre de lui-même)</string>
+    <string name="issue_self_parent">Animal déclaré comme son propre parent</string>
+    <string name="issue_unknown_parent">Parent référencé introuvable</string>
+    <string name="issue_sex_mismatch">Sexe du parent incohérent</string>
+    <string name="issue_parent_not_older">Parent pas plus âgé que son descendant</string>
+
+    <!-- Plan de lutte -->
+    <string name="plan_scope">Brebis à accoupler</string>
+    <string name="plan_all_ewes">Toutes les brebis</string>
+    <string name="plan_capacity">Brebis max par bélier (optionnel)</string>
+    <string name="plan_exclude_pregnant">Exclure les brebis gestantes</string>
+    <string name="plan_compute">Calculer le plan</string>
+    <string name="plan_no_ewes">Aucune brebis éligible dans ce périmètre.</string>
+    <string name="plan_no_rams">Aucun bélier vivant : ajoutez un bélier dans le module Cheptel.</string>
+    <string name="plan_result_title">Plan proposé</string>
+    <string name="plan_assigned">Brebis affectées</string>
+    <string name="plan_mean_f">F moyen du plan</string>
+    <string name="plan_risky">Accouplements à risque</string>
+    <string name="plan_unknown_count">Pedigrees inconnus</string>
+    <string name="plan_unassigned">Brebis non affectées (capacité insuffisante)</string>
+    <string name="plan_ram_loads">Charge par bélier</string>
+    <string name="plan_hint">Affectation gloutonne minimisant la consanguinité attendue : chaque brebis reçoit le bélier compatible le moins apparenté, sous contrainte de capacité. Vérifiez ensuite la physiologie dans le module Reproduction.</string>
+    <plurals name="plan_scope_count">
+        <item quantity="one">%1$d brebis dans le périmètre</item>
+        <item quantity="other">%1$d brebis dans le périmètre</item>
+    </plurals>
+
+    <!-- Sélecteur avec recherche -->
+    <string name="genetics_search">Rechercher un animal…</string>
+</resources>

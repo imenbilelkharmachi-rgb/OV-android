@@ -6,6 +6,7 @@ import com.ovigest.core.domain.model.AppLanguage
 import com.ovigest.core.domain.model.AppPreferences
 import com.ovigest.core.domain.model.FarmCountry
 import com.ovigest.core.domain.model.FarmProfile
+import com.ovigest.core.domain.model.ThemeMode
 import com.ovigest.core.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -109,6 +110,12 @@ class SettingsViewModelTest {
         override suspend fun setDynamicColor(enabled: Boolean): AppResult<Unit> {
             val r = outcome("dynamicColor")
             if (r is AppResult.Success) prefs.update { it.copy(dynamicColor = enabled) }
+            return r
+        }
+
+        override suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit> {
+            val r = outcome("themeMode")
+            if (r is AppResult.Success) prefs.update { it.copy(themeMode = mode) }
             return r
         }
 
@@ -277,6 +284,41 @@ class SettingsViewModelTest {
         assertTrue(repo.prefs.value.highContrast)
         assertTrue(repo.prefs.value.dynamicColor)
         assertFalse(vm.state.value.busy)
+        assertNull(vm.state.value.errorKey)
+    }
+
+    // ==================== Thème clair/sombre/automatique ====================
+
+    @Test fun themeMode_noOpWhenEqual_writeWhenDifferent() = runTest {
+        val repo = FakeSettingsRepository()
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+        vm.setThemeMode(ThemeMode.SYSTEM) // défaut SYSTEM → aucune écriture
+        advanceUntilIdle()
+        assertTrue(repo.calls.isEmpty())
+        vm.setThemeMode(ThemeMode.DARK)
+        advanceUntilIdle()
+        assertEquals(listOf("themeMode"), repo.calls)
+        assertEquals(ThemeMode.DARK, repo.prefs.value.themeMode)
+        vm.setThemeMode(ThemeMode.DARK) // déjà actif → aucune écriture
+        advanceUntilIdle()
+        assertEquals(listOf("themeMode"), repo.calls)
+        vm.setThemeMode(ThemeMode.LIGHT)
+        advanceUntilIdle()
+        assertEquals(ThemeMode.LIGHT, repo.prefs.value.themeMode)
+        assertEquals(listOf("themeMode", "themeMode"), repo.calls)
+    }
+
+    @Test fun themeMode_repositoryFailure_isSurfaced() = runTest {
+        val repo = FakeSettingsRepository()
+        val vm = viewModel(repo)
+        advanceUntilIdle()
+        repo.failNext = true
+        vm.setThemeMode(ThemeMode.DARK)
+        advanceUntilIdle()
+        assertEquals("error_unexpected", vm.state.value.errorKey)
+        assertEquals(ThemeMode.SYSTEM, repo.prefs.value.themeMode)
+        vm.clearError()
         assertNull(vm.state.value.errorKey)
     }
 

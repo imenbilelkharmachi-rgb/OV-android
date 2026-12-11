@@ -4,8 +4,10 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -28,6 +30,12 @@ import com.ovigest.core.designsystem.component.lotPurposeLabel
 import com.ovigest.core.designsystem.component.sexLabel
 import com.ovigest.core.domain.model.*
 
+/**
+ * LOT PAYSAGE — listes du cheptel en grille adaptative (GridCells.Adaptive) :
+ * 1 colonne en téléphone portrait (rendu historique STRICTEMENT identique),
+ * 2 à 3 colonnes en paysage / tablette selon la largeur réellement disponible.
+ * Recherche, filtres, dialogues, NFC et navigation : comportement inchangé.
+ */
 @Composable
 fun FlockListScreen(
     onAnimalClick: (String) -> Unit,
@@ -92,7 +100,12 @@ private fun AnimalListContent(
         when {
             state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
             state.animals.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) { EmptyText(stringResource(R.string.empty_animals)) }
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            else -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 340.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 8.dp),
+            ) {
                 items(state.animals, key = { it.id }) { animal ->
                     ElevatedCard(Modifier.fillMaxWidth().clickable { onAnimalClick(animal.id) }) {
                         Column(Modifier.padding(16.dp)) {
@@ -114,7 +127,8 @@ private fun AnimalListContent(
                         }
                     }
                 }
-                item { Spacer(Modifier.height(88.dp)) }
+                // Dégagement du FAB (pleine largeur de grille, toutes configurations).
+                item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(88.dp)) }
             }
         }
         if (showNfcScan) {
@@ -175,7 +189,12 @@ private fun LotsContent(lots: List<Lot>, viewModel: FlockListViewModel) {
         if (lots.isEmpty()) {
             Box(Modifier.fillMaxSize(), Alignment.Center) { EmptyText(stringResource(R.string.empty_lots)) }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 300.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 8.dp),
+            ) {
                 items(lots, key = { it.id }) { lot ->
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {

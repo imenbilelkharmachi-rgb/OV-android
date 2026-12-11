@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ovigest.core.designsystem.component.ProvideOvigestWindowInfo
 
 /** Espacements normalisés du design system. */
 data class OvigestSpacing(
@@ -25,6 +26,14 @@ data class OvigestSpacing(
 )
 
 val LocalOvigestSpacing = staticCompositionLocalOf { OvigestSpacing() }
+
+/**
+ * Mode sombre EFFECTIF de l'application (clair/sombre/automatique résolu par l'app
+ * depuis les préférences utilisateur). Source de vérité UNIQUE pour les palettes
+ * locales (graphiques, badges…) : elles suivent le thème choisi dans Réglages,
+ * pas seulement le mode système. Défaut false = rendu clair historique hors thème.
+ */
+val LocalOvigestDarkTheme = staticCompositionLocalOf { false }
 
 /** Accès ergonomique : OvigestDesignSystem.spacing.md */
 object OvigestDesignSystem {
@@ -148,12 +157,17 @@ fun OvigestTheme(
         darkTheme -> DarkColors
         else -> LightColors
     }
-    CompositionLocalProvider(LocalOvigestSpacing provides OvigestSpacing()) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = OvigestTypography,
-            shapes = OvigestShapes,
-            content = content,
-        )
+    CompositionLocalProvider(
+        LocalOvigestSpacing provides OvigestSpacing(),
+        LocalOvigestDarkTheme provides darkTheme,
+    ) {
+        ProvideOvigestWindowInfo {
+            MaterialTheme(
+                colorScheme = colorScheme,
+                typography = OvigestTypography,
+                shapes = OvigestShapes,
+                content = content,
+            )
+        }
     }
 }

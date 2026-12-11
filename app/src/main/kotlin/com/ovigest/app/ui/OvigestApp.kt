@@ -1,12 +1,19 @@
 package com.ovigest.app.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.annotation.StringRes
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,15 +21,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -40,7 +53,12 @@ import com.ovigest.app.navigation.TopLevelDestination
 import com.ovigest.core.advice.AdviceModule
 import com.ovigest.core.advice.R as AdviceR
 import com.ovigest.core.designsystem.R as R
+import com.ovigest.core.designsystem.component.AdaptiveContentContainer
+import com.ovigest.core.designsystem.component.LocalOvigestWindowInfo
+import com.ovigest.core.designsystem.component.OvigestContentWidth
+import com.ovigest.core.designsystem.component.OvigestWidthClass
 import com.ovigest.core.designsystem.theme.OvigestTheme
+import com.ovigest.core.domain.model.ThemeMode
 import com.ovigest.feature.advice.AdviceRoute
 import com.ovigest.feature.advice.AdviceWikiRoute
 import com.ovigest.feature.advice.ContextualAdviceCard
@@ -63,6 +81,7 @@ import com.ovigest.feature.lambing.LambingRecordRoute
 import com.ovigest.feature.lambing.LambingRoute
 import com.ovigest.feature.nutrition.NutritionRoute
 import com.ovigest.feature.production.ProductionRoute
+import com.ovigest.feature.reports.ReportPreviewRoute
 import com.ovigest.feature.reports.ReportsRoute
 import com.ovigest.feature.reproduction.ReproductionRoute
 import com.ovigest.feature.resources.ResourceSaveRoute
@@ -86,6 +105,21 @@ import com.ovigest.feature.taskassistant.R as TaskAssistantR
  * LOT ASSISTANT+ — titres des 4 routes de l'assistant (barre supérieure cohérente).
  * LOT RESSOURCES — titres des deux destinations + ouverture de l'écran d'enregistrement
  * lorsqu'un partage entrant est publié dans SharedInbox.
+ *
+ * LOT THÈME — le mode clair/sombre/automatique choisi dans Réglages est résolu ICI
+ * (SYSTEM = isSystemInDarkTheme()) puis transmis à OvigestTheme : TOUTE l'application
+ * (surfaces Material3 + palettes locales via LocalOvigestDarkTheme) suit le choix
+ * persisté. SyncSystemBars aligne les icônes des barres système sur le thème effectif
+ * (edge-to-edge Android 14/15 conservé).
+ *
+ * LOT PAYSAGE — coquille responsive UNIQUE pour TOUS les écrans :
+ *  - largeur COMPACT (téléphone portrait) : barre de navigation basse historique,
+ *    rendu STRICTEMENT inchangé ;
+ *  - largeur MEDIUM/EXPANDED (paysage, tablette, multi-fenêtres) : NavigationRail
+ *    latérale (défilable si la hauteur est réduite) + contenu centré à largeur
+ *    maîtrisée par route ([contentWidthFor]) — pattern « site web responsive »,
+ *    jamais d'étirement des composants portrait. Les écrans à grilles (cheptel,
+ *    modules, réglages) reflowent en multi-colonnes dans le gabarit Wide.
  */
 @Composable
 fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
@@ -99,10 +133,20 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
         return
     }
 
+    // LOT THÈME — résolution du mode sombre effectif depuis le choix persisté.
+    val darkTheme = when (preferences.themeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+
     OvigestTheme(
+        darkTheme = darkTheme,
         dynamicColor = preferences.dynamicColor,
         highContrast = preferences.highContrast,
     ) {
+        SyncSystemBars(darkTheme = darkTheme)
+
         if (!preferences.onboardingCompleted) {
             OnboardingScreen()
             return@OvigestTheme
@@ -113,6 +157,10 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
         val currentDestination = backStackEntry?.destination
         val isTopLevel = currentDestination != null &&
             TopLevelDestination.entries.any { currentDestination.hasRoute(it.route::class) }
+
+        // LOT PAYSAGE — rail latérale dès 600 dp de large (paysage téléphone inclus).
+        val windowInfo = LocalOvigestWindowInfo.current
+        val useNavigationRail = windowInfo.widthClass != OvigestWidthClass.COMPACT
 
         // LOT RESSOURCES — un partage entrant ouvre l'écran d'enregistrement (une seule fois).
         LaunchedEffect(sharePending) {
@@ -131,7 +179,7 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
                 )
             },
             bottomBar = {
-                if (isTopLevel) {
+                if (isTopLevel && !useNavigationRail) {
                     NavigationBar {
                         TopLevelDestination.entries.forEach { destination ->
                             val selected = currentDestination
@@ -154,32 +202,110 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
                 }
             },
         ) { innerPadding ->
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
                     .imePadding(),
             ) {
-                val adviceModule = adviceModuleFor(currentDestination)
-                if (adviceModule != null && preferences.adviceEnabled) {
-                    ContextualAdviceCard(
-                        module = adviceModule,
-                        onOpen = { _, tipId ->
-                            navController.navigate(AdviceRoute(tipId = tipId)) {
-                                launchSingleTop = true
-                            }
-                        },
-                    )
+                if (isTopLevel && useNavigationRail) {
+                    // Rail défilable : aucune destination coupée en paysage téléphone
+                    // (hauteur réduite). Insets déjà consommés via innerPadding.
+                    NavigationRail(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    ) {
+                        TopLevelDestination.entries.forEach { destination ->
+                            val selected = currentDestination
+                                ?.hierarchy
+                                ?.any { it.hasRoute(destination.route::class) } == true
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = { navController.navigateToTopLevel(destination.route) },
+                                icon = {
+                                    Icon(
+                                        imageVector = destination.icon,
+                                        contentDescription = stringResource(destination.labelRes),
+                                    )
+                                },
+                                label = { Text(stringResource(destination.labelRes)) },
+                                alwaysShowLabel = true,
+                            )
+                        }
+                    }
                 }
 
-                OvigestNavHost(
-                    navController = navController,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                // LOT PAYSAGE — gabarit de largeur par route : le contenu est centré,
+                // jamais étiré. En COMPACT, le gabarit dépasse la largeur disponible :
+                // rendu portrait strictement identique.
+                AdaptiveContentContainer(
+                    maxWidth = contentWidthFor(currentDestination),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        val adviceModule = adviceModuleFor(currentDestination)
+                        if (adviceModule != null && preferences.adviceEnabled) {
+                            ContextualAdviceCard(
+                                module = adviceModule,
+                                onOpen = { _, tipId ->
+                                    navController.navigate(AdviceRoute(tipId = tipId)) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                            )
+                        }
+
+                        OvigestNavHost(
+                            navController = navController,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * LOT THÈME — aligne la couleur des icônes des barres système (statut + navigation)
+ * sur le thème EFFECTIF de l'app, pas sur le mode système : forcer « Clair » alors
+ * que l'appareil est en sombre garde des icônes foncées lisibles (et inversement).
+ * Compatible edge-to-edge (enableEdgeToEdge, barres transparentes, Android 14/15).
+ */
+@Composable
+private fun SyncSystemBars(darkTheme: Boolean) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val activity = view.context.findActivity() ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(activity.window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+/**
+ * LOT PAYSAGE — politique de largeur de contenu par destination :
+ *  - Wide : écrans à grilles adaptatives (cheptel, « Plus », réglages deux colonnes) ;
+ *  - Full : aperçu PDF (les pages sont rendues à la largeur de l'écran) ;
+ *  - Reading (défaut) : tous les autres écrans (formulaires, fiches, onglets métier,
+ *    listes, conseils…) — colonne lisible centrée, jamais étirée, portrait inchangé.
+ * Toute route ajoutée ultérieurement hérite automatiquement de Reading.
+ */
+private fun contentWidthFor(destination: NavDestination?): Dp = when {
+    destination == null -> OvigestContentWidth.Reading
+    destination.hasRoute(FlockRoute::class) -> OvigestContentWidth.Wide
+    destination.hasRoute(MoreRoute::class) -> OvigestContentWidth.Wide
+    destination.hasRoute(SettingsRoute::class) -> OvigestContentWidth.Wide
+    destination.hasRoute(ReportPreviewRoute::class) -> OvigestContentWidth.Full
+    else -> OvigestContentWidth.Reading
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

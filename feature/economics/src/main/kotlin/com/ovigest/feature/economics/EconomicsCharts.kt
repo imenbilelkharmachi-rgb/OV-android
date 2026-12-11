@@ -6,7 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import com.ovigest.core.designsystem.theme.LocalOvigestDarkTheme
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -56,7 +56,7 @@ import java.util.Locale
 /** Palette économique locale (ambre/vert/terre), variantes sombres systématiques. */
 @Composable
 internal fun econChartColor(index: Int): Color {
-    val palette = if (isSystemInDarkTheme()) {
+    val palette = if (LocalOvigestDarkTheme.current) {
         listOf(0xFFFFE082, 0xFF9CD49B, 0xFF80CBC4, 0xFF81D4FA, 0xFF9FA8DA, 0xFFF48FB1, 0xFFD7CCC8, 0xFFFFB95C)
     } else {
         listOf(0xFF9A7D0A, 0xFF2E7D32, 0xFF00695C, 0xFF0277BD, 0xFF283593, 0xFFAD1457, 0xFF6D4C41, 0xFFB26A00)

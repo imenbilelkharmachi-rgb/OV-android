@@ -9,6 +9,7 @@ import com.ovigest.core.domain.model.AppLanguage
 import com.ovigest.core.domain.model.AppPreferences
 import com.ovigest.core.domain.model.FarmCountry
 import com.ovigest.core.domain.model.FarmProfile
+import com.ovigest.core.domain.model.ThemeMode
 import java.time.Instant
 
 internal object SettingsKeys {
@@ -25,6 +26,8 @@ internal object SettingsKeys {
     val ONBOARDING = booleanPreferencesKey("onboarding_completed")
     val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
     val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+    /** Thème clair/sombre/automatique (storageKey stable de ThemeMode). */
+    val THEME_MODE = stringPreferencesKey("theme_mode")
     val MILK = booleanPreferencesKey("milk_enabled")
     // LOT 1 — sauvegarde
     val AUTO_BACKUP = booleanPreferencesKey("auto_backup_enabled")
@@ -50,6 +53,7 @@ internal fun Preferences.toAppPreferences(): AppPreferences {
         onboardingCompleted = this[SettingsKeys.ONBOARDING] ?: false,
         highContrast = this[SettingsKeys.HIGH_CONTRAST] ?: false,
         dynamicColor = this[SettingsKeys.DYNAMIC_COLOR] ?: false,
+        themeMode = ThemeMode.fromStorage(this[SettingsKeys.THEME_MODE]),
         milkRecordingEnabled = this[SettingsKeys.MILK] ?: false,
         autoBackupEnabled = this[SettingsKeys.AUTO_BACKUP] ?: true,
         lastAutoBackupAtEpochMillis = this[SettingsKeys.LAST_AUTO_BACKUP],

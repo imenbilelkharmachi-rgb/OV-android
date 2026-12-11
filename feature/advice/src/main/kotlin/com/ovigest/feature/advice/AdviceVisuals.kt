@@ -1,6 +1,5 @@
 package com.ovigest.feature.advice
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
@@ -19,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.ovigest.core.designsystem.theme.LocalOvigestDarkTheme
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -33,7 +33,7 @@ import com.ovigest.core.designsystem.R as DesignR
 /** Identité visuelle par catégorie : teintes dérivées du sujet ovin, lisibles en clair et sombre. */
 @Composable
 fun categoryColor(category: AdviceCategory): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOvigestDarkTheme.current
     return when (category) {
         AdviceCategory.NUTRITION -> if (dark) Color(0xFF8BD48E) else Color(0xFF2E7D32)
         AdviceCategory.HEALTH -> if (dark) Color(0xFFFF8A80) else Color(0xFFC62828)

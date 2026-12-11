@@ -18,6 +18,11 @@
     <string name="settings_currency_change_message">تحتفظ المبالغ الموجودة بقيمتها الرقمية: لا يُحوَّل شيء (%1$s ← %2$s). جمع عملتين ينتج مجاميع خاطئة. يُنصح بذلك في بداية السنة فقط.</string>
     <string name="settings_currency_changed">العملة النشطة: %1$s.</string>
     <!-- Affichage -->
+    <string name="settings_theme_title">سمة التطبيق</string>
+    <string name="settings_theme_light">فاتح</string>
+    <string name="settings_theme_dark">داكن</string>
+    <string name="settings_theme_system">تلقائي</string>
+    <string name="settings_theme_hint">الوضع التلقائي يتبع إعداد الفاتح/الداكن في الجهاز. يُحفظ اختيارك ويُطبَّق فورًا على التطبيق كله.</string>
     <string name="settings_high_contrast_desc">يعزّز التباين في التطبيق كله للقراءة تحت الشمس.</string>
     <string name="settings_dynamic_color_desc">ألوان Material You تتبع نظام أندرويد. عند التعطيل تبقى لوحة OVIGEST بتباين مضبوط.</string>
     <string name="settings_display_contrast_note">يُطبَّق التباين العالي فورًا؛ الألوان الديناميكية تبقى ذات الأولوية إن فُعّلت.</string>

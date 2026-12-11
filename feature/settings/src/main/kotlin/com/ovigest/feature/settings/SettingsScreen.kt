@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -62,6 +63,7 @@ import com.ovigest.core.domain.model.AppPreferences
 import com.ovigest.core.domain.model.CurrencyCatalog
 import com.ovigest.core.domain.model.FarmCountry
 import com.ovigest.core.domain.model.FarmProfile
+import com.ovigest.core.domain.model.ThemeMode
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -73,10 +75,11 @@ import kotlin.math.roundToInt
  * Écran Réglages — version professionnelle.
  *
  * Sections : Exploitation (éditable), Langue (RTL immédiat), Devise (confirmation
- * de changement : l'historique n'est PAS converti), Affichage (contraste élevé
- * désormais appliqué à toute l'app, couleurs dynamiques), Rappels quotidiens
- * (activation + heure, permission POST_NOTIFICATIONS à l'exécution), Données &
- * assistance (lait, conseils, sauvegarde automatique + date de dernière sauvegarde).
+ * de changement : l'historique n'est PAS converti), Affichage (THÈME clair/sombre/
+ * automatique persisté, contraste élevé appliqué à toute l'app, couleurs dynamiques),
+ * Rappels quotidiens (activation + heure, permission POST_NOTIFICATIONS à l'exécution),
+ * Données & assistance (lait, conseils, sauvegarde automatique + date de dernière
+ * sauvegarde).
  *
  * UX : lignes d'options entièrement cliquables (Role.Switch, cible gantée),
  * descriptions par option, dialogues et champs survivant à la rotation
@@ -86,6 +89,15 @@ import kotlin.math.roundToInt
  * LOT ASSISTANT+ — les rappels partagent le MÊME DataStore que l'Assistant de tâches
  * (TaskAssistantPreferences) : un seul réglage, deux points d'accès cohérents. La
  * planification WorkManager reste l'apanage du collecteur de OvigestApplication.
+ *
+ * LOT THÈME — le choix clair/sombre/automatique est écrit via SettingsViewModel →
+ * SettingsRepository (DataStore, même mécanisme que contraste/couleurs dynamiques) ;
+ * OvigestApp l'observe et l'applique immédiatement à toute l'application.
+ *
+ * LOT PAYSAGE — à partir de 840 dp de largeur utile, les sections sont réparties en
+ * DEUX colonnes équilibrées (pattern site web responsive) ; en dessous (téléphone
+ * portrait ET paysage téléphone), la liste verticale historique est conservée à
+ * l'identique. Les dialogues (rememberSaveable) survivent au changement d'orientation.
  */
 @Composable
 fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
@@ -110,46 +122,65 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
 
     Column(Modifier.fillMaxSize()) {
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "subtitle") {
-                Text(
-                    stringResource(R.string.settings_module_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            item(key = "feedback") {
-                ErrorText(state.errorKey)
-                state.messageKey?.let { key ->
-                    Text(
-                        settingsMessage(key, state.messageArgs),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            if (maxWidth < 840.dp) {
+                // ── Téléphone (portrait et paysage) : liste verticale historique ──
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "subtitle") { SettingsSubtitle() }
+                    item(key = "feedback") { SettingsFeedback(state) }
+                    item(key = "farm") {
+                        FarmCard(prefs.farm, locale, onEdit = { farmDialog = true })
+                    }
+                    item(key = "language") {
+                        LanguageSection(prefs.language, viewModel::setLanguage)
+                    }
+                    item(key = "currency") {
+                        CurrencySection(prefs.currencyCode) { code ->
+                            if (SettingsLogic.isCurrencyChange(prefs.currencyCode, code)) currencyPending = code
+                        }
+                    }
+                    item(key = "display") { DisplaySection(prefs, viewModel) }
+                    item(key = "reminders") { RemindersSection(prefs, viewModel) }
+                    item(key = "data") { DataSection(prefs, locale, viewModel) }
                 }
-            }
-            item(key = "farm") {
-                FarmCard(prefs.farm, locale, onEdit = { farmDialog = true })
-            }
-            item(key = "language") {
-                LanguageSection(prefs.language, viewModel::setLanguage)
-            }
-            item(key = "currency") {
-                CurrencySection(prefs.currencyCode) { code ->
-                    if (SettingsLogic.isCurrencyChange(prefs.currencyCode, code)) currencyPending = code
+            } else {
+                // ── Grand écran / paysage large : deux colonnes équilibrées ──
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    SettingsSubtitle()
+                    SettingsFeedback(state)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            FarmCard(prefs.farm, locale, onEdit = { farmDialog = true })
+                            LanguageSection(prefs.language, viewModel::setLanguage)
+                            CurrencySection(prefs.currencyCode) { code ->
+                                if (SettingsLogic.isCurrencyChange(prefs.currencyCode, code)) currencyPending = code
+                            }
+                        }
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            DisplaySection(prefs, viewModel)
+                            RemindersSection(prefs, viewModel)
+                            DataSection(prefs, locale, viewModel)
+                        }
+                    }
                 }
-            }
-            item(key = "display") {
-                DisplaySection(prefs, viewModel)
-            }
-            item(key = "reminders") {
-                RemindersSection(prefs, viewModel)
-            }
-            item(key = "data") {
-                DataSection(prefs, locale, viewModel)
             }
         }
     }
@@ -172,6 +203,31 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
             onConfirm = { viewModel.setCurrency(code) },
             onDismiss = { currencyPending = null },
         )
+    }
+}
+
+// ==================== En-tête & retours (partagés 1 colonne / 2 colonnes) ====================
+
+@Composable
+private fun SettingsSubtitle() {
+    Text(
+        stringResource(R.string.settings_module_subtitle),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun SettingsFeedback(state: SettingsUiState) {
+    Column {
+        ErrorText(state.errorKey)
+        state.messageKey?.let { key ->
+            Text(
+                settingsMessage(key, state.messageArgs),
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 
@@ -317,10 +373,49 @@ private fun CurrencySection(currentCode: String, onRequestChange: (String) -> Un
 
 // ==================== Affichage ====================
 
+/**
+ * LOT THÈME — sélecteur clair/sombre/automatique (même pattern que la langue :
+ * puces de choix, persistance immédiate via le ViewModel, application globale par
+ * OvigestApp). Le contraste élevé et les couleurs dynamiques restent inchangés ;
+ * les couleurs dynamiques, si activées, demeurent prioritaires (contrat existant).
+ */
 @Composable
 private fun DisplaySection(prefs: AppPreferences, viewModel: SettingsViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(stringResource(DesignR.string.settings_display))
+        ElevatedCard(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    stringResource(R.string.settings_theme_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    ChoiceChip(
+                        stringResource(R.string.settings_theme_light),
+                        prefs.themeMode == ThemeMode.LIGHT,
+                    ) { viewModel.setThemeMode(ThemeMode.LIGHT) }
+                    ChoiceChip(
+                        stringResource(R.string.settings_theme_dark),
+                        prefs.themeMode == ThemeMode.DARK,
+                    ) { viewModel.setThemeMode(ThemeMode.DARK) }
+                    ChoiceChip(
+                        stringResource(R.string.settings_theme_system),
+                        prefs.themeMode == ThemeMode.SYSTEM,
+                    ) { viewModel.setThemeMode(ThemeMode.SYSTEM) }
+                }
+                Text(
+                    stringResource(R.string.settings_theme_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         ElevatedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 4.dp)) {
                 SettingToggle(

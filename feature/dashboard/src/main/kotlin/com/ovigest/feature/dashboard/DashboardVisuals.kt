@@ -1,6 +1,5 @@
 package com.ovigest.feature.dashboard
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Face
@@ -10,6 +9,7 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.ovigest.core.designsystem.theme.LocalOvigestDarkTheme
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.ovigest.core.domain.model.AnimalCategory
 import com.ovigest.core.domain.model.LifeStatus
@@ -22,7 +22,7 @@ import com.ovigest.core.zootech.InsightSeverity
 
 @Composable
 fun sexColor(sex: Sex): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOvigestDarkTheme.current
     return when (sex) {
         Sex.FEMALE -> Color(if (dark) 0xFF9CD49B else 0xFF2E7D32)
         Sex.MALE -> Color(if (dark) 0xFFFFB95C else 0xFFB26A00)
@@ -32,7 +32,7 @@ fun sexColor(sex: Sex): Color {
 
 @Composable
 fun statusColor(status: LifeStatus): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOvigestDarkTheme.current
     return when (status) {
         LifeStatus.ALIVE -> Color(if (dark) 0xFF9CD49B else 0xFF2E7D32)
         LifeStatus.SOLD -> Color(if (dark) 0xFFFFB95C else 0xFFB26A00)
@@ -44,7 +44,7 @@ fun statusColor(status: LifeStatus): Color {
 
 @Composable
 fun categoryChartColor(category: AnimalCategory): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOvigestDarkTheme.current
     return when (category) {
         AnimalCategory.BREEDING_EWE -> Color(if (dark) 0xFF9CD49B else 0xFF2E7D32)
         AnimalCategory.RAM -> Color(if (dark) 0xFFFFB95C else 0xFFB26A00)
@@ -58,7 +58,7 @@ fun categoryChartColor(category: AnimalCategory): Color {
 
 @Composable
 fun ageChartColor(ageClass: AgeClass?): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOvigestDarkTheme.current
     return when (ageClass) {
         AgeClass.SUCKLING -> Color(if (dark) 0xFFA5D6A7 else 0xFF66BB6A)
         AgeClass.WEANED -> Color(if (dark) 0xFF9CD49B else 0xFF2E7D32)
@@ -75,13 +75,13 @@ private val BreedPaletteDark = listOf(0xFF9CD49B, 0xFFFFB95C, 0xFF80CBC4, 0xFF81
 
 @Composable
 fun breedChartColor(index: Int): Color {
-    val palette = if (isSystemInDarkTheme()) BreedPaletteDark else BreedPaletteLight
+    val palette = if (LocalOvigestDarkTheme.current) BreedPaletteDark else BreedPaletteLight
     return Color(palette[index.mod(palette.size)])
 }
 
 @Composable
 fun domainColor(domain: DashboardDomain): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOvigestDarkTheme.current
     return when (domain) {
         DashboardDomain.PILOT -> Color(if (dark) 0xFF9FA8DA else 0xFF283593)
         DashboardDomain.FLOCK -> Color(if (dark) 0xFF9CD49B else 0xFF2E7D32)
@@ -96,7 +96,7 @@ fun domainColor(domain: DashboardDomain): Color {
 /** LOT 3 — couleurs sémantiques de sévérité (rouge / ambre / bleu / vert). */
 @Composable
 fun severityColor(severity: InsightSeverity): Color {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalOvigestDarkTheme.current
     return when (severity) {
         InsightSeverity.CRITICAL -> Color(if (dark) 0xFFFF8A80 else 0xFFC62828)
         InsightSeverity.WARNING -> Color(if (dark) 0xFFFFB95C else 0xFFB26A00)

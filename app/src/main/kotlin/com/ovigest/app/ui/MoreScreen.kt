@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ElevatedCard
@@ -68,6 +70,13 @@ private val secondaryModules = listOf(
     ModuleEntry(TaskAssistantRoute, TaskAssistantR.string.ta_title),
 )
 
+/**
+ * LOT PAYSAGE — grille adaptative (GridCells.Adaptive) : 1 colonne en téléphone
+ * portrait (rendu historique identique), 2 à 4 colonnes selon la largeur disponible
+ * en paysage / tablette / multi-fenêtres. Le sous-titre occupe toute la largeur
+ * (span maxLineSpan). Aucune duplication de logique : la liste des modules et la
+ * navigation restent inchangées.
+ */
 @Composable
 fun MoreScreen(onModuleClick: (Any) -> Unit, viewModel: MoreViewModel = hiltViewModel()) {
     val adviceEnabled by viewModel.adviceEnabled.collectAsStateWithLifecycle()
@@ -76,11 +85,13 @@ fun MoreScreen(onModuleClick: (Any) -> Unit, viewModel: MoreViewModel = hiltView
     } else {
         emptyList()
     }
-    LazyColumn(
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 280.dp),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
                 text = stringResource(R.string.more_subtitle),
                 style = MaterialTheme.typography.bodyLarge,

@@ -6,6 +6,7 @@ import com.ovigest.core.common.result.AppResult
 import com.ovigest.core.domain.model.AppLanguage
 import com.ovigest.core.domain.model.AppPreferences
 import com.ovigest.core.domain.model.FarmCountry
+import com.ovigest.core.domain.model.ThemeMode
 import com.ovigest.core.domain.repository.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -162,6 +163,17 @@ class SettingsViewModel @Inject constructor(
 
     fun setHighContrast(enabled: Boolean) =
         toggle(state.value.preferences?.highContrast, enabled) { settingsRepository.setHighContrast(it) }
+
+    /**
+     * Thème clair/sombre/automatique. Garde F6 : mode déjà actif → aucune écriture.
+     * L'application visuelle est immédiate : OvigestApp observe les préférences et
+     * résout le mode sombre effectif (SYSTEM = isSystemInDarkTheme()).
+     */
+    fun setThemeMode(mode: ThemeMode) {
+        val prefs = state.value.preferences
+        if (prefs != null && prefs.themeMode == mode) return
+        mutate { settingsRepository.setThemeMode(mode) }
+    }
 
     fun setDynamicColor(enabled: Boolean) =
         toggle(state.value.preferences?.dynamicColor, enabled) { settingsRepository.setDynamicColor(it) }

@@ -5,6 +5,7 @@ import com.ovigest.core.domain.model.AppLanguage
 import com.ovigest.core.domain.model.AppPreferences
 import com.ovigest.core.domain.model.FarmCountry
 import com.ovigest.core.domain.model.FarmProfile
+import com.ovigest.core.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
 /** Préférences applicatives (DataStore). Les données métier restent dans Room. */
@@ -16,6 +17,8 @@ interface SettingsRepository {
     suspend fun createOrUpdateFarm(name: String, ownerName: String?, country: FarmCountry): AppResult<FarmProfile>
     suspend fun completeOnboarding(): AppResult<Unit>
     suspend fun setHighContrast(enabled: Boolean): AppResult<Unit>
+    /** Thème clair/sombre/automatique : choix persistant, appliqué à toute l'application. */
+    suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit>
     suspend fun setDynamicColor(enabled: Boolean): AppResult<Unit>
     suspend fun setMilkRecordingEnabled(enabled: Boolean): AppResult<Unit>
     suspend fun setAutoBackupEnabled(enabled: Boolean): AppResult<Unit>

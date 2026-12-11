@@ -72,6 +72,10 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setDynamicColor(enabled: Boolean): AppResult<Unit> = appResultOf {
         dataStore.edit { it[SettingsKeys.DYNAMIC_COLOR] = enabled }
     }
+    /** Thème : le choix survit au redémarrage ; SYSTEM = suivre le mode de l'appareil. */
+    override suspend fun setThemeMode(mode: ThemeMode): AppResult<Unit> = appResultOf {
+        dataStore.edit { it[SettingsKeys.THEME_MODE] = mode.storageKey }
+    }
     override suspend fun setMilkRecordingEnabled(enabled: Boolean): AppResult<Unit> = appResultOf {
         dataStore.edit { it[SettingsKeys.MILK] = enabled }
     }

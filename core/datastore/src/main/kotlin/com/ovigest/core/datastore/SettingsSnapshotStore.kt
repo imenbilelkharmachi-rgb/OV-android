@@ -29,6 +29,8 @@ data class SettingsSnapshot(
     val onboardingCompleted: Boolean = false,
     val highContrast: Boolean = false,
     val dynamicColor: Boolean = false,
+    /** Thème clair/sombre/automatique : le choix voyage avec la sauvegarde des réglages. */
+    val themeMode: String = "system",
     val milkRecordingEnabled: Boolean = false,
     val autoBackupEnabled: Boolean = true,
     /** MODULE CONSEILS : le choix d'activation voyage avec la sauvegarde des réglages. */
@@ -59,6 +61,7 @@ class SettingsSnapshotStore @Inject constructor(
                 onboardingCompleted = p[SettingsKeys.ONBOARDING] ?: false,
                 highContrast = p[SettingsKeys.HIGH_CONTRAST] ?: false,
                 dynamicColor = p[SettingsKeys.DYNAMIC_COLOR] ?: false,
+                themeMode = p[SettingsKeys.THEME_MODE] ?: "system",
                 milkRecordingEnabled = p[SettingsKeys.MILK] ?: false,
                 autoBackupEnabled = p[SettingsKeys.AUTO_BACKUP] ?: true,
                 adviceEnabled = p[SettingsKeys.ADVICE_ENABLED] ?: true,
@@ -81,6 +84,7 @@ class SettingsSnapshotStore @Inject constructor(
             p[SettingsKeys.ONBOARDING] = s.onboardingCompleted
             p[SettingsKeys.HIGH_CONTRAST] = s.highContrast
             p[SettingsKeys.DYNAMIC_COLOR] = s.dynamicColor
+            p[SettingsKeys.THEME_MODE] = s.themeMode
             p[SettingsKeys.MILK] = s.milkRecordingEnabled
             p[SettingsKeys.AUTO_BACKUP] = s.autoBackupEnabled
             p[SettingsKeys.ADVICE_ENABLED] = s.adviceEnabled

@@ -18,6 +18,11 @@
     <string name="settings_currency_change_message">Les montants existants conservent leur valeur numérique : rien n’est converti (%1$s → %2$s). Additionner deux devises produirait des totaux faux. À réserver au début d’un exercice.</string>
     <string name="settings_currency_changed">Devise active : %1$s.</string>
     <!-- Affichage -->
+    <string name="settings_theme_title">Thème de l’application</string>
+    <string name="settings_theme_light">Clair</string>
+    <string name="settings_theme_dark">Sombre</string>
+    <string name="settings_theme_system">Automatique</string>
+    <string name="settings_theme_hint">Le mode automatique suit le réglage clair/sombre de l’appareil. Votre choix est enregistré et appliqué immédiatement à toute l’application.</string>
     <string name="settings_high_contrast_desc">Renforce les contrastes de toute l’application pour la lecture en plein soleil.</string>
     <string name="settings_dynamic_color_desc">Couleurs Material You suivant le système Android. Palette OVIGEST et contrastes maîtrisés quand désactivé.</string>
     <string name="settings_display_contrast_note">Le contraste élevé s’applique immédiatement ; les couleurs dynamiques, si activées, restent prioritaires.</string>

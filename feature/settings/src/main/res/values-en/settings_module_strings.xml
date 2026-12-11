@@ -18,6 +18,11 @@
     <string name="settings_currency_change_message">Existing amounts keep their numeric value: nothing is converted (%1$s → %2$s). Adding two currencies would produce false totals. Best done at the start of a financial year.</string>
     <string name="settings_currency_changed">Active currency: %1$s.</string>
     <!-- Display -->
+    <string name="settings_theme_title">App theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_system">Automatic</string>
+    <string name="settings_theme_hint">Automatic mode follows the device light/dark setting. Your choice is saved and applied immediately across the whole app.</string>
     <string name="settings_high_contrast_desc">Strengthens contrasts across the whole app for reading in full sun.</string>
     <string name="settings_dynamic_color_desc">Material You colours following the Android system. OVIGEST palette with controlled contrasts when off.</string>
     <string name="settings_display_contrast_note">High contrast applies immediately; dynamic colours, if enabled, keep priority.</string>

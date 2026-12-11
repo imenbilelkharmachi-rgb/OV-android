@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,12 +26,20 @@ import com.ovigest.core.common.format.Formatters
 import com.ovigest.core.designsystem.R as R
 import com.ovigest.core.designsystem.component.*
 import com.ovigest.core.domain.model.*
+import com.ovigest.core.zootech.FlockMetrics
+import com.ovigest.feature.flock.R as FlockR
 import kotlinx.coroutines.delay
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
+/**
+ * LOT CHEPTEL+ : âge + classe d'âge (identité), descendants cliquables (généalogie),
+ * diagnostics de gestation (reproduction) et vaccinations avec rappels (santé) —
+ * données déjà collectées par le ViewModel, désormais affichées. Tous les correctifs
+ * historiques (A1 caméra, A2 parents, A3 zones, A4 pesées, A12 erreurs) sont conservés.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AnimalDetailScreen(
@@ -38,12 +47,14 @@ fun AnimalDetailScreen(
     onEdit: (String) -> Unit,
     onBack: () -> Unit,
     onOpenResources: (String) -> Unit = {},
+    onOpenAnimal: (String) -> Unit = {},
     viewModel: AnimalDetailViewModel = hiltViewModel(),
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val metrics by viewModel.metrics.collectAsStateWithLifecycle()
     val names by viewModel.referenceNames.collectAsStateWithLifecycle()
     val codes by viewModel.animalCodes.collectAsStateWithLifecycle()
+    val progeny by viewModel.progeny.collectAsStateWithLifecycle()
     val history by viewModel.lotHistory.collectAsStateWithLifecycle()
     val repro by viewModel.repro.collectAsStateWithLifecycle()
     val health by viewModel.health.collectAsStateWithLifecycle()
@@ -52,6 +63,7 @@ fun AnimalDetailScreen(
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val locale = Locale.getDefault()
+    val today = LocalDate.now()
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
 
@@ -121,6 +133,16 @@ fun AnimalDetailScreen(
                     InfoRow(stringResource(R.string.breed), names[animal.breedId])
                     InfoRow(stringResource(R.string.sex), stringResource(sexLabel(animal.sex)))
                     InfoRow(stringResource(R.string.birth_date), animal.birthDate?.let { Formatters.date(it, locale) })
+                    InfoRow(
+                        stringResource(FlockR.string.flock_age),
+                        buildString {
+                            append(ageLabel(animal.birthDate, today))
+                            FlockMetrics.ageClass(animal.birthDate, today)?.let {
+                                append(" · ")
+                                append(stringResource(ageClassShortLabel(it)))
+                            }
+                        },
+                    )
                     InfoRow(stringResource(R.string.birth_weight), animal.birthWeightKg?.let { Formatters.number(it, locale, 2) + " kg" })
                     InfoRow(stringResource(R.string.category), stringResource(categoryLabel(animal.category)))
                     InfoRow(stringResource(R.string.physio), stringResource(physioLabel(animal.physiologicalStatus)))
@@ -147,13 +169,49 @@ fun AnimalDetailScreen(
                     // affichait l'UUID brut en fallback). Parent inconnu → « — ».
                     InfoRow(stringResource(R.string.mother), codes[animal.motherId])
                     InfoRow(stringResource(R.string.father), codes[animal.fatherId])
-                    EmptyText(stringResource(R.string.pedigree_note))
+                    SectionTitle(stringResource(FlockR.string.flock_progeny))
                 }
+                if (progeny.isEmpty()) item { EmptyText(stringResource(FlockR.string.flock_no_progeny)) }
+                items(progeny, key = { it.id }) { child ->
+                    ElevatedCard(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onOpenAnimal(child.id) },
+                    ) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(child.code, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = listOfNotNull(
+                                        child.sex?.let { stringResource(sexLabel(it)) },
+                                        child.birthDate?.let { Formatters.date(it, locale) },
+                                    ).joinToString(" · ").ifBlank { "—" },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            child.lifeStatus?.let { LifeStatusBadge(it) }
+                        }
+                    }
+                }
+                item { EmptyText(stringResource(R.string.pedigree_note)) }
             }
             2 -> LazyColumn(contentPadding = PaddingValues(16.dp)) {
                 item { SectionTitle(stringResource(R.string.matings)) }
                 if (repro.matings.isEmpty()) item { EmptyText(stringResource(R.string.no_matings)) }
                 items(repro.matings) { m -> InfoRow(Formatters.date(m.matingDate, locale), m.expectedKindlingDate?.let { Formatters.date(it, locale) }) }
+                item { SectionTitle(stringResource(R.string.repro_tab_gestation)) }
+                if (repro.checks.isEmpty()) item { EmptyText(stringResource(R.string.check_empty)) }
+                items(repro.checks.sortedByDescending { it.checkDate }, key = { it.id }) { c ->
+                    InfoRow(
+                        Formatters.date(c.checkDate, locale),
+                        buildString {
+                            append(stringResource(pregnancyResultLabel(c.result)))
+                            c.expectedKindlingDate?.let {
+                                append(" · ")
+                                append(Formatters.date(it, locale))
+                            }
+                        },
+                    )
+                }
                 item { SectionTitle(stringResource(R.string.kindlings)) }
                 if (repro.kindlings.isEmpty()) item { EmptyText(stringResource(R.string.no_kindlings)) }
                 items(repro.kindlings) { k -> InfoRow(Formatters.date(k.kindlingDate, locale), "${k.bornAliveCount} ✓ / ${k.stillbornCount} ✗") }
@@ -190,6 +248,21 @@ fun AnimalDetailScreen(
                         append(Formatters.date(t.startDate, locale))
                         t.withdrawalMeatUntil?.let { append(" · ${stringResource(R.string.withdrawal_meat)} ${Formatters.date(it, locale)}") }
                         t.withdrawalMilkUntil?.let { append(" · ${stringResource(R.string.withdrawal_milk)} ${Formatters.date(it, locale)}") }
+                    })
+                }
+                item { SectionTitle(stringResource(R.string.health_tab_vaccines)) }
+                if (health.vaccinations.isEmpty()) item { EmptyText(stringResource(FlockR.string.flock_no_vaccinations)) }
+                items(health.vaccinations.sortedByDescending { it.vaccinationDate }, key = { it.id }) { v ->
+                    val vaccineName = health.vaccines.firstOrNull { it.id == v.vaccineId }?.name ?: "—"
+                    InfoRow(vaccineName, buildString {
+                        append(Formatters.date(v.vaccinationDate, locale))
+                        v.nextDueDate?.let { due ->
+                            append(" · ")
+                            append(stringResource(R.string.vaccination_next_due))
+                            append(" ")
+                            append(Formatters.date(due, locale))
+                            if (due.isBefore(today)) append(stringResource(FlockR.string.flock_overdue))
+                        }
                     })
                 }
             }

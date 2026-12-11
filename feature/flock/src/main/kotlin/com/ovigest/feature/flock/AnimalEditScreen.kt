@@ -13,10 +13,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ovigest.core.designsystem.R as R
 import com.ovigest.core.designsystem.component.*
 import com.ovigest.core.domain.model.*
+import com.ovigest.feature.flock.R as FlockR
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+/**
+ * LOT CHEPTEL+ : options catégorie/physiologie filtrées par sexe (règles pures
+ * AnimalFormRules), aperçu d'âge sous la date de naissance. Tout le reste
+ * (sélecteurs, DatePicker sans dates futures, erreurs, sauvegarde) est inchangé.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnimalEditScreen(onDone: () -> Unit, viewModel: AnimalEditViewModel = hiltViewModel()) {
@@ -39,6 +45,13 @@ fun AnimalEditScreen(onDone: () -> Unit, viewModel: AnimalEditViewModel = hiltVi
         OutlinedTextField(state.qr, { v -> viewModel.update { it.copy(qr = v) } }, label = { Text(stringResource(R.string.qr_code)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         SelectorButton(stringResource(R.string.breed), state.breeds.firstOrNull { it.id == state.breedId }?.name) { picker = "breed" }
         SelectorButton(stringResource(R.string.birth_date), state.birthDate?.toString()) { showDatePicker = true }
+        state.birthDate?.let { birth ->
+            Text(
+                stringResource(FlockR.string.flock_age) + " : " + ageLabel(birth, LocalDate.now()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         OutlinedTextField(state.birthWeight, { v -> viewModel.update { it.copy(birthWeight = v) } }, label = { Text(stringResource(R.string.birth_weight)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Text(stringResource(R.string.sex), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -84,8 +97,8 @@ fun AnimalEditScreen(onDone: () -> Unit, viewModel: AnimalEditViewModel = hiltVi
     }
     when (picker) {
         "breed" -> SelectorDialog(stringResource(R.string.breed), state.breeds.map { it.id to it.name }, state.breedId, true, { id -> viewModel.update { it.copy(breedId = id) } }, { picker = null })
-        "category" -> SelectorDialog(stringResource(R.string.category), AnimalCategory.entries.map { it.name to stringResource(categoryLabel(it)) }, state.category.name, false, { name -> name?.let { n -> viewModel.update { it.copy(category = AnimalCategory.valueOf(n)) } } }, { picker = null })
-        "physio" -> SelectorDialog(stringResource(R.string.physio), PhysiologicalStatus.entries.map { it.name to stringResource(physioLabel(it)) }, state.physio.name, false, { name -> name?.let { n -> viewModel.update { it.copy(physio = PhysiologicalStatus.valueOf(n)) } } }, { picker = null })
+        "category" -> SelectorDialog(stringResource(R.string.category), AnimalFormRules.categoriesFor(state.sex).map { it.name to stringResource(categoryLabel(it)) }, state.category.name, false, { name -> name?.let { n -> viewModel.update { it.copy(category = AnimalCategory.valueOf(n)) } } }, { picker = null })
+        "physio" -> SelectorDialog(stringResource(R.string.physio), AnimalFormRules.physioStatusesFor(state.sex).map { it.name to stringResource(physioLabel(it)) }, state.physio.name, false, { name -> name?.let { n -> viewModel.update { it.copy(physio = PhysiologicalStatus.valueOf(n)) } } }, { picker = null })
         "life" -> SelectorDialog(stringResource(R.string.life_status), LifeStatus.entries.map { it.name to stringResource(lifeStatusLabel(it)) }, state.lifeStatus.name, false, { name -> name?.let { n -> viewModel.update { it.copy(lifeStatus = LifeStatus.valueOf(n)) } } }, { picker = null })
         "mother" -> SelectorDialog(stringResource(R.string.mother), state.mothers.map { it.id to it.internalCode }, state.motherId, true, { id -> viewModel.update { it.copy(motherId = id) } }, { picker = null })
         "father" -> SelectorDialog(stringResource(R.string.father), state.fathers.map { it.id to it.internalCode }, state.fatherId, true, { id -> viewModel.update { it.copy(fatherId = id) } }, { picker = null })

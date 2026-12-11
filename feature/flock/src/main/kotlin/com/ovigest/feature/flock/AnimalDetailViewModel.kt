@@ -34,6 +34,7 @@ data class HealthSummary(
     val records: List<HealthRecord> = emptyList(),
     val treatments: List<Treatment> = emptyList(),
     val vaccinations: List<Vaccination> = emptyList(),
+    val vaccines: List<Vaccine> = emptyList(),
 )
 
 @HiltViewModel
@@ -66,10 +67,23 @@ class AnimalDetailViewModel @Inject constructor(
     val referenceNames: StateFlow<Map<String, String>> = observeReferenceNames()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /**
+     * LOT CHEPTEL+ — maillons de généalogie partagés (une seule souscription Room) :
+     * codes des parents ET descendants directs (mère/père = animal courant).
+     */
+    private val pedigreeLinks: StateFlow<List<PedigreeLink>> = flockRepository.observePedigreeLinks()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val animalCodes: StateFlow<Map<String, String>> = flockRepository.observePedigreeLinks()
+    val animalCodes: StateFlow<Map<String, String>> = pedigreeLinks
         .map { links -> links.associate { it.id to it.code } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Descendants (y compris vendus/morts/supprimés logiquement : lignée intacte). */
+    val progeny: StateFlow<List<ProgenyEntry>> = combine(
+        pedigreeLinks,
+        flockRepository.observeAnimals(),
+    ) { links, animals -> FlockAnalytics.progeny(animalId, links, animals) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val lots: StateFlow<List<Lot>> = flockRepository.observeLots()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -81,11 +95,13 @@ class AnimalDetailViewModel @Inject constructor(
     ) { matings, kindlings, checks -> ReproSummary(matings, kindlings, checks) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReproSummary())
 
+    /** LOT CHEPTEL+ : référentiel vaccins ajouté pour résoudre les noms (données déjà collectées, enfin affichées). */
     val health: StateFlow<HealthSummary> = combine(
         healthRepository.observeRecords(animalId),
         healthRepository.observeTreatments(animalId),
         healthRepository.observeVaccinations(animalId),
-    ) { records, treatments, vaccinations -> HealthSummary(records, treatments, vaccinations) }
+        healthRepository.observeVaccines(),
+    ) { records, treatments, vaccinations, vaccines -> HealthSummary(records, treatments, vaccinations, vaccines) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HealthSummary())
 
     /**
@@ -104,7 +120,6 @@ class AnimalDetailViewModel @Inject constructor(
 
     fun clearError() { _errorKey.value = null }
 
-
     fun attachmentFile(attachment: Attachment): File? =
         runCatching { storage.resolve(attachment.relativePath) }.getOrNull()?.takeIf { it.isFile }
 
@@ -119,7 +134,6 @@ class AnimalDetailViewModel @Inject constructor(
     }
 
     fun deleteWeighing(id: String) { viewModelScope.launch { growthRepository.deleteWeighing(id) } }
-
 
     fun importFile(uri: Uri, onFinished: () -> Unit = {}) {
         viewModelScope.launch {

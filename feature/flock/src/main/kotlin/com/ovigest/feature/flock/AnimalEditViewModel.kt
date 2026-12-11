@@ -46,6 +46,17 @@ data class AnimalFormState(
     val fathers: List<Animal> = emptyList(),
 )
 
+/**
+ * LOT CHEPTEL+ — formulaire animal assisté et cohérent :
+ * - suggestion de code interne libre à la création (éditable, anti-doublon) ;
+ * - normalisation automatique catégorie/physiologie quand le sexe change ;
+ * - candidats parents recalculés à chaque changement de date de naissance
+ *   (parent né après l'enfant exclu ; parents décédés/vendus conservés : la
+ *   généalogie ne dépend pas du statut de vie, contrat du repository) ;
+ * - garde finale avant écriture (cohérence sexe/catégorie/physiologie, âge des
+ *   parents, poids fini strictement positif). Les gardes d'unicité, de sexe des
+ *   parents et d'anti-cycle restent la responsabilité du repository (jamais dupliquées).
+ */
 @HiltViewModel
 class AnimalEditViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -57,6 +68,7 @@ class AnimalEditViewModel @Inject constructor(
     private val animalId: String? = savedStateHandle.toRoute<AnimalEditRoute>().animalId
     private val _state = MutableStateFlow(AnimalFormState())
     val state: StateFlow<AnimalFormState> = _state
+    private val allAnimals = MutableStateFlow<List<Animal>>(emptyList())
 
     init {
         viewModelScope.launch {
@@ -66,39 +78,70 @@ class AnimalEditViewModel @Inject constructor(
                 flockRepository.observeLocations(),
                 flockRepository.observeAnimals(),
             ) { breeds, lots, locations, animals ->
+                allAnimals.value = animals
                 _state.update { current ->
-                    current.copy(
-                        breeds = breeds, lots = lots, locations = locations,
-                        mothers = animals.filter { it.sex == Sex.FEMALE && it.lifeStatus == LifeStatus.ALIVE && it.id != animalId },
-                        fathers = animals.filter { it.sex == Sex.MALE && it.lifeStatus == LifeStatus.ALIVE && it.id != animalId },
-                    )
+                    withParents(current.copy(breeds = breeds, lots = lots, locations = locations), animals)
                 }
             }.collect()
         }
         viewModelScope.launch {
             val existing = animalId?.let { flockRepository.getAnimal(it) }
-            _state.update { current ->
-                if (existing == null) current.copy(loading = false, id = animalId)
-                else current.copy(
-                    loading = false, id = existing.id, internalCode = existing.internalCode,
-                    earTag = existing.earTag.orEmpty(), rfid = existing.rfidCode.orEmpty(), qr = existing.qrCode.orEmpty(),
-                    breedId = existing.breedId, sex = existing.sex, birthDate = existing.birthDate,
-                    birthWeight = existing.birthWeightKg?.toString() ?: "", category = existing.category,
-                    physio = existing.physiologicalStatus, lifeStatus = existing.lifeStatus,
-                    motherId = existing.motherId, fatherId = existing.fatherId,
-                    lotId = existing.lotId, locationId = existing.locationId, notes = existing.notes.orEmpty(),
+            val suggestion = if (existing == null && animalId == null) {
+                AnimalFormRules.nextInternalCode(
+                    flockRepository.observeAnimals().first().map { it.internalCode },
                 )
+            } else null
+            _state.update { current ->
+                val loaded = if (existing == null) {
+                    current.copy(
+                        loading = false, id = animalId,
+                        internalCode = suggestion ?: current.internalCode,
+                    )
+                } else {
+                    current.copy(
+                        loading = false, id = existing.id, internalCode = existing.internalCode,
+                        earTag = existing.earTag.orEmpty(), rfid = existing.rfidCode.orEmpty(), qr = existing.qrCode.orEmpty(),
+                        breedId = existing.breedId, sex = existing.sex, birthDate = existing.birthDate,
+                        birthWeight = existing.birthWeightKg?.toString() ?: "", category = existing.category,
+                        physio = existing.physiologicalStatus, lifeStatus = existing.lifeStatus,
+                        motherId = existing.motherId, fatherId = existing.fatherId,
+                        lotId = existing.lotId, locationId = existing.locationId, notes = existing.notes.orEmpty(),
+                    )
+                }
+                withParents(loaded, allAnimals.value)
             }
         }
     }
 
-    fun update(transform: (AnimalFormState) -> AnimalFormState) = _state.update { transform(it).copy(errorKey = null) }
+    fun update(transform: (AnimalFormState) -> AnimalFormState) = _state.update { current ->
+        val next = transform(current)
+        val category = AnimalFormRules.adjustCategory(next.sex, next.category)
+        val normalized = next.copy(
+            category = category,
+            physio = AnimalFormRules.adjustPhysio(next.sex, category, next.physio),
+            errorKey = null,
+        )
+        withParents(normalized, allAnimals.value)
+    }
 
     fun save() {
         val form = _state.value
-        val weight = form.birthWeight.trim().replace(',', '.').toDoubleOrNull()
-        if (form.birthWeight.isNotBlank() && (weight == null || weight <= 0.0)) {
+        val weight = AnimalFormRules.parsePositiveWeight(form.birthWeight)
+        if (form.birthWeight.isNotBlank() && weight == null) {
             _state.update { it.copy(errorKey = "error_weight_positive") }
+            return
+        }
+        AnimalFormRules.consistencyErrorKey(form.sex, form.category, form.physio)?.let { key ->
+            _state.update { it.copy(errorKey = key) }
+            return
+        }
+        val byId = allAnimals.value.associateBy { it.id }
+        AnimalFormRules.parentBirthError(
+            childBirthDate = form.birthDate,
+            mother = form.motherId?.let { byId[it] },
+            father = form.fatherId?.let { byId[it] },
+        )?.let { key ->
+            _state.update { it.copy(errorKey = key) }
             return
         }
         val now = clock.now()
@@ -131,4 +174,9 @@ class AnimalEditViewModel @Inject constructor(
             }
         }
     }
+
+    private fun withParents(form: AnimalFormState, animals: List<Animal>): AnimalFormState = form.copy(
+        mothers = AnimalFormRules.eligibleParents(animals, Sex.FEMALE, form.id, form.birthDate),
+        fathers = AnimalFormRules.eligibleParents(animals, Sex.MALE, form.id, form.birthDate),
+    )
 }

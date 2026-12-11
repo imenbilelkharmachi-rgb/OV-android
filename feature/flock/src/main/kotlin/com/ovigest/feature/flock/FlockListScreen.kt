@@ -1,6 +1,7 @@
 package com.ovigest.feature.flock
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -21,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ovigest.core.common.format.Formatters
 import com.ovigest.core.designsystem.R as R
 import com.ovigest.core.designsystem.component.ConfirmDialog
 import com.ovigest.core.designsystem.component.EmptyText
@@ -29,12 +31,21 @@ import com.ovigest.core.designsystem.component.categoryLabel
 import com.ovigest.core.designsystem.component.lotPurposeLabel
 import com.ovigest.core.designsystem.component.sexLabel
 import com.ovigest.core.domain.model.*
+import com.ovigest.core.zootech.AgeClass
+import com.ovigest.core.zootech.FlockMetrics
+import com.ovigest.feature.flock.R as FlockR
+import java.time.LocalDate
+import java.util.Locale
 
 /**
  * LOT PAYSAGE — listes du cheptel en grille adaptative (GridCells.Adaptive) :
  * 1 colonne en téléphone portrait (rendu historique STRICTEMENT identique),
  * 2 à 3 colonnes en paysage / tablette selon la largeur réellement disponible.
  * Recherche, filtres, dialogues, NFC et navigation : comportement inchangé.
+ *
+ * LOT CHEPTEL+ : synthèse d'effectifs, tri, filtre par classe d'âge, âge sur les
+ * cartes, occupation des lots (effectif / capacité / surcharge) et accès direct
+ * « Voir les animaux » d'un lot. Aucun composant générique dupliqué.
  */
 @Composable
 fun FlockListScreen(
@@ -60,11 +71,26 @@ fun FlockListScreen(
             if (tab == 0) {
                 AnimalListContent(state, viewModel, onAnimalClick, onOpenFilters = { showFilters = true })
             } else {
-                LotsContent(state.lots, viewModel)
+                LotsContent(
+                    state = state,
+                    viewModel = viewModel,
+                    onShowAnimals = { lotId ->
+                        viewModel.setLot(lotId)
+                        tab = 0
+                    },
+                )
             }
         }
     }
     if (showFilters) FiltersDialog(state, viewModel) { showFilters = false }
+}
+
+@StringRes
+private fun sortLabel(sort: FlockSort): Int = when (sort) {
+    FlockSort.CODE -> FlockR.string.flock_sort_code
+    FlockSort.YOUNGEST -> FlockR.string.flock_sort_youngest
+    FlockSort.OLDEST -> FlockR.string.flock_sort_oldest
+    FlockSort.RECENT -> FlockR.string.flock_sort_recent
 }
 
 @Composable
@@ -76,7 +102,10 @@ private fun AnimalListContent(
 ) {
     var search by remember(state.filter.search) { mutableStateOf(state.filter.search ?: "") }
     var showNfcScan by remember { mutableStateOf(false) }
+    var showSort by remember { mutableStateOf(false) }
+    var showAge by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val today = LocalDate.now()
     val badgeNotFoundMsg = stringResource(R.string.interop_badge_not_found)
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         OutlinedTextField(
@@ -87,13 +116,28 @@ private fun AnimalListContent(
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         )
+        if (!state.loading) {
+            Text(
+                stringResource(
+                    FlockR.string.flock_summary_counts,
+                    state.summary.total, state.summary.alive, state.summary.females, state.summary.males,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = onOpenFilters, label = { Text(stringResource(R.string.filters)) })
+            AssistChip(onClick = { showSort = true }, label = { Text(stringResource(FlockR.string.flock_sort) + ": " + stringResource(sortLabel(state.sort))) })
+            AssistChip(
+                onClick = { showAge = true },
+                label = { Text(state.ageClass?.let { stringResource(ageClassShortLabel(it)) } ?: stringResource(FlockR.string.flock_filter_age)) },
+            )
             AssistChip(onClick = { showNfcScan = true }, label = { Text(stringResource(R.string.interop_nfc_scan)) })
             FilterChip(state.filter.sex == Sex.FEMALE, { viewModel.setSex(if (state.filter.sex == Sex.FEMALE) null else Sex.FEMALE) }, { Text(stringResource(R.string.sex_female)) })
             FilterChip(state.filter.sex == Sex.MALE, { viewModel.setSex(if (state.filter.sex == Sex.MALE) null else Sex.MALE) }, { Text(stringResource(R.string.sex_male)) })
             FilterChip(state.filter.lifeStatus == LifeStatus.ALIVE, { viewModel.setLifeStatus(if (state.filter.lifeStatus == LifeStatus.ALIVE) null else LifeStatus.ALIVE) }, { Text(stringResource(R.string.status_alive)) })
-            if (state.filter.breedId != null || state.filter.lotId != null || state.filter.category != null) {
+            if (state.filter.breedId != null || state.filter.lotId != null || state.filter.category != null || state.ageClass != null) {
                 AssistChip(onClick = viewModel::clearFilters, label = { Text(stringResource(R.string.clear_filters)) })
             }
         }
@@ -124,12 +168,42 @@ private fun AnimalListContent(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            val ageClass = FlockMetrics.ageClass(animal.birthDate, today)
+                            Text(
+                                text = listOfNotNull(
+                                    ageLabel(animal.birthDate, today),
+                                    ageClass?.let { stringResource(ageClassShortLabel(it)) },
+                                    state.lots.firstOrNull { it.id == animal.lotId }?.name,
+                                ).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }
                 // Dégagement du FAB (pleine largeur de grille, toutes configurations).
                 item(span = { GridItemSpan(maxLineSpan) }) { Spacer(Modifier.height(88.dp)) }
             }
+        }
+        if (showSort) {
+            SelectorDialog(
+                stringResource(FlockR.string.flock_sort),
+                FlockSort.entries.map { it.name to stringResource(sortLabel(it)) },
+                state.sort.name,
+                false,
+                { name -> name?.let { viewModel.setSort(FlockSort.valueOf(it)) } },
+                { showSort = false },
+            )
+        }
+        if (showAge) {
+            SelectorDialog(
+                stringResource(FlockR.string.flock_filter_age),
+                AgeClass.entries.map { it.name to stringResource(ageClassLabel(it)) },
+                state.ageClass?.name,
+                true,
+                { name -> viewModel.setAgeClass(name?.let(AgeClass::valueOf)) },
+                { showAge = false },
+            )
         }
         if (showNfcScan) {
             NfcReadDialog(
@@ -180,13 +254,26 @@ private fun FiltersDialog(state: FlockListUiState, viewModel: FlockListViewModel
 }
 
 @Composable
-private fun LotsContent(lots: List<Lot>, viewModel: FlockListViewModel) {
+private fun LotsContent(
+    state: FlockListUiState,
+    viewModel: FlockListViewModel,
+    onShowAnimals: (String) -> Unit,
+) {
     var editing by remember { mutableStateOf<Lot?>(null) }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Lot?>(null) }
+    val locale = Locale.getDefault()
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.add_lot)) }
-        if (lots.isEmpty()) {
+        if (state.unassignedAlive > 0) {
+            Text(
+                stringResource(FlockR.string.flock_unassigned, state.unassignedAlive),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 4.dp),
+            )
+        }
+        if (state.lots.isEmpty()) {
             Box(Modifier.fillMaxSize(), Alignment.Center) { EmptyText(stringResource(R.string.empty_lots)) }
         } else {
             LazyVerticalGrid(
@@ -195,12 +282,48 @@ private fun LotsContent(lots: List<Lot>, viewModel: FlockListViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(vertical = 8.dp),
             ) {
-                items(lots, key = { it.id }) { lot ->
+                items(state.lotOccupancies, key = { it.lot.id }) { occupancy ->
+                    val lot = occupancy.lot
                     ElevatedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp)) {
                             Text(lot.name, style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(lotPurposeLabel(lot.purpose)) + (lot.capacity?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                stringResource(lotPurposeLabel(lot.purpose)),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            val capacity = lot.capacity
+                            Text(
+                                text = if (capacity != null && capacity > 0) {
+                                    stringResource(
+                                        FlockR.string.flock_lot_occupancy_capacity,
+                                        occupancy.alive, capacity,
+                                        Formatters.number(occupancy.occupancyPercent ?: 0.0, locale, 0),
+                                    )
+                                } else {
+                                    stringResource(FlockR.string.flock_lot_occupancy_no_capacity, occupancy.alive)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            occupancy.occupancyPercent?.let { percent ->
+                                LinearProgressIndicator(
+                                    progress = { (percent / 100.0).coerceIn(0.0, 1.0).toFloat() },
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                    color = when {
+                                        occupancy.overCapacity -> MaterialTheme.colorScheme.error
+                                        occupancy.nearCapacity -> MaterialTheme.colorScheme.tertiary
+                                        else -> MaterialTheme.colorScheme.primary
+                                    },
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                            }
+                            if (occupancy.overCapacity) {
+                                Text(stringResource(FlockR.string.flock_lot_over), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            } else if (occupancy.nearCapacity) {
+                                Text(stringResource(FlockR.string.flock_lot_near), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = { onShowAnimals(lot.id) }) { Text(stringResource(FlockR.string.flock_lot_view_animals)) }
                                 TextButton(onClick = { editing = lot }) { Text(stringResource(R.string.edit)) }
                                 TextButton(onClick = { deleting = lot }) { Text(stringResource(R.string.delete)) }
                             }
@@ -223,13 +346,22 @@ private fun LotDialog(lot: Lot?, onSave: (String?, String, LotPurpose, Int?) -> 
     var name by remember { mutableStateOf(lot?.name ?: "") }
     var purpose by remember { mutableStateOf(lot?.purpose ?: LotPurpose.MIXED) }
     var capacity by remember { mutableStateOf(lot?.capacity?.toString() ?: "") }
+    val capacityValid = AnimalFormRules.isCapacityValid(capacity)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (lot == null) R.string.add_lot else R.string.edit_lot)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.lot_name)) }, singleLine = true)
-                OutlinedTextField(capacity, { capacity = it }, label = { Text(stringResource(R.string.capacity)) }, singleLine = true)
+                OutlinedTextField(
+                    capacity, { capacity = it },
+                    label = { Text(stringResource(R.string.capacity)) },
+                    singleLine = true,
+                    isError = !capacityValid,
+                    supportingText = if (!capacityValid) {
+                        { Text(stringResource(FlockR.string.flock_error_capacity)) }
+                    } else null,
+                )
                 Text(stringResource(R.string.purpose), style = MaterialTheme.typography.bodyMedium)
                 Column {
                     LotPurpose.entries.forEach { p ->
@@ -239,7 +371,10 @@ private fun LotDialog(lot: Lot?, onSave: (String?, String, LotPurpose, Int?) -> 
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(lot?.id, name, purpose, capacity.toIntOrNull()); onDismiss() }, enabled = name.isNotBlank()) { Text(stringResource(R.string.save)) }
+            TextButton(
+                onClick = { onSave(lot?.id, name, purpose, capacity.trim().toIntOrNull()); onDismiss() },
+                enabled = name.isNotBlank() && capacityValid,
+            ) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

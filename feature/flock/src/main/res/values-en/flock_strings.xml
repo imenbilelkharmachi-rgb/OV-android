@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT CHEPTEL+ : flock module strings (English). -->
+<resources>
+    <string name="flock_age">Age</string>
+    <string name="flock_age_unknown">Unknown age</string>
+    <string name="flock_age_years_months">%1$d y %2$d mo</string>
+    <string name="flock_age_months">%1$d mo</string>
+    <string name="flock_age_days">%1$d d</string>
+    <string name="flock_filter_age">Age</string>
+    <string name="flock_age_class_suckling">Suckling lamb (&lt; 3 mo)</string>
+    <string name="flock_age_class_weaned">Weaned (3–6 mo)</string>
+    <string name="flock_age_class_hogget">Hogget (6–12 mo)</string>
+    <string name="flock_age_class_yearling">Yearling (1–2 y)</string>
+    <string name="flock_age_class_adult">Adult (2–6 y)</string>
+    <string name="flock_age_class_aged">Aged (&gt; 6 y)</string>
+    <string name="flock_age_class_suckling_short">&lt; 3 mo</string>
+    <string name="flock_age_class_weaned_short">3–6 mo</string>
+    <string name="flock_age_class_hogget_short">6–12 mo</string>
+    <string name="flock_age_class_yearling_short">1–2 y</string>
+    <string name="flock_age_class_adult_short">2–6 y</string>
+    <string name="flock_age_class_aged_short">&gt; 6 y</string>
+    <string name="flock_sort">Sort</string>
+    <string name="flock_sort_code">Code</string>
+    <string name="flock_sort_youngest">Youngest first</string>
+    <string name="flock_sort_oldest">Oldest first</string>
+    <string name="flock_sort_recent">Recently added</string>
+    <string name="flock_summary_counts">%1$d animals · %2$d alive · %3$d ♀ · %4$d ♂</string>
+    <string name="flock_lot_occupancy_capacity">%1$d alive / %2$d slots (%3$s %%)</string>
+    <string name="flock_lot_occupancy_no_capacity">%1$d alive</string>
+    <string name="flock_lot_over">Over capacity</string>
+    <string name="flock_lot_near">Nearly full</string>
+    <string name="flock_lot_view_animals">View animals</string>
+    <string name="flock_unassigned">%1$d alive animals without a lot</string>
+    <string name="flock_progeny">Offspring</string>
+    <string name="flock_no_progeny">No recorded offspring.</string>
+    <string name="flock_no_vaccinations">No vaccination.</string>
+    <string name="flock_overdue"> (overdue)</string>
+    <string name="flock_error_parent_younger">A parent must be born before the animal.</string>
+    <string name="flock_error_sex_category">Category incompatible with sex.</string>
+    <string name="flock_error_physio_sex">Physiological status incompatible with sex.</string>
+    <string name="flock_error_capacity">Invalid capacity (integer ≥ 0).</string>
+</resources>

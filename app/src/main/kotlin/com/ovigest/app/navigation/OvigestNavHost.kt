@@ -97,6 +97,9 @@ data object MoreRoute
  * CENTRE DE RAPPORTS — reportsScreen reçoit onOpenReport (aperçu PDF intégré) ;
  * reportPreviewScreen est enregistré avec retour arrière. Le deep link ovigest://reports
  * et les raccourcis existants restent inchangés.
+ *
+ * LOT CHEPTEL+ — animalDetailScreen reçoit onOpenAnimal : ouverture de la fiche d'un
+ * descendant depuis l'onglet Généalogie (même route AnimalDetailRoute, launchSingleTop).
  */
 @Composable
 fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
@@ -158,6 +161,9 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
             onBack = { navController.popBackStack() },
             onOpenResources = { animalId ->
                 navController.navigate(ResourcesRoute(ownerType = EntityTypes.ANIMAL, ownerId = animalId)) { launchSingleTop = true }
+            },
+            onOpenAnimal = { animalId ->
+                navController.navigate(AnimalDetailRoute(animalId)) { launchSingleTop = true }
             },
         )
         animalEditScreen(onDone = { navController.popBackStack() })

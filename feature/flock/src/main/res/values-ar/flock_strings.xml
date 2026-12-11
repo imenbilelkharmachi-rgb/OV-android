@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT CHEPTEL+ : سلاسل وحدة القطيع (العربية، RTL). -->
+<resources>
+    <string name="flock_age">العمر</string>
+    <string name="flock_age_unknown">العمر غير معروف</string>
+    <string name="flock_age_years_months">%1$d س %2$d ش</string>
+    <string name="flock_age_months">%1$d شهر</string>
+    <string name="flock_age_days">%1$d يوم</string>
+    <string name="flock_filter_age">العمر</string>
+    <string name="flock_age_class_suckling">حمل رضيع (&lt; 3 أشهر)</string>
+    <string name="flock_age_class_weaned">مفطوم (3–6 أشهر)</string>
+    <string name="flock_age_class_hogget">حولي (6–12 شهرًا)</string>
+    <string name="flock_age_class_yearling">ثني (1–2 سنة)</string>
+    <string name="flock_age_class_adult">بالغ (2–6 سنوات)</string>
+    <string name="flock_age_class_aged">مسن (&gt; 6 سنوات)</string>
+    <string name="flock_age_class_suckling_short">&lt; 3 ش</string>
+    <string name="flock_age_class_weaned_short">3–6 ش</string>
+    <string name="flock_age_class_hogget_short">6–12 ش</string>
+    <string name="flock_age_class_yearling_short">1–2 س</string>
+    <string name="flock_age_class_adult_short">2–6 س</string>
+    <string name="flock_age_class_aged_short">&gt; 6 س</string>
+    <string name="flock_sort">ترتيب</string>
+    <string name="flock_sort_code">الرمز</string>
+    <string name="flock_sort_youngest">الأصغر أولًا</string>
+    <string name="flock_sort_oldest">الأكبر أولًا</string>
+    <string name="flock_sort_recent">المضافة حديثًا</string>
+    <string name="flock_summary_counts">%1$d رأس · %2$d حي · %3$d ♀ · %4$d ♂</string>
+    <string name="flock_lot_occupancy_capacity">%1$d حي / %2$d مكان (%3$s %%)</string>
+    <string name="flock_lot_occupancy_no_capacity">%1$d حي</string>
+    <string name="flock_lot_over">تجاوز الطاقة الاستيعابية</string>
+    <string name="flock_lot_near">شبه ممتلئ</string>
+    <string name="flock_lot_view_animals">عرض الحيوانات</string>
+    <string name="flock_unassigned">%1$d حيوان حي بدون حظيرة</string>
+    <string name="flock_progeny">النسل</string>
+    <string name="flock_no_progeny">لا يوجد نسل مسجل.</string>
+    <string name="flock_no_vaccinations">لا توجد تلقيحات.</string>
+    <string name="flock_overdue"> (متأخر)</string>
+    <string name="flock_error_parent_younger">يجب أن يكون الوالد مولودًا قبل الحيوان.</string>
+    <string name="flock_error_sex_category">الفئة غير متوافقة مع الجنس.</string>
+    <string name="flock_error_physio_sex">الحالة الفسيولوجية غير متوافقة مع الجنس.</string>
+    <string name="flock_error_capacity">طاقة استيعابية غير صالحة (عدد صحيح ≥ 0).</string>
+</resources>

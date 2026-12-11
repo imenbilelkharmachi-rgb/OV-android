@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT CHEPTEL+ : chaînes INDÉPENDANTES du module Cheptel (français, défaut). -->
+<resources>
+    <!-- Âge -->
+    <string name="flock_age">Âge</string>
+    <string name="flock_age_unknown">Âge inconnu</string>
+    <string name="flock_age_years_months">%1$d a %2$d m</string>
+    <string name="flock_age_months">%1$d mois</string>
+    <string name="flock_age_days">%1$d j</string>
+    <string name="flock_filter_age">Âge</string>
+    <!-- Classes d'âge (bornes FlockMetrics / core:zootech) -->
+    <string name="flock_age_class_suckling">Agneau allaitant (&lt; 3 mois)</string>
+    <string name="flock_age_class_weaned">Sevré (3–6 mois)</string>
+    <string name="flock_age_class_hogget">Antenais (6–12 mois)</string>
+    <string name="flock_age_class_yearling">Jeune (1–2 ans)</string>
+    <string name="flock_age_class_adult">Adulte (2–6 ans)</string>
+    <string name="flock_age_class_aged">Âgé (&gt; 6 ans)</string>
+    <string name="flock_age_class_suckling_short">&lt; 3 m</string>
+    <string name="flock_age_class_weaned_short">3–6 m</string>
+    <string name="flock_age_class_hogget_short">6–12 m</string>
+    <string name="flock_age_class_yearling_short">1–2 a</string>
+    <string name="flock_age_class_adult_short">2–6 a</string>
+    <string name="flock_age_class_aged_short">&gt; 6 a</string>
+    <!-- Tri & synthèse -->
+    <string name="flock_sort">Trier</string>
+    <string name="flock_sort_code">Code</string>
+    <string name="flock_sort_youngest">Plus jeunes d\'abord</string>
+    <string name="flock_sort_oldest">Plus âgés d\'abord</string>
+    <string name="flock_sort_recent">Ajouts récents</string>
+    <string name="flock_summary_counts">%1$d animaux · %2$d vivants · %3$d ♀ · %4$d ♂</string>
+    <!-- Occupation des lots -->
+    <string name="flock_lot_occupancy_capacity">%1$d vivants / %2$d places (%3$s %%)</string>
+    <string name="flock_lot_occupancy_no_capacity">%1$d vivants</string>
+    <string name="flock_lot_over">Surcharge : capacité dépassée</string>
+    <string name="flock_lot_near">Presque plein</string>
+    <string name="flock_lot_view_animals">Voir les animaux</string>
+    <string name="flock_unassigned">%1$d animaux vivants sans lot</string>
+    <!-- Fiche animal -->
+    <string name="flock_progeny">Descendants</string>
+    <string name="flock_no_progeny">Aucun descendant enregistré.</string>
+    <string name="flock_no_vaccinations">Aucune vaccination.</string>
+    <string name="flock_overdue"> (dépassé)</string>
+    <!-- Erreurs locales (résolues dynamiquement par ErrorText via getIdentifier) -->
+    <string name="flock_error_parent_younger">Un parent doit être né avant l\'animal.</string>
+    <string name="flock_error_sex_category">Catégorie incompatible avec le sexe.</string>
+    <string name="flock_error_physio_sex">Statut physiologique incompatible avec le sexe.</string>
+    <string name="flock_error_capacity">Capacité invalide (entier ≥ 0).</string>
+</resources>

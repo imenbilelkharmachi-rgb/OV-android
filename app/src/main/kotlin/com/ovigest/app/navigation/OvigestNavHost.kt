@@ -49,7 +49,9 @@ import com.ovigest.feature.nutrition.NutritionRoute
 import com.ovigest.feature.nutrition.nutritionScreen
 import com.ovigest.feature.production.ProductionRoute
 import com.ovigest.feature.production.productionScreen
+import com.ovigest.feature.reports.ReportPreviewRoute
 import com.ovigest.feature.reports.ReportsRoute
+import com.ovigest.feature.reports.reportPreviewScreen
 import com.ovigest.feature.reports.reportsScreen
 import com.ovigest.feature.reproduction.ReproductionRoute
 import com.ovigest.feature.reproduction.reproductionScreen
@@ -66,8 +68,6 @@ import com.ovigest.feature.taskassistant.TaskExecutionRoute
 import com.ovigest.feature.taskassistant.TaskPlanEditRoute
 import com.ovigest.feature.taskassistant.TaskTemplateEditRoute
 import com.ovigest.feature.taskassistant.taskAssistantGraph
-
-
 
 /** Route de l'écran « Plus » (accès aux modules secondaires). */
 @Serializable
@@ -93,6 +93,10 @@ data object MoreRoute
  *
  * LOT RESSOURCES — resourcesScreen / resourceSaveScreen + entrée « Ressources liées »
  * depuis la fiche animal (callback mappé vers ResourcesRoute filtré, features découplées).
+ *
+ * CENTRE DE RAPPORTS — reportsScreen reçoit onOpenReport (aperçu PDF intégré) ;
+ * reportPreviewScreen est enregistré avec retour arrière. Le deep link ovigest://reports
+ * et les raccourcis existants restent inchangés.
  */
 @Composable
 fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
@@ -140,7 +144,7 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
 
         // ── Cheptel : liste, fiche, édition ───────────────────────────────────────
         flockScreen(
-            onAnimalClick = { animalId ->                    // was: onOpenAnimal ❌
+            onAnimalClick = { animalId ->
                 navController.navigate(AnimalDetailRoute(animalId)) { launchSingleTop = true }
             },
             onAddAnimal = {
@@ -151,7 +155,7 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
             onEdit = { animalId ->
                 navController.navigate(AnimalEditRoute(animalId)) { launchSingleTop = true }
             },
-            onBack = { navController.popBackStack() },       // was: onDeleted ❌
+            onBack = { navController.popBackStack() },
             onOpenResources = { animalId ->
                 navController.navigate(ResourcesRoute(ownerType = EntityTypes.ANIMAL, ownerId = animalId)) { launchSingleTop = true }
             },
@@ -167,7 +171,14 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
         productionScreen()
         economicsScreen()
         infrastructureScreen()
-        reportsScreen()
+
+        // ── Centre de rapports : création, bibliothèque, aperçu PDF intégré ─────────
+        reportsScreen(
+            onOpenReport = { fileName ->
+                navController.navigate(ReportPreviewRoute(fileName)) { launchSingleTop = true }
+            },
+        )
+        reportPreviewScreen(onBack = { navController.popBackStack() })
 
         // ── Agnelage : liste, détail, saisie ──────────────────────────────────────
         lambingScreen(
@@ -175,10 +186,10 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
                 navController.navigate(LambingDetailRoute(kindlingId)) { launchSingleTop = true }
             },
             onRecord = {
-                navController.navigate(LambingRecordRoute) { launchSingleTop = true }  // object → no ()
+                navController.navigate(LambingRecordRoute) { launchSingleTop = true }
             },
         )
-        lambingDetailScreen()                                    // takes NO parameters
+        lambingDetailScreen()
         lambingRecordScreen(onDone = { navController.popBackStack() })
 
         // ── LOT COMMUNICATION : Communication & partage ───────────────────────────

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rapports : chaînes du module (français). -->
+<!-- Centre de rapports : chaînes du module (français). -->
 <resources>
-    <string name="reports_subtitle">Exports générés sur cet appareil et partagés via le sélecteur Android. OVIGEST n’envoie aucune donnée sur Internet.</string>
+    <string name="reports_subtitle">Documents générés sur cet appareil et partagés via le sélecteur Android. OVIGEST n’envoie aucune donnée sur Internet.</string>
+    <string name="reports_tab_create">Créer</string>
+    <string name="reports_tab_library">Bibliothèque</string>
     <string name="reports_quick_title">Exports rapides (CSV)</string>
     <string name="reports_animals_title">Cheptel</string>
     <string name="reports_animals_desc">Animaux actifs : identification, race, lot, naissance. Pour le vétérinaire ou le comptable.</string>
@@ -13,19 +15,60 @@
     <string name="reports_exported">Fichier généré : %1$s</string>
     <string name="reports_count">%1$d enregistrement(s)</string>
     <string name="reports_empty">Aucune donnée à exporter pour le moment.</string>
-    <string name="reports_hint">Fichiers conservés dans le stockage privé (dossier reports). CSV : séparateur « ; » (compatible Excel français), UTF-8. PDF paginé A4, arabe RTL inclus.</string>
+    <string name="reports_hint">Fichiers conservés dans le stockage privé (dossier reports). CSV : séparateur « ; » (compatible Excel français), UTF-8. PDF professionnel A4 : couverture, sommaire, graphiques, photos, signatures, arabe RTL inclus.</string>
 
-    <!-- Compositeur professionnel -->
-    <string name="reports_pro_title">Rapports professionnels</string>
-    <string name="reports_pro_desc">Choisissez un type, une période et un format (CSV, JSON ou PDF). Le document est généré hors ligne puis partageable.</string>
+    <!-- Assistant de création -->
+    <string name="reports_pro_title">Modèle de rapport</string>
+    <string name="reports_pro_desc">Choisissez un destinataire, un modèle, une période et un format. Le document est généré hors ligne puis partageable.</string>
+    <string name="reports_audience_label">Destinataire</string>
+    <string name="reports_aud_manager">Responsable</string>
+    <string name="reports_aud_vet">Vétérinaire</string>
+    <string name="reports_aud_staff">Employés</string>
+    <string name="reports_aud_buyer">Acheteur</string>
+    <string name="reports_aud_supplier">Fournisseur</string>
+    <string name="reports_aud_public">Public</string>
+    <string name="reports_aud_manager_desc">Bilans complets : technique, sanitaire, économie, production, nutrition. Données confidentielles de l’exploitation.</string>
+    <string name="reports_aud_vet_desc">Dossiers sanitaires, registre d’élevage, passeports animaux et structure du cheptel. Aucune donnée économique.</string>
+    <string name="reports_aud_staff_desc">Tâches réalisées et à faire, interventions, inventaire. Aucune donnée économique.</string>
+    <string name="reports_aud_buyer_desc">Fiches commerciales et catalogue illustré : caractéristiques, poids, aptitude à la vente. Aucune donnée interne.</string>
+    <string name="reports_aud_supplier_desc">Stocks, consommations, besoins prévisionnels et historique d’achats. Aucune marge ni recette.</string>
+    <string name="reports_aud_public_desc">Présentation de l’exploitation et catalogue promotionnel. Aucune donnée individuelle sensible.</string>
     <string name="reports_type_dossier">Passeport animal</string>
     <string name="reports_type_register">Registre d’élevage</string>
     <string name="reports_type_inventory">Inventaire du cheptel</string>
+    <string name="reports_type_staff">Activité du personnel</string>
+    <string name="reports_type_buyer_sheet">Fiche acheteur</string>
+    <string name="reports_type_supplier">Revue fournisseur</string>
+    <string name="reports_type_catalog">Catalogue commercial</string>
+    <string name="reports_type_overview">Présentation de l’exploitation</string>
+    <string name="reports_type_nutrition">Bilan nutrition</string>
     <string name="reports_period_custom">Personnalisée</string>
+    <string name="reports_period_quarter">Trimestre</string>
     <string name="reports_format_label">Format</string>
     <string name="reports_choose_animal">Choisir un animal</string>
+    <string name="reports_choose_lot">Tous les lots (filtrer)</string>
     <string name="reports_generated">Généré le</string>
     <string name="reports_page">Page</string>
+
+    <!-- Options de composition -->
+    <string name="reports_options_title">Contenu et présentation</string>
+    <string name="reports_opt_charts">Graphiques et tendances</string>
+    <string name="reports_opt_photos">Photos des animaux</string>
+    <string name="reports_opt_insights">Analyses et recommandations</string>
+    <string name="reports_opt_compare">Comparaison avec la période précédente</string>
+    <string name="reports_opt_confidential">Mention « confidentiel » sur le document</string>
+    <string name="reports_recipient_label">Destinataire (nom affiché sur le document)</string>
+    <string name="reports_signer_label">Signataire (établi par)</string>
+
+    <!-- Couverture / sommaire / signatures -->
+    <string name="reports_cover_reference">Référence</string>
+    <string name="reports_cover_recipient">Destinataire</string>
+    <string name="reports_cover_confidential">Document confidentiel — diffusion restreinte au destinataire.</string>
+    <string name="reports_cover_toc">Sommaire</string>
+    <string name="reports_cover_signature">Signatures</string>
+    <string name="reports_cover_established_by">Établi par</string>
+    <string name="reports_cover_received_by">Reçu par</string>
+    <string name="reports_cover_generated_by">Généré hors ligne par OVIGEST PRO — données de l’exploitation, sans envoi Internet.</string>
 
     <!-- Sections / libellés spécifiques -->
     <string name="reports_sec_deliveries">Livraisons de lait</string>
@@ -43,11 +86,148 @@
     <string name="reports_col_act">Acte</string>
     <string name="reports_col_withdrawal_end">Fin d’attente</string>
     <string name="reports_days_short">%1$d j</string>
+    <string name="reports_sec_insights">Analyses et points d’attention</string>
+    <string name="reports_sev_info">Information</string>
+    <string name="reports_sev_warning">Point d’attention</string>
+    <string name="reports_sev_critical">Alerte</string>
+    <string name="reports_col_age">Âge</string>
+    <string name="reports_age_months">%1$d mois</string>
+    <string name="reports_age_years">%1$s ans</string>
+    <string name="reports_gmq_unit">kg/jour</string>
+    <string name="reports_chart_categories">Répartition par catégorie</string>
+    <string name="reports_chart_births">Naissances vivantes par mois</string>
+    <string name="reports_chart_weights">Poids moyen pesé par mois</string>
+    <string name="reports_chart_treatments">Traitements par mois</string>
+    <string name="reports_chart_cashflow">Recettes et dépenses par mois</string>
+    <string name="reports_chart_milk">Litres de lait par mois</string>
+    <string name="reports_chart_distributions">Distributions par mois</string>
+    <string name="reports_chart_weight_curve">Courbe de poids</string>
+    <string name="reports_sec_gmq_best">Meilleurs GMQ de la période (kg/jour)</string>
+    <string name="reports_sec_top_medications">Médicaments les plus utilisés</string>
+    <string name="reports_subtitle_zootech">Bilan technique : structure, reproduction, croissance</string>
+    <string name="reports_subtitle_health">Bilan sanitaire : soins, délais d’attente, quarantaines, rappels</string>
+    <string name="reports_subtitle_economics">Bilan économique : recettes, dépenses, marge, ventilation</string>
+    <string name="reports_subtitle_production">Bilan de production : laine, lait, livraisons</string>
+    <string name="reports_subtitle_dossier">Passeport de traçabilité complet de l’animal</string>
+    <string name="reports_subtitle_register">Registre chronologique des actes d’élevage (format audit/cession)</string>
+    <string name="reports_subtitle_inventory">Instantané du cheptel à la date de génération</string>
+    <string name="reports_subtitle_staff">Compte rendu d’activité : tâches, interventions, retards</string>
+    <string name="reports_subtitle_buyer">Fiche commerciale détaillée de l’animal proposé</string>
+    <string name="reports_subtitle_supplier">Stocks, consommations, besoins et achats sur la période</string>
+    <string name="reports_subtitle_catalog">%1$d animaux présentés — sélection disponible</string>
+    <string name="reports_subtitle_overview">Présentation publique de l’exploitation et de ses atouts</string>
+    <string name="reports_subtitle_nutrition">Stocks, distributions, besoins estimés et rations</string>
+    <string name="reports_lot_filter">Lot : %1$s</string>
+    <string name="reports_register_intro">Ce registre consolide, par ordre chronologique, l’ensemble des actes sanitaires saisis dans l’application sur la période : traitements, observations, vaccinations, coprologies et quarantaines. Les fins de délais d’attente indiquent la date de lever la plus tardive (viande ou lait).</string>
+    <string name="reports_sec_activity_summary">Synthèse d’activité</string>
+    <string name="reports_sec_workers">Personnel actif</string>
+    <string name="reports_sec_tasks_done">Tâches réalisées</string>
+    <string name="reports_sec_tasks_open">Tâches en cours et à faire</string>
+    <string name="reports_sec_tasks_overdue">En retard</string>
+    <string name="reports_sec_interventions">Interventions sanitaires de la période</string>
+    <string name="reports_completion_rate">Taux de réalisation</string>
+    <string name="reports_col_worker">Employé</string>
+    <string name="reports_col_role">Rôle</string>
+    <string name="reports_col_tasks_done">Tâches faites</string>
+    <string name="reports_col_status">Statut</string>
+    <string name="reports_task_planned">Planifiée</string>
+    <string name="reports_task_in_progress">En cours</string>
+    <string name="reports_task_done">Réalisée</string>
+    <string name="reports_task_skipped">Ignorée</string>
+    <string name="reports_role_shepherd">Berger</string>
+    <string name="reports_role_feeding">Alimentation</string>
+    <string name="reports_role_health">Soins</string>
+    <string name="reports_role_maintenance">Maintenance</string>
+    <string name="reports_role_versatile">Polyvalent</string>
+    <string name="reports_role_other">Autre</string>
+    <string name="reports_domain_flock">Cheptel</string>
+    <string name="reports_domain_health">Sanitaire</string>
+    <string name="reports_domain_reproduction">Reproduction</string>
+    <string name="reports_domain_nutrition">Nutrition</string>
+    <string name="reports_domain_growth">Croissance</string>
+    <string name="reports_domain_production">Production</string>
+    <string name="reports_domain_economics">Économie</string>
+    <string name="reports_domain_infrastructure">Infrastructure</string>
+    <string name="reports_domain_general">Général</string>
+    <string name="reports_vaccinations_count">Vaccinations enregistrées</string>
+    <string name="reports_last_vaccination">Dernière vaccination</string>
+    <string name="reports_sec_contact">Contact exploitation</string>
+    <string name="reports_buyer_contact_note">Pour toute question ou visite, contactez l’exploitation aux coordonnées ci-dessus. Les poids et dates proviennent des registres tenus à jour dans OVIGEST PRO.</string>
+    <string name="reports_buyer_cover_note">Fiche établie à partir des données réelles de l’exploitation : identification, pesées et statut sanitaire vérifiés à la date de génération.</string>
+    <string name="reports_buyer_ready_msg">Aucun délai d’attente ni quarantaine actifs : cet animal peut être cédé immédiatement.</string>
+    <string name="reports_buyer_withdrawal_msg">Cession possible après lever des délais d’attente — viande : %1$s ; lait : %2$s.</string>
+    <string name="reports_buyer_quarantine_msg">Animal en quarantaine : cession déconseillée tant que la quarantaine n’est pas levée.</string>
+    <string name="reports_buyer_not_alive_msg">Cet animal n’est plus dans le cheptel vivant : fiche fournie pour traçabilité uniquement.</string>
+    <string name="reports_sec_needs">Besoins et prévisionnel (30 jours)</string>
+    <string name="reports_stock_total">Stock total</string>
+    <string name="reports_daily_dm">Besoin quotidien (MS)</string>
+    <string name="reports_projection_30d">Consommation prévue 30 j</string>
+    <string name="reports_gap_30d">Manque estimé 30 j</string>
+    <string name="reports_sample_hint">%1$d animaux sur %2$d avec poids connu</string>
+    <string name="reports_sample_label">Échantillon de calcul</string>
+    <string name="reports_supplier_gap">Réapprovisionnement conseillé : environ %1$s kg de matière sèche à prévoir sur 30 jours.</string>
+    <string name="reports_supplier_stock_ok">Le stock actuel couvre les besoins estimés des 30 prochains jours.</string>
+    <string name="reports_sec_stock">Stocks d’aliments</string>
+    <string name="reports_stock_ok">OK</string>
+    <string name="reports_sec_consumption">Consommation par aliment</string>
+    <string name="reports_col_consumed_kg">Quantité (kg)</string>
+    <string name="reports_sec_movements_in">Entrées de stock sur la période</string>
+    <string name="reports_sec_purchases_feed">Achats d’aliments sur la période</string>
+    <string name="reports_col_kg_day_head">kg/jour/tête</string>
+    <string name="reports_catalog_intro">Bienvenue à %1$s. Ce catalogue présente une sélection d’animaux disponibles, issus de registres d’élevage tenus à jour : identification, race, âge, poids et aptitude à la vente.</string>
+    <string name="reports_catalog_contact_note">Les animaux présentés sont visibles sur rendez-vous. Contactez l’exploitation pour organiser une visite ou réserver un lot.</string>
+    <string name="reports_sec_farm_identity">L’exploitation</string>
+    <string name="reports_sec_herd_structure">Structure du cheptel</string>
+    <string name="reports_sec_repro_highlights">Performances de reproduction (année en cours)</string>
+    <string name="reports_sec_production_highlights">Production (année en cours)</string>
+    <string name="reports_overview_intro">%1$s — élevage ovin suivi au quotidien avec OVIGEST PRO : traçabilité individuelle, sanitaire rigoureux et performances mesurées.</string>
 
-    <!-- Historique -->
+    <!-- Analyses automatiques -->
+    <string name="insight_generic">Point d’attention détecté sur la période.</string>
+    <string name="insight_neonatal_high">Mortalité néonatale élevée (%1$s) : vérifier colostrum, hygiène des cases d’agnelage et surveillance des mises bas.</string>
+    <string name="insight_fertility_low">Fertilité faible (%1$s) : contrôler l’état corporel des brebis, le flushing et la présence des béliers.</string>
+    <string name="insight_gmq_watch">%1$s animal(aux) sous %2$s kg/jour : vérifier alimentation, parasitisme et densité des lots.</string>
+    <string name="insight_margin_negative">Marge négative sur la période : analyser les postes de dépenses et le calendrier des ventes.</string>
+    <string name="insight_feed_cost_high">L’aliment représente %1$s des dépenses : comparer les prix fournisseurs et optimiser les rations.</string>
+    <string name="insight_withdrawals_active">%1$s traitement(s) avec délai d’attente actif : aucune vente ni consommation avant la date de lever.</string>
+    <string name="insight_quarantine_active">%1$s quarantaine(s) en cours : maintenir l’isolement et le matériel dédié.</string>
+    <string name="insight_vaccinations_due">%1$s rappel(s) vaccinal(aux) à échéance sous 60 jours : planifier les sessions.</string>
+    <string name="insight_low_stocks">%1$s stock(s) sous le seuil d’alerte : prévoir un réapprovisionnement.</string>
+    <string name="insight_stock_days_left">Autonomie alimentaire estimée à %1$s jours seulement : commander sans attendre.</string>
+    <string name="insight_overdue_tasks">%1$s tâche(s) en retard : réaffecter ou replanifier avec l’équipe.</string>
+
+    <!-- Bibliothèque -->
     <string name="reports_history_title">Historique des exports</string>
     <string name="reports_history_empty">Aucun export pour le moment.</string>
     <string name="reports_history_share">Partager</string>
-    <string name="reports_delete_title">Supprimer cet export ?</string>
+    <string name="reports_delete_title">Supprimer ce rapport ?</string>
     <string name="reports_delete_message">Le fichier sera retiré du stockage privé. Cette action est définitive.</string>
+    <string name="reports_lib_search">Rechercher un rapport</string>
+    <string name="reports_lib_filter_all">Tous</string>
+    <string name="reports_lib_archived_show">Archivés</string>
+    <string name="reports_lib_empty">Aucun rapport ici. Générez un document depuis l’onglet Créer.</string>
+    <string name="reports_lib_legacy">Export historique</string>
+    <string name="reports_lib_archived_badge">Archivé</string>
+    <string name="reports_lib_pinned_badge">Épinglé</string>
+    <string name="reports_lib_shares">%1$d partage(s)</string>
+    <string name="reports_lib_open">Ouvrir</string>
+    <string name="reports_lib_more">Actions</string>
+    <string name="reports_lib_duplicate">Dupliquer (nouvel instantané)</string>
+    <string name="reports_lib_archive">Archiver</string>
+    <string name="reports_lib_unarchive">Désarchiver</string>
+    <string name="reports_lib_pin">Épingler</string>
+    <string name="reports_lib_unpin">Désépingler</string>
+    <string name="reports_lib_rename">Renommer</string>
+    <string name="reports_lib_rename_title">Renommer le rapport</string>
+    <string name="reports_lib_name_label">Titre du document</string>
+
+    <!-- Aperçu PDF -->
+    <string name="reports_preview_title">Aperçu du rapport</string>
+    <string name="reports_preview_back">Retour</string>
+    <string name="reports_preview_zoom_in">Zoomer</string>
+    <string name="reports_preview_zoom_out">Dézoomer</string>
+    <string name="reports_preview_page">Page %1$d / %2$d</string>
+    <string name="reports_preview_share_whatsapp">WhatsApp</string>
+    <string name="reports_preview_share_gmail">Gmail</string>
+    <string name="error_preview_failed">Impossible de lire ce PDF. Le fichier est peut-être endommagé.</string>
 </resources>

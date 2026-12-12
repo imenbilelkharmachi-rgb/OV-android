@@ -61,7 +61,7 @@ class Lot1HealthNutritionTest {
         val writer = SyncWriter(db, clock, device, tracker)
         flock = FlockRepositoryImpl(db.flockDao(), db.eventDao(), writer)
         health = HealthRepositoryImpl(db.healthDao(), db.flockDao(), db.eventDao(), writer)
-        nutrition = NutritionRepositoryImpl(db.nutritionDao(), db.eventDao(), writer)
+        nutrition = NutritionRepositoryImpl(db.nutritionDao(), db.eventDao(), db.economicsDao(), writer)
     }
 
     @After

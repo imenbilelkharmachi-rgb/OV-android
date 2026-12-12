@@ -1,5 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT N1 — unités du module Nutrition (français, défaut). -->
+<!-- LOT N1/N2 — Nutrition : unités, autonomie, achats comptabilisés, distribution par effectif.
+     Clés propres au module (résolues via le R du feature ; les erreurs sont résolues
+     dynamiquement par ErrorText, pattern error_location_cycle). -->
 <resources>
     <string name="nutrition_unit_kg_per_day">kg/j</string>
+
+    <!-- Autonomie des stocks (consommation OUT tracée, fenêtre 30 jours) -->
+    <string name="nutrition_stock_autonomy">Autonomie estimée</string>
+    <string name="nutrition_stock_autonomy_days">%1$s j</string>
+    <string name="nutrition_stock_autonomy_unknown">Autonomie non estimable (pas de consommation tracée)</string>
+    <string name="nutrition_stock_autonomy_critical">Rupture ≤ 7 j</string>
+    <string name="nutrition_stock_autonomy_low">À réapprovisionner ≤ 21 j</string>
+
+    <!-- Achat d’aliment : entrée valorisée + dépense FEED optionnelle -->
+    <string name="nutrition_purchase_add">Achat / entrée</string>
+    <string name="nutrition_purchase_unit_cost">Coût unitaire (par kg)</string>
+    <string name="nutrition_purchase_total">Total achat</string>
+    <string name="nutrition_purchase_record_expense">Enregistrer comme dépense (Alimentation)</string>
+    <string name="nutrition_purchase_partner">Fournisseur (optionnel)</string>
+    <string name="nutrition_purchase_expense_linked">Dépense liée</string>
+
+    <!-- Consommation valorisée -->
+    <string name="nutrition_distribution_cost">Coût</string>
+    <string name="nutrition_consumption_title">Consommation (30 derniers jours)</string>
+    <string name="nutrition_consumption_count">Distributions</string>
+    <string name="nutrition_consumption_kg">Total distribué (kg)</string>
+    <string name="nutrition_consumption_dm">Matière sèche (kg)</string>
+    <string name="nutrition_consumption_cost">Coût valorisé</string>
+    <string name="nutrition_consumption_cost_per_day">Coût moyen / jour</string>
+    <string name="nutrition_consumption_partial">Coût partiel : %1$d/%2$d distributions valorisées (prix manquants).</string>
+
+    <!-- Distribution de ration par effectif -->
+    <string name="nutrition_batch_distribute">Distribuer</string>
+    <string name="nutrition_batch_title">Distribution de ration</string>
+    <string name="nutrition_batch_head_count">Effectif (têtes)</string>
+    <string name="nutrition_batch_per_head">kg/j/tête</string>
+    <string name="nutrition_batch_total_kg">Total à distribuer (kg)</string>
+    <string name="nutrition_batch_total_dm">Matière sèche totale (kg)</string>
+    <string name="nutrition_batch_total_cost">Coût total</string>
+    <string name="nutrition_batch_cost_per_head">Coût / tête</string>
+    <string name="nutrition_batch_stock">Stock</string>
+    <string name="nutrition_batch_available">Disponible : %1$s kg</string>
+    <string name="nutrition_batch_insufficient">Stock insuffisant</string>
+    <string name="nutrition_batch_no_stock">Aucun stock pour cet aliment</string>
+    <string name="nutrition_batch_target_hint">Choisissez un lot ou un animal.</string>
+
+    <!-- Évaluation de ration : capacité d’ingestion -->
+    <string name="flag_dm_intake_exceeded">Ration non ingestible (MS > capacité)</string>
+
+    <!-- Erreurs métier (clés stables, résolues dynamiquement par ErrorText) -->
+    <string name="error_head_count_invalid">L’effectif doit être un entier d’au moins 1.</string>
+    <string name="error_ration_empty_ingredients">La ration ne contient aucun ingrédient.</string>
+    <string name="error_stock_insufficient">Stock insuffisant pour un aliment de la ration : opération annulée.</string>
+    <string name="error_feed_stock_missing">Aucun stock actif pour un aliment de la ration : créez un stock.</string>
+    <string name="error_stock_feed_mismatch">Le stock choisi ne correspond pas à l’aliment de l’ingrédient.</string>
+
+    <!-- Événements journalisés (clés stables, contrat sync) -->
+    <string name="event_feed_purchase">Achat d’aliment</string>
+    <string name="event_ration_distributed">Ration distribuée</string>
 </resources>

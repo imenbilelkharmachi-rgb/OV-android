@@ -12,11 +12,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ovigest.core.common.format.Formatters
 import com.ovigest.core.designsystem.R as R
 import com.ovigest.feature.nutrition.R as NutritionR
 import com.ovigest.core.designsystem.component.*
 import com.ovigest.core.domain.model.AnimalCategory
+import com.ovigest.core.domain.model.FeedStock
 import com.ovigest.core.domain.model.PhysiologicalStatus
 import com.ovigest.core.domain.model.Ration
 import com.ovigest.core.domain.model.Sex
@@ -46,6 +48,8 @@ internal fun RationsTab(state: NutritionUiState, viewModel: NutritionViewModel) 
                     ration.targetCategory?.let { InfoRow(stringResource(R.string.ration_target_category), stringResource(categoryLabel(it))) }
                     ration.targetPhysiologicalStatus?.let { InfoRow(stringResource(R.string.ration_target_physio), stringResource(physioLabel(it))) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // LOT N2 — distribution professionnelle : ration × effectif en une opération.
+                        TextButton(onClick = { viewModel.openBatch(ration.id) }) { Text(stringResource(NutritionR.string.nutrition_batch_distribute)) }
                         TextButton(onClick = { editing = ration }) { Text(stringResource(R.string.edit)) }
                         TextButton(onClick = { deleting = ration }) { Text(stringResource(R.string.delete)) }
                     }
@@ -61,6 +65,8 @@ internal fun RationsTab(state: NutritionUiState, viewModel: NutritionViewModel) 
         ConfirmDialog(stringResource(R.string.ration_delete), stringResource(R.string.ration_delete_message, ration.name),
             { viewModel.deleteRation(ration.id) }, { deleting = null })
     }
+    // LOT N2 — aperçu/confirmation de distribution par effectif (null = fermé).
+    BatchDistributionDialog(state, viewModel)
 }
 
 @Composable
@@ -245,6 +251,142 @@ private fun RationEditorDialog(
     }
 }
 
+/**
+ * LOT N2 — distribution d'une ration à un lot/animal : aperçu PUR (quantités × effectif,
+ * stocks résolus, suffisance cumulée, coûts) puis confirmation ATOMIQUE via le repository.
+ * L'effectif est prérempli depuis les animaux vivants du lot ; chaque stock est modifiable.
+ */
+@Composable
+internal fun BatchDistributionDialog(state: NutritionUiState, viewModel: NutritionViewModel) {
+    val draft by viewModel.batch.collectAsStateWithLifecycle()
+    val current = draft ?: return
+    var picker by remember { mutableStateOf<String?>(null) }
+    var rowPickerFeed by remember { mutableStateOf<String?>(null) }
+    val locale = Locale.getDefault()
+    val noneLabel = stringResource(R.string.none)
+    val headCount = current.headCountText.trim().toIntOrNull()
+    val preview = remember(current.ingredients, current.selectedStocks, headCount, state.feedstuffs, state.stocks) {
+        if (headCount == null) null
+        else NutritionPlanning.batchPreview(current.ingredients, headCount, state.feedstuffs, state.stocks, current.selectedStocks)
+    }
+    fun stockOptionLabel(stock: FeedStock): String {
+        val feedName = state.feedstuffs.firstOrNull { it.id == stock.feedstuffId }?.name ?: stock.id
+        val location = state.locations.firstOrNull { it.id == stock.locationId }?.name
+        return feedName + " · " + Formatters.number(stock.quantityKg, locale, 0) + " kg" + (location?.let { " · $it" } ?: "")
+    }
+    AlertDialog(
+        onDismissRequest = { if (!current.busy) viewModel.closeBatch() },
+        title = { Text(stringResource(NutritionR.string.nutrition_batch_title) + " · " + current.rationName) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { picker = "lot" }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.lot) + " : " + (state.lots.firstOrNull { it.id == current.lotId }?.name ?: noneLabel))
+                }
+                OutlinedButton(onClick = { picker = "animal" }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.label_animal) + " : " + (state.codes[current.animalId] ?: noneLabel))
+                }
+                if (current.lotId == null && current.animalId == null) {
+                    Text(
+                        stringResource(NutritionR.string.nutrition_batch_target_hint),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                OutlinedTextField(
+                    current.headCountText,
+                    { v -> viewModel.updateBatch { it.copy(headCountText = v) } },
+                    label = { Text(stringResource(NutritionR.string.nutrition_batch_head_count)) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                DatePickerField(
+                    stringResource(R.string.label_date), current.date,
+                    { d -> viewModel.updateBatch { it.copy(date = d) } },
+                    allowFutureDates = false,
+                )
+                SectionTitle(stringResource(R.string.ration_ingredients))
+                if (preview != null) {
+                    preview.rows.forEach { row ->
+                        ElevatedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(row.feedName, style = MaterialTheme.typography.titleSmall)
+                                InfoRow(stringResource(NutritionR.string.nutrition_batch_per_head), Formatters.number(row.perHeadKg, locale, 2))
+                                InfoRow(stringResource(R.string.total), Formatters.number(row.totalKg, locale, 2) + " kg")
+                                OutlinedButton(onClick = { rowPickerFeed = row.feedstuffId }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        stringResource(NutritionR.string.nutrition_batch_stock) + " : " +
+                                            (state.stocks.firstOrNull { it.id == row.stockId }?.let { stockOptionLabel(it) } ?: noneLabel),
+                                        maxLines = 2,
+                                    )
+                                }
+                                row.availableKg?.let {
+                                    Text(
+                                        stringResource(NutritionR.string.nutrition_batch_available, Formatters.number(it, locale, 1)),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (!row.sufficient) {
+                                    Text(
+                                        stringResource(if (row.stockId == null) NutritionR.string.nutrition_batch_no_stock else NutritionR.string.nutrition_batch_insufficient),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                                row.cost?.let { InfoRow(stringResource(NutritionR.string.nutrition_distribution_cost), Formatters.money(it, state.currencyCode, locale)) }
+                            }
+                        }
+                    }
+                    SectionTitle(stringResource(R.string.total))
+                    ElevatedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            InfoRow(stringResource(NutritionR.string.nutrition_batch_total_kg), Formatters.number(preview.totalAsFedKg, locale, 1))
+                            InfoRow(stringResource(NutritionR.string.nutrition_batch_total_dm), Formatters.number(preview.totalDmKg, locale, 2))
+                            preview.totalCost?.let { InfoRow(stringResource(NutritionR.string.nutrition_batch_total_cost), Formatters.money(it, state.currencyCode, locale)) }
+                            preview.costPerHead?.let { InfoRow(stringResource(NutritionR.string.nutrition_batch_cost_per_head), Formatters.money(it, state.currencyCode, locale)) }
+                        }
+                    }
+                } else {
+                    current.ingredients.forEach { ingredient ->
+                        InfoRow(
+                            state.feedstuffs.firstOrNull { it.id == ingredient.feedstuffId }?.name ?: ingredient.feedstuffId,
+                            Formatters.number(ingredient.perHeadKg, locale, 2) + " " + stringResource(NutritionR.string.nutrition_unit_kg_per_day),
+                        )
+                    }
+                    Text(
+                        stringResource(NutritionR.string.error_head_count_invalid),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { viewModel.confirmBatch() },
+                enabled = !current.busy && preview != null && preview.allSufficient &&
+                    (current.lotId != null || current.animalId != null),
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { viewModel.closeBatch() }, enabled = !current.busy) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+    when (picker) {
+        "lot" -> SelectorDialog(
+            stringResource(R.string.lot), state.lots.map { it.id to it.name }, current.lotId, true,
+            { id -> viewModel.selectBatchLot(id) }, { picker = null },
+        )
+        "animal" -> SelectorDialog(
+            stringResource(R.string.label_animal), state.animals, current.animalId, true,
+            { id -> viewModel.updateBatch { it.copy(animalId = id) } }, { picker = null },
+        )
+    }
+    rowPickerFeed?.let { feedId ->
+        SelectorDialog(
+            stringResource(NutritionR.string.nutrition_batch_stock),
+            state.stocks.filter { it.feedstuffId == feedId }.map { it.id to stockOptionLabel(it) },
+            current.selectedStocks[feedId], true,
+            { id -> viewModel.selectBatchStock(feedId, id) }, { rowPickerFeed = null },
+        )
+    }
+}
+
 /** Traduction locale des drapeaux d'évaluation (enum du moteur zootechnique). */
 private fun rationFlagLabel(flag: RationFlag): Int = when (flag) {
     RationFlag.ENERGY_DEFICIT -> R.string.flag_energy_deficit
@@ -256,4 +398,5 @@ private fun rationFlagLabel(flag: RationFlag): Int = when (flag) {
     RationFlag.CALCIUM_DEFICIT -> R.string.flag_calcium_deficit
     RationFlag.PHOSPHORUS_DEFICIT -> R.string.flag_phosphorus_deficit
     RationFlag.MINERAL_DATA_MISSING -> R.string.flag_mineral_missing
+    RationFlag.DM_INTAKE_EXCEEDED -> NutritionR.string.flag_dm_intake_exceeded
 }

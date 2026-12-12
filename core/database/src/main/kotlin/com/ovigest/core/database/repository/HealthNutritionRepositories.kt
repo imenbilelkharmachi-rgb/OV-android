@@ -6,6 +6,7 @@ import com.ovigest.core.common.result.AppException
 import com.ovigest.core.common.result.AppResult
 import com.ovigest.core.common.result.appError
 import com.ovigest.core.common.result.appResultOf
+import com.ovigest.core.database.dao.EconomicsDao
 import com.ovigest.core.database.dao.EventDao
 import com.ovigest.core.database.dao.FlockDao
 import com.ovigest.core.database.dao.HealthDao
@@ -303,10 +304,23 @@ class HealthRepositoryImpl @Inject constructor(
     override fun observeQuarantines(): Flow<List<Quarantine>> = dao.observeQuarantines().map { it.map(QuarantineEntity::toDomain) }
 }
 
+/** LOT N2 — ligne planifiée d'une distribution de ration (aliment + stock résolu + quantité totale). */
+private data class PlannedFeedLine(
+    val feed: FeedstuffEntity,
+    val stock: FeedStockEntity,
+    val quantityKg: Double,
+)
+
+/**
+ * LOT N2 — [economicsDao] permet l'ACHAT D'ALIMENT COMPTABILISÉ : mouvement IN valorisé +
+ * dépense FEED dans la même transaction Room (pattern InfrastructureRepository.completeTask
+ * et ProductionRepository.recordWoolSale). Aucun comportement existant modifié.
+ */
 @Singleton
 class NutritionRepositoryImpl @Inject constructor(
     private val dao: NutritionDao,
     private val eventDao: EventDao,
+    private val economicsDao: EconomicsDao,
     private val writer: SyncWriter,
 ) : NutritionRepository {
 
@@ -499,6 +513,172 @@ class NutritionRepositoryImpl @Inject constructor(
     }
 
     override fun observeDistributions(): Flow<List<FeedDistribution>> = dao.observeDistributions().map { it.map(FeedDistributionEntity::toDomain) }
+
+    // ---- LOT N2 : consommation observée, achats comptabilisés, distribution par effectif ----
+
+    override fun observeOutMovementsSince(from: LocalDate): Flow<List<FeedStockMovement>> =
+        dao.observeOutMovementsSince(from).map { it.map(FeedStockMovementEntity::toDomain) }
+
+    /**
+     * ACHAT D'ALIMENT TRANSACTIONNEL (LOT N2) : mouvement IN valorisé (unitCost) +
+     * dépense FEED optionnelle dans la devise active (montant RECALCULÉ côté repository =
+     * quantité × coût unitaire, jamais fourni par l'UI) + lien movement.transactionId +
+     * événement PURCHASE. La transaction financière est insérée AVANT le mouvement, le tout
+     * dans une seule transaction Room : tout ou rien, une version de changelog par entité.
+     * Sans dépense (recordExpense = false ou montant nul), le mouvement reste tracé seul.
+     * CORRECTIF NF-1 appliqué : quantité/coût/produit FINIS (REAL NOT NULL côté transactions).
+     */
+    override suspend fun recordFeedPurchase(
+        stockId: String,
+        quantityKg: Double,
+        unitCost: Double?,
+        date: LocalDate,
+        partnerId: String?,
+        recordExpense: Boolean,
+        currency: String,
+        label: String?,
+    ): AppResult<FeedStockMovement> = appResultOf {
+        writer.transaction {
+            val stock = dao.getStock(stockId)
+            if (stock == null || stock.deletedAt != null) throw AppException(appError("stock_not_found", "error_stock_not_found"))
+            if (!quantityKg.isFinite() || quantityKg <= 0.0) throw AppException(appError("quantity_positive", "error_quantity_positive"))
+            if (unitCost != null && (!unitCost.isFinite() || unitCost < 0.0)) throw AppException(appError("cost_invalid", "error_cost_invalid"))
+            if (date.isAfter(today())) throw AppException(appError("date_future", "error_date_future"))
+            if (partnerId != null) {
+                val partner = economicsDao.getPartner(partnerId)
+                if (partner == null || partner.deletedAt != null) throw AppException(appError("not_found", "error_not_found"))
+            }
+            val feed = dao.getFeedstuff(stock.feedstuffId) ?: throw AppException(appError("not_found", "error_not_found"))
+            val amount = unitCost?.let { quantityKg * it }
+            if (amount != null && !amount.isFinite()) throw AppException(appError("cost_invalid", "error_cost_invalid"))
+            var transactionId: String? = null
+            if (recordExpense && amount != null && amount > 0.0) {
+                val transaction = FinancialTransaction(
+                    id = newUuid(), type = TransactionType.EXPENSE, category = TransactionCategory.FEED,
+                    transactionDate = date, amount = amount, currency = currency,
+                    label = label?.takeIf { it.isNotBlank() } ?: feed.name,
+                    partnerId = partnerId, animalId = null, lotId = null,
+                    paymentMethod = null, notes = null, createdAt = now, updatedAt = now, deletedAt = null,
+                )
+                val txStamp = stamp()
+                val txEntity = transaction.toEntity(txStamp)
+                economicsDao.insertTransaction(txEntity)
+                logEntity(EntityTypes.TRANSACTION, transaction.id, SyncOperation.CREATE, txEntity, txStamp.version)
+                transactionId = transaction.id
+            }
+            val movement = FeedStockMovement(
+                id = newUuid(), feedStockId = stockId, type = StockMovementType.IN,
+                quantityKg = quantityKg, movementDate = date, unitCost = unitCost,
+                transactionId = transactionId, notes = label, createdAt = now, updatedAt = now, deletedAt = null,
+            )
+            val movementStamp = stamp()
+            val movementEntity = movement.toEntity(movementStamp)
+            dao.insertMovement(movementEntity)
+            logEntity(EntityTypes.FEED_STOCK_MOVEMENT, movement.id, SyncOperation.CREATE, movementEntity, movementStamp.version)
+            applyStockChange(stockId, StockMovementType.IN, quantityKg)
+            val event = FarmEvent(
+                newUuid(), EventKind.PURCHASE, now, "event_feed_purchase", feed.name,
+                null, null, EntityTypes.FEED_STOCK_MOVEMENT, movement.id, now, now, null,
+            )
+            val eventStamp = stamp()
+            val eventEntity = event.toEntity(eventStamp)
+            eventDao.insertEvent(eventEntity)
+            logEntity(EntityTypes.EVENT, event.id, SyncOperation.CREATE, eventEntity, eventStamp.version)
+            movement
+        }
+    }
+
+    /**
+     * DISTRIBUTION DE RATION PAR LOT/ANIMAL (LOT N2) — opération professionnelle en UNE
+     * seule transaction Room : pour chaque ingrédient, quantité = kg/j/tête × effectif,
+     * distribution tracée + mouvement OUT valorisé au prix de l'aliment (unitCost, SANS
+     * double comptabilisation : la dépense est saisie à l'achat) + stock décrémenté +
+     * alerte seuil dédupliquée (applyStockChange partagé, aucun doublon de logique).
+     *
+     * Choix du stock : [stockByFeedstuff] (aliment → stock) s'il est fourni pour un
+     * ingrédient ; sinon sélection AUTOMATIQUE du stock actif le plus rempli de cet
+     * aliment (départage déterministe par id). Validation CUMULÉE par stock avant toute
+     * écriture (deux ingrédients du même aliment puisent dans le même stock) : refus
+     * ATOMIQUE si un stock manque, ne correspond pas à l'aliment ou est insuffisant —
+     * aucune distribution partielle, aucun stock entamé.
+     */
+    override suspend fun distributeRation(
+        rationId: String,
+        lotId: String?,
+        animalId: String?,
+        headCount: Int,
+        date: LocalDate,
+        stockByFeedstuff: Map<String, String>,
+    ): AppResult<List<FeedDistribution>> = appResultOf {
+        writer.transaction {
+            val ration = dao.getRation(rationId)
+            if (ration == null || ration.deletedAt != null) throw AppException(appError("not_found", "error_not_found"))
+            if (lotId == null && animalId == null) throw AppException(appError("distribution_target", "error_distribution_target"))
+            if (headCount < 1) throw AppException(appError("head_count_invalid", "error_head_count_invalid"))
+            if (date.isAfter(today())) throw AppException(appError("date_future", "error_date_future"))
+            val ingredients = dao.ingredientsFor(rationId)
+            if (ingredients.isEmpty()) throw AppException(appError("ration_empty_ingredients", "error_ration_empty_ingredients"))
+
+            val planned = mutableListOf<PlannedFeedLine>()
+            ingredients.forEach { ingredient ->
+                val feed = dao.getFeedstuff(ingredient.feedstuffId) ?: throw AppException(appError("not_found", "error_not_found"))
+                val explicitStockId = stockByFeedstuff[ingredient.feedstuffId]
+                val stock = if (explicitStockId != null) {
+                    val candidate = dao.getStock(explicitStockId)
+                    if (candidate == null || candidate.deletedAt != null) throw AppException(appError("stock_not_found", "error_stock_not_found"))
+                    if (candidate.feedstuffId != ingredient.feedstuffId) throw AppException(appError("stock_feed_mismatch", "error_stock_feed_mismatch"))
+                    candidate
+                } else {
+                    dao.activeStocksForFeedstuff(ingredient.feedstuffId).firstOrNull()
+                        ?: throw AppException(appError("feed_stock_missing", "error_feed_stock_missing", "feed" to feed.name))
+                }
+                val quantity = ingredient.quantityKgPerDay * headCount
+                if (!quantity.isFinite() || quantity <= 0.0) throw AppException(appError("quantity_positive", "error_quantity_positive"))
+                planned += PlannedFeedLine(feed, stock, quantity)
+            }
+            val neededByStock = planned.groupBy { it.stock.id }
+            neededByStock.forEach { (stockId, lines) ->
+                val available = dao.getStock(stockId)?.quantityKg ?: 0.0
+                val needed = lines.sumOf { it.quantityKg }
+                if (!needed.isFinite() || needed > available) {
+                    throw AppException(appError("stock_insufficient", "error_stock_insufficient", "feed" to lines.first().feed.name))
+                }
+            }
+            val distributions = mutableListOf<FeedDistribution>()
+            planned.forEach { plan ->
+                val distribution = FeedDistribution(
+                    id = newUuid(), rationId = rationId, feedStockId = plan.stock.id,
+                    lotId = lotId, animalId = animalId, distributionDate = date,
+                    quantityKg = plan.quantityKg, notes = null, createdAt = now, updatedAt = now, deletedAt = null,
+                )
+                val distributionStamp = stamp()
+                val distributionEntity = distribution.toEntity(distributionStamp)
+                dao.insertDistribution(distributionEntity)
+                logEntity(EntityTypes.FEED_DISTRIBUTION, distribution.id, SyncOperation.CREATE, distributionEntity, distributionStamp.version)
+                val movement = FeedStockMovement(
+                    id = newUuid(), feedStockId = plan.stock.id, type = StockMovementType.OUT,
+                    quantityKg = plan.quantityKg, movementDate = date,
+                    unitCost = plan.feed.pricePerKgAsFed, transactionId = null, notes = null,
+                    createdAt = now, updatedAt = now, deletedAt = null,
+                )
+                val movementStamp = stamp()
+                val movementEntity = movement.toEntity(movementStamp)
+                dao.insertMovement(movementEntity)
+                logEntity(EntityTypes.FEED_STOCK_MOVEMENT, movement.id, SyncOperation.CREATE, movementEntity, movementStamp.version)
+                applyStockChange(plan.stock.id, StockMovementType.OUT, plan.quantityKg)
+                distributions += distribution
+            }
+            val event = FarmEvent(
+                newUuid(), EventKind.FEED, now, "event_ration_distributed", ration.name,
+                animalId, lotId, EntityTypes.RATION, rationId, now, now, null,
+            )
+            val eventStamp = stamp()
+            val eventEntity = event.toEntity(eventStamp)
+            eventDao.insertEvent(eventEntity)
+            logEntity(EntityTypes.EVENT, event.id, SyncOperation.CREATE, eventEntity, eventStamp.version)
+            distributions.toList()
+        }
+    }
 
     /**
      * Applique un changement de quantité dans la transaction courante.

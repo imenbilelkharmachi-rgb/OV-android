@@ -136,6 +136,48 @@ interface NutritionRepository {
     /** Distribution transactionnelle : sortie de stock + MOUVEMENT tracé + alerte éventuelle. */
     suspend fun recordDistribution(distribution: FeedDistribution): AppResult<FeedDistribution>
     fun observeDistributions(): Flow<List<FeedDistribution>>
+
+    // ---- LOT N2 (additif, aucune signature existante modifiée) ----
+
+    /** Mouvements OUT tracés depuis [from] (consommation observée, tous stocks actifs). */
+    fun observeOutMovementsSince(from: LocalDate): Flow<List<FeedStockMovement>>
+
+    /**
+     * ACHAT D'ALIMENT TRANSACTIONNEL : mouvement IN valorisé (unitCost) + dépense FEED
+     * optionnelle dans la devise active (montant RECALCULÉ = quantité × coût unitaire) +
+     * lien movement.transactionId + événement PURCHASE. Même pattern que
+     * InfrastructureRepository.completeTask : tout ou rien, changelog par entité.
+     * Refus : stock introuvable/supprimé, quantité non finie ou ≤ 0, coût non fini ou < 0,
+     * date future, partenaire inexistant. Sans dépense, le mouvement reste tracé seul.
+     */
+    suspend fun recordFeedPurchase(
+        stockId: String,
+        quantityKg: Double,
+        unitCost: Double?,
+        date: LocalDate,
+        partnerId: String?,
+        recordExpense: Boolean,
+        currency: String,
+        label: String?,
+    ): AppResult<FeedStockMovement>
+
+    /**
+     * DISTRIBUTION DE RATION PAR LOT/ANIMAL en UNE transaction : pour chaque ingrédient,
+     * quantité = kg/j/tête × [headCount], distribution tracée + mouvement OUT valorisé au
+     * prix de l'aliment + stock décrémenté + alerte seuil dédupliquée.
+     * [stockByFeedstuff] (aliment → stock) prime ; sinon sélection automatique du stock
+     * actif le plus rempli de l'aliment. Refus ATOMIQUE (aucune écriture partielle) :
+     * ration vide/inexistante, cible absente, effectif < 1, date future, stock manquant,
+     * stock ne correspondant pas à l'aliment, ou stock insuffisant pour le total cumulé.
+     */
+    suspend fun distributeRation(
+        rationId: String,
+        lotId: String?,
+        animalId: String?,
+        headCount: Int,
+        date: LocalDate,
+        stockByFeedstuff: Map<String, String> = emptyMap(),
+    ): AppResult<List<FeedDistribution>>
 }
 
 /**

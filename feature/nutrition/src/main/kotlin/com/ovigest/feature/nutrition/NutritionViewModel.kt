@@ -3,13 +3,17 @@ package com.ovigest.feature.nutrition
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ovigest.core.common.id.newUuid
+import com.ovigest.core.common.input.NumberInput
 import com.ovigest.core.common.result.AppResult
 import com.ovigest.core.common.time.AppClock
 import com.ovigest.core.domain.model.*
 import com.ovigest.core.domain.repository.AnimalFilter
+import com.ovigest.core.domain.repository.EconomicsRepository
 import com.ovigest.core.domain.repository.FlockRepository
 import com.ovigest.core.domain.repository.GrowthRepository
 import com.ovigest.core.domain.repository.NutritionRepository
+import com.ovigest.core.domain.repository.ReproductionRepository
+import com.ovigest.core.domain.repository.SettingsRepository
 import com.ovigest.core.zootech.NutrientRequirements
 import com.ovigest.core.zootech.NutritionRequirements
 import com.ovigest.core.zootech.RequirementsInput
@@ -20,7 +24,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -28,8 +34,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
-import com.ovigest.core.common.input.NumberInput
 
 data class NutritionUiState(
     val feedstuffs: List<Feedstuff> = emptyList(),
@@ -44,6 +50,12 @@ data class NutritionUiState(
     val lots: List<Lot> = emptyList(),
     val locations: List<FarmLocation> = emptyList(),
     val errorKey: String? = null,
+    // ---- LOT N2 : autonomie, valorisation, achats, distribution par effectif ----
+    val currencyCode: String = "TND",
+    val partners: List<Partner> = emptyList(),
+    val autonomies: Map<String, StockAutonomy> = emptyMap(),
+    val consumptionSummary: ConsumptionSummary? = null,
+    val lotHeadCounts: Map<String, Int> = emptyMap(),
 )
 
 /** Formulaire du calculateur de besoins (valeurs en texte : virgule ou point acceptés). */
@@ -65,8 +77,35 @@ data class RequirementsState(
 )
 
 /**
+ * LOT N2 — brouillon de distribution de ration par effectif (aperçu avant confirmation).
+ * [selectedStocks] : aliment → stock choisi (vide = sélection automatique du plus rempli).
+ */
+data class BatchDistributionDraft(
+    val rationId: String,
+    val rationName: String,
+    val ingredients: List<BatchIngredient>,
+    val selectedStocks: Map<String, String> = emptyMap(),
+    val lotId: String? = null,
+    val animalId: String? = null,
+    val headCountText: String = "1",
+    val date: LocalDate,
+    val busy: Boolean = false,
+)
+
+/**
  * Module Nutrition : écritures via NutritionRepository (transactions, mouvements tracés,
  * alertes seuil dédupliquées). Calculs de besoins/évaluation délégués au moteur zootechnique pur.
+ *
+ * LOT N2 — valeur professionnelle ajoutée :
+ * - achats d'aliments comptabilisés (mouvement IN valorisé + dépense FEED optionnelle,
+ *   transactionnel via le repository — pattern completeTask) ;
+ * - distribution d'une ration à un lot/animal en UNE opération atomique (quantités ×
+ *   effectif, stocks décrémentés, mouvements OUT valorisés) ;
+ * - autonomie des stocks depuis la consommation OUT tracée (30 j) et synthèse de
+ *   consommation valorisée (NutritionPlanning, pur, testé) ;
+ * - préremplissage des besoins depuis la reproduction (portée du diagnostic, fin de
+ *   gestation si mise bas prévue ≤ 42 j) en plus de la dernière pesée.
+ * Aucune signature existante modifiée : les autres onglets/modules sont inchangés.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -74,14 +113,27 @@ class NutritionViewModel @Inject constructor(
     private val repository: NutritionRepository,
     private val growthRepository: GrowthRepository,
     private val flockRepository: FlockRepository,
+    private val reproductionRepository: ReproductionRepository,
+    economicsRepository: EconomicsRepository,
+    settingsRepository: SettingsRepository,
     private val clock: AppClock,
 ) : ViewModel() {
+
+    private companion object {
+        /** Fin de gestation = 6 dernières semaines avant la mise bas prévue (modèle de besoins). */
+        const val LATE_GESTATION_DAYS = 42L
+    }
 
     private val _errorKey = MutableStateFlow<String?>(null)
     private val selectedStock = MutableStateFlow<String?>(null)
     private val movements = selectedStock.flatMapLatest { id ->
         if (id == null) flowOf(emptyList()) else repository.observeMovements(id)
     }
+
+    /** Fenêtre d'observation de la consommation (figée à l'ouverture du module, 30 j). */
+    private val windowStart: LocalDate =
+        clock.now().atZone(ZoneId.systemDefault()).toLocalDate().minusDays(NutritionPlanning.CONSUMPTION_WINDOW_DAYS - 1)
+    private val outMovements = repository.observeOutMovementsSince(windowStart)
 
     private data class CoreData(
         val feedstuffs: List<Feedstuff>,
@@ -96,6 +148,15 @@ class NutritionViewModel @Inject constructor(
         val animals: List<Pair<String, String>>,
         val lots: List<Lot>,
         val locations: List<FarmLocation>,
+        val lotHeadCounts: Map<String, Int>,
+    )
+
+    private data class Controls(
+        val movements: List<FeedStockMovement>,
+        val selectedStockId: String?,
+        val errorKey: String?,
+        val currencyCode: String,
+        val partners: List<Partner>,
     )
 
     val state: StateFlow<NutritionUiState> = combine(
@@ -114,20 +175,48 @@ class NutritionViewModel @Inject constructor(
             flockRepository.observeLots(),
             flockRepository.observeLocations(),
         ) { links, animals, lots, locations ->
-            ReferenceData(links.associate { it.id to it.code }, animals.map { it.id to it.internalCode }, lots, locations)
+            ReferenceData(
+                links.associate { it.id to it.code },
+                animals.map { it.id to it.internalCode },
+                lots,
+                locations,
+                animals.mapNotNull { it.lotId }.groupingBy { it }.eachCount(),
+            )
         },
-        movements,
-        selectedStock,
-        _errorKey,
-    ) { core, refs, currentMovements, selected, error ->
-        NutritionUiState(
+        outMovements,
+        combine(
+            movements,
+            selectedStock,
+            _errorKey,
+            settingsRepository.observePreferences(),
+            economicsRepository.observePartners(),
+        ) { currentMovements, selected, error, prefs, partners ->
+            Controls(currentMovements, selected, error, prefs.currencyCode, partners)
+        },
+    ) { core, refs, out, controls ->
+        buildState(core, refs, out, controls)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NutritionUiState())
+
+    private fun buildState(
+        core: CoreData,
+        refs: ReferenceData,
+        out: List<FeedStockMovement>,
+        controls: Controls,
+    ): NutritionUiState {
+        val today = clock.now().atZone(ZoneId.systemDefault()).toLocalDate()
+        return NutritionUiState(
             feedstuffs = core.feedstuffs, stocks = core.stocks, lowStockIds = core.lowStockIds,
             rations = core.rations, distributions = core.distributions,
-            movements = currentMovements, selectedStockId = selected,
+            movements = controls.movements, selectedStockId = controls.selectedStockId,
             codes = refs.codes, animals = refs.animals, lots = refs.lots, locations = refs.locations,
-            errorKey = error,
+            errorKey = controls.errorKey,
+            currencyCode = controls.currencyCode,
+            partners = controls.partners,
+            autonomies = NutritionPlanning.stockAutonomies(core.stocks, out, today).associateBy { it.stockId },
+            consumptionSummary = NutritionPlanning.consumptionSummary(core.distributions, core.stocks, core.feedstuffs, today),
+            lotHeadCounts = refs.lotHeadCounts,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NutritionUiState())
+    }
 
     // ---- Calculateur de besoins (modèle indicatif, résultat ESTIMATED) ----
 
@@ -138,16 +227,38 @@ class NutritionViewModel @Inject constructor(
 
     fun updateForm(transform: (RequirementsForm) -> RequirementsForm) = _form.update(transform)
 
-    /** Préremplit poids (dernière pesée, sinon poids naissance), sexe et statut depuis un animal. */
+    /**
+     * Préremplit poids (dernière pesée, sinon poids naissance), sexe et statut depuis un animal.
+     * LOT N2 — reproduction → nutrition : dernier diagnostic POSITIF → portée estimée
+     * (simple 1 / double 2 / multiple 3) + fin de gestation si la mise bas prévue est
+     * dans ≤ 42 jours (6 dernières semaines, cohérent avec le modèle de besoins).
+     */
     fun prefillFromAnimal(animalId: String) {
         viewModelScope.launch {
             val animal = flockRepository.getAnimal(animalId) ?: return@launch
             val weight = growthRepository.latestWeighing(animalId)?.weightKg ?: animal.birthWeightKg
+            val positiveCheck = reproductionRepository.observePregnancyChecks(animalId).first()
+                .filter {
+                    it.deletedAt == null &&
+                        (it.result == PregnancyResult.SINGLE || it.result == PregnancyResult.DOUBLE || it.result == PregnancyResult.MULTIPLE)
+                }
+                .maxByOrNull { it.checkDate }
+            val litter = when (positiveCheck?.result) {
+                PregnancyResult.SINGLE -> 1
+                PregnancyResult.DOUBLE -> 2
+                PregnancyResult.MULTIPLE -> 3
+                else -> null
+            }
+            val today = clock.now().atZone(ZoneId.systemDefault()).toLocalDate()
+            val expected = positiveCheck?.expectedKindlingDate
+            val late = expected != null && !expected.isBefore(today) && !expected.isAfter(today.plusDays(LATE_GESTATION_DAYS))
             _form.update {
                 it.copy(
                     weightText = weight?.toString() ?: it.weightText,
                     sex = animal.sex,
                     status = animal.physiologicalStatus,
+                    litterText = litter?.toString() ?: it.litterText,
+                    lateGestation = if (animal.physiologicalStatus == PhysiologicalStatus.PREGNANT) late else it.lateGestation,
                 )
             }
         }
@@ -218,7 +329,7 @@ class NutritionViewModel @Inject constructor(
     // ---- Stocks & mouvements ----
 
     fun saveStock(id: String?, feedstuffId: String, locationId: String?, qtyText: String, thresholdText: String) {
-        val qty = com.ovigest.core.common.input.NumberInput.nonNegative(qtyText)
+        val qty = NumberInput.nonNegative(qtyText)
         if (qty == null) { _errorKey.value = "error_stock_quantity_invalid"; return }
         val threshold = thresholdText.trim().replace(',', '.').toDoubleOrNull()
         if (thresholdText.isNotBlank() && threshold == null) { _errorKey.value = "error_threshold_invalid"; return }
@@ -239,7 +350,7 @@ class NutritionViewModel @Inject constructor(
 
     /** Mouvement transactionnel : quantité mise à jour + alerte seuil dédupliquée par le repository. */
     fun recordMovement(stockId: String, type: StockMovementType, qtyText: String, date: LocalDate) {
-        val qty = com.ovigest.core.common.input.NumberInput.nonNegative(qtyText)
+        val qty = NumberInput.nonNegative(qtyText)
         if (qty == null) { _errorKey.value = "error_quantity_positive"; return }
         launchResult {
             val now = clock.now()
@@ -249,6 +360,32 @@ class NutritionViewModel @Inject constructor(
                     movementDate = date, unitCost = null, transactionId = null, notes = null,
                     createdAt = now, updatedAt = now, deletedAt = null,
                 )
+            )
+        }
+    }
+
+    /**
+     * LOT N2 — ACHAT d'aliment : entrée de stock valorisée + dépense FEED optionnelle
+     * (devise active des réglages). Le repository recalcule le montant et garantit
+     * l'atomicité mouvement + dépense + événement.
+     */
+    fun recordPurchase(
+        stockId: String,
+        qtyText: String,
+        unitCostText: String,
+        date: LocalDate,
+        partnerId: String?,
+        recordExpense: Boolean,
+    ) {
+        val qty = NumberInput.positive(qtyText)
+        if (qty == null) { _errorKey.value = "error_quantity_positive"; return }
+        val unitCost = if (unitCostText.isBlank()) null else NumberInput.nonNegative(unitCostText)
+        if (unitCostText.isNotBlank() && unitCost == null) { _errorKey.value = "error_cost_invalid"; return }
+        launchResult {
+            repository.recordFeedPurchase(
+                stockId = stockId, quantityKg = qty, unitCost = unitCost, date = date,
+                partnerId = partnerId, recordExpense = recordExpense,
+                currency = state.value.currencyCode, label = null,
             )
         }
     }
@@ -287,11 +424,83 @@ class NutritionViewModel @Inject constructor(
 
     fun deleteRation(id: String) = launchResult { repository.deleteRation(id) }
 
+    // ---- LOT N2 : distribution de ration par effectif (aperçu puis confirmation atomique) ----
+
+    private val _batch = MutableStateFlow<BatchDistributionDraft?>(null)
+    val batch: StateFlow<BatchDistributionDraft?> = _batch.asStateFlow()
+
+    /** Ouvre l'aperçu : ingrédients chargés, stocks présélectionnés (le plus rempli par aliment). */
+    fun openBatch(rationId: String) {
+        viewModelScope.launch {
+            val ration = state.value.rations.firstOrNull { it.id == rationId } ?: return@launch
+            val ingredients = repository.rationIngredients(rationId)
+            if (ingredients.isEmpty()) { _errorKey.value = "error_ration_empty_ingredients"; return@launch }
+            val stocks = state.value.stocks
+            _batch.value = BatchDistributionDraft(
+                rationId = rationId,
+                rationName = ration.name,
+                ingredients = ingredients.map { BatchIngredient(it.feedstuffId, it.quantityKgPerDay) },
+                selectedStocks = ingredients.mapNotNull { ing ->
+                    NutritionPlanning.bestStockFor(ing.feedstuffId, stocks)?.id?.let { ing.feedstuffId to it }
+                }.toMap(),
+                date = clock.now().atZone(ZoneId.systemDefault()).toLocalDate(),
+            )
+        }
+    }
+
+    fun updateBatch(transform: (BatchDistributionDraft) -> BatchDistributionDraft) {
+        _batch.update { draft -> draft?.let(transform) }
+    }
+
+    /** Sélection du lot : effectif prérempli avec le nombre d'animaux VIVANTS du lot. */
+    fun selectBatchLot(lotId: String?) {
+        _batch.update { draft ->
+            draft?.copy(
+                lotId = lotId,
+                headCountText = lotId?.let { state.value.lotHeadCounts[it] }?.takeIf { it > 0 }?.toString()
+                    ?: draft.headCountText,
+            )
+        }
+    }
+
+    fun selectBatchStock(feedstuffId: String, stockId: String?) {
+        _batch.update { draft ->
+            draft?.copy(
+                selectedStocks = if (stockId == null) draft.selectedStocks - feedstuffId else draft.selectedStocks + (feedstuffId to stockId),
+            )
+        }
+    }
+
+    fun closeBatch() { _batch.value = null }
+
+    /** Confirmation : UNE écriture transactionnelle (distributions + stocks + mouvements + événement). */
+    fun confirmBatch() {
+        val draft = _batch.value ?: return
+        if (draft.busy) return
+        val headCount = draft.headCountText.trim().toIntOrNull()
+        if (headCount == null || headCount < 1) { _errorKey.value = "error_head_count_invalid"; return }
+        if (draft.lotId == null && draft.animalId == null) { _errorKey.value = "error_distribution_target"; return }
+        viewModelScope.launch {
+            _batch.update { it?.copy(busy = true) }
+            val result = repository.distributeRation(
+                rationId = draft.rationId, lotId = draft.lotId, animalId = draft.animalId,
+                headCount = headCount, date = draft.date, stockByFeedstuff = draft.selectedStocks,
+            )
+            when (result) {
+                is AppResult.Success -> _batch.value = null
+                is AppResult.Failure -> {
+                    _errorKey.value = result.error.messageKey
+                    _batch.update { it?.copy(busy = false) }
+                }
+            }
+        }
+    }
+
     // ---- Distributions ----
 
     /** Distribution transactionnelle : sortie de stock + mouvement OUT tracé + alerte éventuelle. */
     fun recordDistribution(rationId: String?, stockId: String?, lotId: String?, animalId: String?, date: LocalDate, qtyText: String) {
-        val qty = com.ovigest.core.common.input.NumberInput.nonNegative(qtyText)
+        val qty = NumberInput.nonNegative(qtyText)
         if (qty == null || qty <= 0.0) { _errorKey.value = "error_quantity_positive"; return }
         if (lotId == null && animalId == null) { _errorKey.value = "error_distribution_target"; return }
         launchResult {

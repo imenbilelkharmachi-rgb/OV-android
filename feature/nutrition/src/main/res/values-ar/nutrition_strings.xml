@@ -1,5 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT N1 — وحدات وحدة التغذية (العربية). -->
+<!-- LOT N1/N2 — التغذية: الوحدات، استقلالية المخزون، المشتريات المحاسبية، التوزيع حسب العدد.
+     مفاتيح خاصة بالوحدة (تُحل عبر R الخاص بالميزة؛ مفاتيح الأخطاء تُحل ديناميكيًا
+     بواسطة ErrorText، نمط error_location_cycle). -->
 <resources>
     <string name="nutrition_unit_kg_per_day">كغ/يوم</string>
+
+    <!-- استقلالية المخزون (استهلاك OUT المسجل، نافذة 30 يومًا) -->
+    <string name="nutrition_stock_autonomy">المخزون المتبقي (تقدير)</string>
+    <string name="nutrition_stock_autonomy_days">%1$s يوم</string>
+    <string name="nutrition_stock_autonomy_unknown">غير قابل للتقدير (لا استهلاك مسجل)</string>
+    <string name="nutrition_stock_autonomy_critical">نفاد ≤ 7 أيام</string>
+    <string name="nutrition_stock_autonomy_low">إعادة تموين ≤ 21 يومًا</string>
+
+    <!-- شراء العلف: إدخال مقيم + مصروف تغذية اختياري -->
+    <string name="nutrition_purchase_add">شراء / إدخال</string>
+    <string name="nutrition_purchase_unit_cost">التكلفة للوحدة (لكل كغ)</string>
+    <string name="nutrition_purchase_total">إجمالي الشراء</string>
+    <string name="nutrition_purchase_record_expense">تسجيل كمصروف (تغذية)</string>
+    <string name="nutrition_purchase_partner">المورّد (اختياري)</string>
+    <string name="nutrition_purchase_expense_linked">مصروف مرتبط</string>
+
+    <!-- الاستهلاك المقيم -->
+    <string name="nutrition_distribution_cost">التكلفة</string>
+    <string name="nutrition_consumption_title">الاستهلاك (آخر 30 يومًا)</string>
+    <string name="nutrition_consumption_count">التوزيعات</string>
+    <string name="nutrition_consumption_kg">إجمالي الكمية الموزعة (كغ)</string>
+    <string name="nutrition_consumption_dm">المادة الجافة (كغ)</string>
+    <string name="nutrition_consumption_cost">التكلفة المقدرة</string>
+    <string name="nutrition_consumption_cost_per_day">متوسط التكلفة / يوم</string>
+    <string name="nutrition_consumption_partial">تكلفة جزئية: %1$d/%2$d توزيعات مقيمة (أسعار ناقصة).</string>
+
+    <!-- توزيع الحصة حسب عدد الرؤوس -->
+    <string name="nutrition_batch_distribute">توزيع</string>
+    <string name="nutrition_batch_title">توزيع حصة</string>
+    <string name="nutrition_batch_head_count">عدد الرؤوس</string>
+    <string name="nutrition_batch_per_head">كغ/يوم/رأس</string>
+    <string name="nutrition_batch_total_kg">إجمالي الكمية الموزعة (كغ)</string>
+    <string name="nutrition_batch_total_dm">إجمالي المادة الجافة (كغ)</string>
+    <string name="nutrition_batch_total_cost">التكلفة الإجمالية</string>
+    <string name="nutrition_batch_cost_per_head">التكلفة / رأس</string>
+    <string name="nutrition_batch_stock">المخزون</string>
+    <string name="nutrition_batch_available">المتوفر: %1$s كغ</string>
+    <string name="nutrition_batch_insufficient">المخزون غير كافٍ</string>
+    <string name="nutrition_batch_no_stock">لا مخزون لهذا العلف</string>
+    <string name="nutrition_batch_target_hint">اختر قطيعًا أو حيوانًا.</string>
+
+    <!-- تقييم الحصة: سعة الاستهلاك -->
+    <string name="flag_dm_intake_exceeded">الحصة غير قابلة للاستهلاك (مادة جافة > السعة)</string>
+
+    <!-- أخطاء métier (مفاتيح ثابتة، تُحل ديناميكيًا بواسطة ErrorText) -->
+    <string name="error_head_count_invalid">عدد الرؤوس يجب أن يكون عددًا صحيحًا لا يقل عن 1.</string>
+    <string name="error_ration_empty_ingredients">الحصة لا تحتوي على أي مكون.</string>
+    <string name="error_stock_insufficient">مخزون غير كافٍ لأحد أعلاف الحصة: أُلغيت العملية.</string>
+    <string name="error_feed_stock_missing">لا مخزون نشط لأحد أعلاف الحصة: أنشئ مخزونًا.</string>
+    <string name="error_stock_feed_mismatch">المخزون المختار لا يطابق علف المكوّن.</string>
+
+    <!-- أحداث مسجلة (مفاتيح ثابتة، عقد المزامنة) -->
+    <string name="event_feed_purchase">شراء علف</string>
+    <string name="event_ration_distributed">توزيع حصة</string>
 </resources>

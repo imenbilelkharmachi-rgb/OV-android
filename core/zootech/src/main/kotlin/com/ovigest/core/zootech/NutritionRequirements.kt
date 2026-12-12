@@ -62,6 +62,14 @@ enum class RationFlag {
     CA_P_RATIO_LOW, CA_P_RATIO_HIGH,
     CALCIUM_DEFICIT, PHOSPHORUS_DEFICIT,
     MINERAL_DATA_MISSING,
+
+    /**
+     * LOT N2 — la ration dépasse la capacité d'ingestion physique estimée
+     * (MS totale > CMS estimé × 1,10). Une ration non ingestible ne peut pas
+     * couvrir les besoins, même si ses totaux théoriques sont corrects.
+     * Valeur AJOUTÉE en fin d'enum : aucune valeur existante renommée/déplacée.
+     */
+    DM_INTAKE_EXCEEDED,
 }
 
 data class RationEvaluation(
@@ -91,6 +99,9 @@ data class RationEvaluation(
  *   Phosphore = Ca / 1,5 (ratio Ca:P cible 1,5:1, plage acceptable ~1,2–2,5)
  */
 object NutritionRequirements {
+
+    /** LOT N2 — tolérance au-delà du CMS estimé avant de juger la ration non ingestible. */
+    const val INTAKE_CAPACITY_TOLERANCE = 1.10
 
     fun estimate(input: RequirementsInput): ZootechResult<NutrientRequirements> {
         if (input.weightKg <= 0.0) return invalidInput()
@@ -181,6 +192,8 @@ object NutritionRequirements {
      * ratio Ca:P, couvertures énergie/protéines et alertes de déséquilibre.
      * Seuils : énergie déficit < 95 % / excès > 115 % ; protéines déficit < 95 % / excès > 130 % ;
      * Ca:P bas < 1,2 / haut > 2,5 ; minéraux déficitaires < 90 % du besoin.
+     * LOT N2 : drapeau DM_INTAKE_EXCEEDED si la MS totale dépasse la capacité
+     * d'ingestion estimée × [INTAKE_CAPACITY_TOLERANCE] (ration physiquement non ingestible).
      */
     fun evaluateRation(
         ingredients: List<RationIngredientInput>,
@@ -228,6 +241,9 @@ object NutritionRequirements {
         }
         if (requirements.calciumGPerDay > 0.0 && ca < requirements.calciumGPerDay * 0.9) flags += RationFlag.CALCIUM_DEFICIT
         if (requirements.phosphorusGPerDay > 0.0 && p < requirements.phosphorusGPerDay * 0.9) flags += RationFlag.PHOSPHORUS_DEFICIT
+        if (requirements.dryMatterIntakeKg > 0.0 && dm > requirements.dryMatterIntakeKg * INTAKE_CAPACITY_TOLERANCE) {
+            flags += RationFlag.DM_INTAKE_EXCEEDED
+        }
 
         return ZootechResult.Calculated(
             RationEvaluation(totals, caPRatio, energyCoverage, proteinCoverage, flags),
@@ -242,5 +258,23 @@ object NutritionRequirements {
     fun seasonalDryMatterNeedKg(dailyDmPerHeadKg: Double, headCount: Int, days: Int): ZootechResult<Double> {
         if (dailyDmPerHeadKg < 0.0 || headCount < 0 || days < 0) return invalidInput()
         return ZootechResult.Calculated(dailyDmPerHeadKg * headCount * days, Units.KG_DM)
+    }
+
+    /**
+     * LOT N2 — autonomie d'un stock d'aliment (CALCULATED) :
+     * jours restants = quantité en stock / consommation journalière moyenne observée.
+     * - entrées non finies ou négatives → INVALID_INPUT ;
+     * - consommation nulle → ZERO_DENOMINATOR (pas de prévision inventée :
+     *   un stock sans consommation tracée n'a pas d'autonomie mesurable) ;
+     * - stock nul avec consommation > 0 → 0 jour (rupture immédiate).
+     * La consommation moyenne est fournie par l'appelant (mouvements OUT tracés) ;
+     * le moteur reste pur et ne lit aucune base.
+     */
+    fun stockAutonomyDays(quantityKg: Double, dailyConsumptionKg: Double): ZootechResult<Double> {
+        if (!quantityKg.isFinite() || !dailyConsumptionKg.isFinite() ||
+            quantityKg < 0.0 || dailyConsumptionKg < 0.0
+        ) return invalidInput()
+        if (dailyConsumptionKg == 0.0) return zeroDenominator()
+        return ZootechResult.Calculated(quantityKg / dailyConsumptionKg, Units.DAYS)
     }
 }

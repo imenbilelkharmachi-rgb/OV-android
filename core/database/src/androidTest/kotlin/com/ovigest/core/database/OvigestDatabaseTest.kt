@@ -68,7 +68,7 @@ class OvigestDatabaseTest {
         flock = FlockRepositoryImpl(db.flockDao(), db.eventDao(), writer)
         reproduction = ReproductionRepositoryImpl(db.reproductionDao(), db.flockDao(), db.breedDao(), db.growthDao(), db.eventDao(), writer)
         health = HealthRepositoryImpl(db.healthDao(), db.flockDao(), db.eventDao(), writer)
-        nutrition = NutritionRepositoryImpl(db.nutritionDao(), db.eventDao(), writer)
+        nutrition = NutritionRepositoryImpl(db.nutritionDao(), db.eventDao(), db.economicsDao(), writer)
         economics = EconomicsRepositoryImpl(db.economicsDao(), db.flockDao(), db.eventDao(), db.productionDao(), writer)
     }
 

@@ -4,6 +4,7 @@ import androidx.room.*
 import com.ovigest.core.database.entity.*
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
+import java.time.LocalDate
 
 @Dao
 interface NutritionDao {
@@ -46,6 +47,10 @@ interface NutritionDao {
     @Query("SELECT * FROM feed_stocks WHERE deletedAt IS NULL AND minThresholdKg IS NOT NULL AND quantityKg <= minThresholdKg")
     fun observeLowStocks(): Flow<List<FeedStockEntity>>
 
+    /** LOT N2 — stocks actifs d'un aliment, le plus rempli d'abord (départage déterministe par id). */
+    @Query("SELECT * FROM feed_stocks WHERE feedstuffId = :feedstuffId AND deletedAt IS NULL ORDER BY quantityKg DESC, id ASC")
+    suspend fun activeStocksForFeedstuff(feedstuffId: String): List<FeedStockEntity>
+
     @Query("UPDATE feed_stocks SET quantityKg = :quantity, updatedAt = :now, syncVersion = :version, updatedByDeviceId = :deviceId WHERE id = :id")
     suspend fun setStockQuantity(id: String, quantity: Double, now: Instant, version: Long, deviceId: String)
 
@@ -58,6 +63,10 @@ interface NutritionDao {
 
     @Query("SELECT * FROM feed_stock_movements WHERE feedStockId = :stockId AND deletedAt IS NULL ORDER BY movementDate DESC")
     fun observeMovements(stockId: String): Flow<List<FeedStockMovementEntity>>
+
+    /** LOT N2 — mouvements OUT tracés depuis une date (consommation observée → autonomie/valorisation). */
+    @Query("SELECT * FROM feed_stock_movements WHERE type = 'OUT' AND deletedAt IS NULL AND movementDate >= :from ORDER BY movementDate DESC")
+    fun observeOutMovementsSince(from: LocalDate): Flow<List<FeedStockMovementEntity>>
 
     // ---- Rations ----
     @Insert(onConflict = OnConflictStrategy.ABORT)

@@ -76,7 +76,7 @@ class Lot1ProductionInfraEconomicsTest {
         production = ProductionRepositoryImpl(db.productionDao(), db.flockDao(), db.eventDao(), db.economicsDao(), writer)
         economics = EconomicsRepositoryImpl(db.economicsDao(), db.flockDao(), db.eventDao(), db.productionDao(), writer)
         infra = InfrastructureRepositoryImpl(db.infrastructureDao(), db.flockDao(), db.nutritionDao(), db.economicsDao(), db.eventDao(), writer)
-        nutrition = NutritionRepositoryImpl(db.nutritionDao(), db.eventDao(), writer)
+        nutrition = NutritionRepositoryImpl(db.nutritionDao(), db.eventDao(), db.economicsDao(), writer)
         reproduction = ReproductionRepositoryImpl(db.reproductionDao(), db.flockDao(), db.breedDao(), db.growthDao(), db.eventDao(), writer)
     }
 

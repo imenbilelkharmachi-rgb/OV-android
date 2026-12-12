@@ -1,5 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT N1 — Nutrition module units (English). -->
+<!-- LOT N1/N2 — Nutrition: units, autonomy, accounted purchases, batch distribution.
+     Module-local keys (resolved via the feature R; error keys are resolved
+     dynamically by ErrorText, pattern error_location_cycle). -->
 <resources>
     <string name="nutrition_unit_kg_per_day">kg/day</string>
+
+    <!-- Stock autonomy (traced OUT consumption, 30-day window) -->
+    <string name="nutrition_stock_autonomy">Estimated autonomy</string>
+    <string name="nutrition_stock_autonomy_days">%1$s d</string>
+    <string name="nutrition_stock_autonomy_unknown">Autonomy not estimable (no consumption recorded)</string>
+    <string name="nutrition_stock_autonomy_critical">Stockout ≤ 7 d</string>
+    <string name="nutrition_stock_autonomy_low">Reorder ≤ 21 d</string>
+
+    <!-- Feed purchase: valued intake + optional FEED expense -->
+    <string name="nutrition_purchase_add">Purchase / intake</string>
+    <string name="nutrition_purchase_unit_cost">Unit cost (per kg)</string>
+    <string name="nutrition_purchase_total">Purchase total</string>
+    <string name="nutrition_purchase_record_expense">Record as expense (Feed)</string>
+    <string name="nutrition_purchase_partner">Supplier (optional)</string>
+    <string name="nutrition_purchase_expense_linked">Linked expense</string>
+
+    <!-- Valued consumption -->
+    <string name="nutrition_distribution_cost">Cost</string>
+    <string name="nutrition_consumption_title">Consumption (last 30 days)</string>
+    <string name="nutrition_consumption_count">Distributions</string>
+    <string name="nutrition_consumption_kg">Total distributed (kg)</string>
+    <string name="nutrition_consumption_dm">Dry matter (kg)</string>
+    <string name="nutrition_consumption_cost">Valued cost</string>
+    <string name="nutrition_consumption_cost_per_day">Average cost / day</string>
+    <string name="nutrition_consumption_partial">Partial cost: %1$d/%2$d distributions valued (missing prices).</string>
+
+    <!-- Ration distribution by head count -->
+    <string name="nutrition_batch_distribute">Distribute</string>
+    <string name="nutrition_batch_title">Ration distribution</string>
+    <string name="nutrition_batch_head_count">Head count</string>
+    <string name="nutrition_batch_per_head">kg/day/head</string>
+    <string name="nutrition_batch_total_kg">Total to distribute (kg)</string>
+    <string name="nutrition_batch_total_dm">Total dry matter (kg)</string>
+    <string name="nutrition_batch_total_cost">Total cost</string>
+    <string name="nutrition_batch_cost_per_head">Cost / head</string>
+    <string name="nutrition_batch_stock">Stock</string>
+    <string name="nutrition_batch_available">Available: %1$s kg</string>
+    <string name="nutrition_batch_insufficient">Insufficient stock</string>
+    <string name="nutrition_batch_no_stock">No stock for this feed</string>
+    <string name="nutrition_batch_target_hint">Select a lot or an animal.</string>
+
+    <!-- Ration evaluation: intake capacity -->
+    <string name="flag_dm_intake_exceeded">Ration not ingestible (DM > capacity)</string>
+
+    <!-- Business errors (stable keys, dynamically resolved by ErrorText) -->
+    <string name="error_head_count_invalid">Head count must be an integer of at least 1.</string>
+    <string name="error_ration_empty_ingredients">The ration has no ingredients.</string>
+    <string name="error_stock_insufficient">Insufficient stock for a ration feed: operation cancelled.</string>
+    <string name="error_feed_stock_missing">No active stock for a ration feed: create a stock.</string>
+    <string name="error_stock_feed_mismatch">The selected stock does not match the ingredient feed.</string>
+
+    <!-- Logged events (stable keys, sync contract) -->
+    <string name="event_feed_purchase">Feed purchase</string>
+    <string name="event_ration_distributed">Ration distributed</string>
 </resources>

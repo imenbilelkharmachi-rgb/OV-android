@@ -15,14 +15,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ovigest.core.common.format.Formatters
+import com.ovigest.core.common.input.NumberInput
 import com.ovigest.core.designsystem.R as R
 import com.ovigest.core.designsystem.component.*
 import com.ovigest.core.domain.model.*
+import com.ovigest.feature.nutrition.R as NutritionR
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.util.Locale
 
-/** Module Nutrition : aliments, stocks + mouvements, rations évaluées, besoins, distributions. */
+/**
+ * Module Nutrition : aliments, stocks + mouvements, rations évaluées, besoins, distributions.
+ * LOT N2 : autonomie des stocks, achats comptabilisés (entrée valorisée + dépense FEED),
+ * synthèse de consommation valorisée et coût de chaque distribution.
+ */
 @Composable
 fun NutritionScreen(viewModel: NutritionViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -145,6 +151,7 @@ internal fun StocksTab(state: NutritionUiState, viewModel: NutritionViewModel) {
     var editing by remember { mutableStateOf<FeedStock?>(null) }
     var deleting by remember { mutableStateOf<FeedStock?>(null) }
     var moving by remember { mutableStateOf<FeedStock?>(null) }
+    var purchasing by remember { mutableStateOf<FeedStock?>(null) }
     var history by remember { mutableStateOf<FeedStock?>(null) }
     val locale = Locale.getDefault()
     fun feedName(stock: FeedStock): String =
@@ -171,7 +178,32 @@ internal fun StocksTab(state: NutritionUiState, viewModel: NutritionViewModel) {
                     }
                     InfoRow(stringResource(R.string.stock_quantity), Formatters.number(stock.quantityKg, locale, 1))
                     stock.minThresholdKg?.let { InfoRow(stringResource(R.string.stock_threshold), Formatters.number(it, locale, 1)) }
+                    // LOT N2 — autonomie estimée depuis la consommation OUT tracée (30 j).
+                    val autonomy = state.autonomies[stock.id]
+                    if (autonomy != null && autonomy.daysLeft != null) {
+                        InfoRow(
+                            stringResource(NutritionR.string.nutrition_stock_autonomy),
+                            stringResource(NutritionR.string.nutrition_stock_autonomy_days, Formatters.number(autonomy.daysLeft, locale, 0)),
+                        )
+                        when (autonomy.level) {
+                            AutonomyLevel.CRITICAL -> AssistChip(
+                                onClick = {},
+                                label = { Text(stringResource(NutritionR.string.nutrition_stock_autonomy_critical), color = MaterialTheme.colorScheme.error) },
+                            )
+                            AutonomyLevel.LOW -> AssistChip(
+                                onClick = {},
+                                label = { Text(stringResource(NutritionR.string.nutrition_stock_autonomy_low)) },
+                            )
+                            else -> Unit
+                        }
+                    } else if (autonomy != null) {
+                        Text(
+                            stringResource(NutritionR.string.nutrition_stock_autonomy_unknown),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { purchasing = stock }) { Text(stringResource(NutritionR.string.nutrition_purchase_add)) }
                         TextButton(onClick = { moving = stock }) { Text(stringResource(R.string.movement_add)) }
                         TextButton(onClick = { viewModel.selectStock(stock.id); history = stock }) { Text(stringResource(R.string.movement_history)) }
                         TextButton(onClick = { editing = stock }) { Text(stringResource(R.string.edit)) }
@@ -187,8 +219,17 @@ internal fun StocksTab(state: NutritionUiState, viewModel: NutritionViewModel) {
     moving?.let { stock ->
         MovementDialog(feedName(stock), onSave = { type, qty, date -> viewModel.recordMovement(stock.id, type, qty, date) }, onDismiss = { moving = null })
     }
+    purchasing?.let { stock ->
+        PurchaseDialog(
+            stock = stock, state = state,
+            onSave = { qty, unitCost, date, partnerId, recordExpense ->
+                viewModel.recordPurchase(stock.id, qty, unitCost, date, partnerId, recordExpense)
+            },
+            onDismiss = { purchasing = null },
+        )
+    }
     history?.let { stock ->
-        MovementHistoryDialog(feedName(stock), state.movements, onDismiss = { viewModel.selectStock(null); history = null })
+        MovementHistoryDialog(feedName(stock), state.movements, state.currencyCode, onDismiss = { viewModel.selectStock(null); history = null })
     }
     deleting?.let { stock ->
         ConfirmDialog(stringResource(R.string.stock_delete), stringResource(R.string.stock_delete_message),
@@ -270,8 +311,78 @@ private fun MovementDialog(
     )
 }
 
+/**
+ * LOT N2 — ACHAT d'aliment : quantité + coût unitaire (prérempli du prix de l'aliment),
+ * fournisseur optionnel, dépense FEED optionnelle dans la devise active. Le montant
+ * affiché est indicatif ; le repository RECALCULE et garantit l'atomicité.
+ */
 @Composable
-private fun MovementHistoryDialog(stockLabel: String, movements: List<FeedStockMovement>, onDismiss: () -> Unit) {
+private fun PurchaseDialog(
+    stock: FeedStock,
+    state: NutritionUiState,
+    onSave: (String, String, LocalDate, String?, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val feed = state.feedstuffs.firstOrNull { it.id == stock.feedstuffId }
+    var qty by remember { mutableStateOf("") }
+    var unitCost by remember { mutableStateOf(feed?.pricePerKgAsFed?.toString() ?: "") }
+    var date by remember { mutableStateOf(LocalDate.now()) }
+    var partnerId by remember { mutableStateOf<String?>(null) }
+    var recordExpense by remember { mutableStateOf(true) }
+    var picker by remember { mutableStateOf(false) }
+    val locale = Locale.getDefault()
+    val qtyValue = NumberInput.positive(qty)
+    val costValue = NumberInput.nonNegative(unitCost)
+    val total = if (qtyValue != null && costValue != null) qtyValue * costValue else null
+    val noneLabel = stringResource(R.string.none)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(NutritionR.string.nutrition_purchase_add) + " · " + (feed?.name ?: stock.id)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(qty, { qty = it }, label = { Text(stringResource(R.string.movement_quantity)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(unitCost, { unitCost = it }, label = { Text(stringResource(NutritionR.string.nutrition_purchase_unit_cost)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                DatePickerField(stringResource(R.string.label_date), date, { date = it }, allowFutureDates = false)
+                OutlinedButton(onClick = { picker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(NutritionR.string.nutrition_purchase_partner) + " : " +
+                            (state.partners.firstOrNull { it.id == partnerId }?.name ?: noneLabel),
+                    )
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(NutritionR.string.nutrition_purchase_record_expense),
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = recordExpense, onCheckedChange = { recordExpense = it })
+                }
+                total?.let { InfoRow(stringResource(NutritionR.string.nutrition_purchase_total), Formatters.money(it, state.currencyCode, locale)) }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(qty, unitCost, date, partnerId, recordExpense); onDismiss() },
+                enabled = qty.isNotBlank(),
+            ) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+    if (picker) {
+        SelectorDialog(
+            stringResource(NutritionR.string.nutrition_purchase_partner),
+            state.partners.sortedBy { if (it.type == PartnerType.SUPPLIER) 0 else 1 }.map { it.id to it.name },
+            partnerId, true, { partnerId = it }, { picker = false },
+        )
+    }
+}
+
+@Composable
+private fun MovementHistoryDialog(
+    stockLabel: String,
+    movements: List<FeedStockMovement>,
+    currencyCode: String,
+    onDismiss: () -> Unit,
+) {
     val locale = Locale.getDefault()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -282,9 +393,23 @@ private fun MovementHistoryDialog(stockLabel: String, movements: List<FeedStockM
             } else {
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     items(movements, key = { it.id }) { m ->
+                        // LOT N2 : mouvement valorisé (coût unitaire × quantité) + lien dépense.
+                        val value = buildString {
+                            append(Formatters.number(m.quantityKg, locale, 1))
+                            append(" kg")
+                            val cost = m.unitCost
+                            if (cost != null) {
+                                append(" · ")
+                                append(Formatters.money(m.quantityKg * cost, currencyCode, locale))
+                            }
+                            if (m.transactionId != null) {
+                                append(" · ")
+                                append(stringResource(NutritionR.string.nutrition_purchase_expense_linked))
+                            }
+                        }
                         InfoRow(
                             Formatters.date(m.movementDate, locale) + " · " + stringResource(stockMovementTypeLabel(m.type)),
-                            Formatters.number(m.quantityKg, locale, 1) + " kg",
+                            value,
                         )
                     }
                 }
@@ -301,6 +426,28 @@ internal fun DistributionsTab(state: NutritionUiState, viewModel: NutritionViewM
     var adding by remember { mutableStateOf(false) }
     val locale = Locale.getDefault()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // LOT N2 — synthèse de consommation valorisée sur 30 jours (fenêtre glissante).
+        item {
+            val summary = state.consumptionSummary
+            if (summary != null && summary.distributionCount > 0) {
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(NutritionR.string.nutrition_consumption_title), style = MaterialTheme.typography.titleMedium)
+                        InfoRow(stringResource(NutritionR.string.nutrition_consumption_count), summary.distributionCount.toString())
+                        InfoRow(stringResource(NutritionR.string.nutrition_consumption_kg), Formatters.number(summary.totalAsFedKg, locale, 1))
+                        InfoRow(stringResource(NutritionR.string.nutrition_consumption_dm), Formatters.number(summary.totalDmKg, locale, 1))
+                        summary.valuedCost?.let { InfoRow(stringResource(NutritionR.string.nutrition_consumption_cost), Formatters.money(it, state.currencyCode, locale)) }
+                        summary.costPerDay?.let { InfoRow(stringResource(NutritionR.string.nutrition_consumption_cost_per_day), Formatters.money(it, state.currencyCode, locale)) }
+                        if (summary.pricedCount < summary.distributionCount) {
+                            Text(
+                                stringResource(NutritionR.string.nutrition_consumption_partial, summary.pricedCount, summary.distributionCount),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
         item { Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.distribution_add)) } }
         if (state.distributions.isEmpty()) item { EmptyText(stringResource(R.string.distribution_empty)) }
         items(state.distributions, key = { it.id }) { d ->
@@ -320,6 +467,13 @@ internal fun DistributionsTab(state: NutritionUiState, viewModel: NutritionViewM
                             } ?: ""),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // LOT N2 — coût de la distribution (prix de l'aliment du stock source).
+                    NutritionPlanning.distributionCost(d, state.stocks, state.feedstuffs)?.let { cost ->
+                        Text(
+                            stringResource(NutritionR.string.nutrition_distribution_cost) + " : " + Formatters.money(cost, state.currencyCode, locale),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="infra_overview_title">Overview</string>
+    <string name="infra_occupancy">Occupancy</string>
+    <string name="infra_heads">head</string>
+    <string name="infra_housed">Housed animals</string>
+    <string name="infra_unassigned">No location</string>
+    <string name="infra_over_capacity">Over capacity</string>
+    <string name="infra_near_capacity">Nearly full</string>
+    <string name="infra_over_capacity_locations">Over-capacity locations</string>
+    <string name="infra_free_places">Free places</string>
+    <string name="infra_lots_here">Assigned lots</string>
+    <string name="infra_equipment_count">Equipment</string>
+    <string name="infra_location_direct">Direct animals</string>
+    <string name="infra_location_via_lots">Via lots</string>
+    <string name="infra_load_percent">Occupancy rate</string>
+    <string name="infra_planned_tasks">Planned tasks</string>
+    <string name="infra_overdue">Overdue</string>
+    <string name="infra_due_soon">Due soon</string>
+    <string name="infra_due_today">Today</string>
+    <string name="infra_days_late">%1$d d late</string>
+    <string name="infra_days_left">%1$d d left</string>
+    <string name="infra_next_due">Next due</string>
+    <string name="infra_last_maintenance">Last maintenance</string>
+    <string name="infra_maintenance_cost">Maintenance cost</string>
+    <string name="infra_total_cost">Total cost (purchase + maintenance)</string>
+    <string name="infra_total_maintenance_cost">Total maintenance cost</string>
+    <string name="infra_search_equipment">Name or serial no.…</string>
+    <string name="infra_equipment_history">Maintenance history</string>
+    <string name="infra_equipment_history_empty">No task linked to this equipment.</string>
+    <string name="infra_cancel_task">Cancel task</string>
+    <string name="infra_cancel_task_message">Cancel “%1$s”? The task is kept in history with status Cancelled.</string>
+    <string name="infra_reschedule_7">+7 d</string>
+    <string name="infra_reschedule_30">+30 d</string>
+    <string name="infra_next_maintenance">Next maintenance (optional)</string>
+    <string name="infra_next_maintenance_hint">A new planned task will be created with the same title, equipment and location.</string>
+    <string name="infra_error_capacity_invalid">Capacity must be a whole number, zero or greater.</string>
+    <string name="infra_error_next_due_past">The next due date must be after the completion date.</string>
+</resources>

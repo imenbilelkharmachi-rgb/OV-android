@@ -3,4 +3,6 @@
     <!-- Clé d'erreur d'intégrité de la hiérarchie d'emplacements (FlockRepositoryImpl.saveLocation).
          Fusionnée dans les ressources de l'application ; résolue par ErrorText (repli dynamique). -->
     <string name="error_location_cycle">Hiérarchie invalide : un emplacement ne peut pas être son propre parent.</string>
+    <!-- Annulation d'une tâche de maintenance (InfrastructureRepositoryImpl.cancelTask). -->
+    <string name="error_task_not_cancellable">Seule une tâche planifiée peut être annulée.</string>
 </resources>

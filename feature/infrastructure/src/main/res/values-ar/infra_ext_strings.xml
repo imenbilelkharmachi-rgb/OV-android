@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="infra_overview_title">نظرة عامة</string>
+    <string name="infra_occupancy">الإشغال</string>
+    <string name="infra_heads">رأس</string>
+    <string name="infra_housed">الحيوانات المؤواة</string>
+    <string name="infra_unassigned">بدون موقع</string>
+    <string name="infra_over_capacity">تجاوز الطاقة</string>
+    <string name="infra_near_capacity">شبه ممتلئ</string>
+    <string name="infra_over_capacity_locations">مواقع تتجاوز الطاقة</string>
+    <string name="infra_free_places">أماكن شاغرة</string>
+    <string name="infra_lots_here">الدفعات المعينة</string>
+    <string name="infra_equipment_count">المعدات</string>
+    <string name="infra_location_direct">حيوانات مباشرة</string>
+    <string name="infra_location_via_lots">عبر الدفعات</string>
+    <string name="infra_load_percent">نسبة الإشغال</string>
+    <string name="infra_planned_tasks">مهام مخططة</string>
+    <string name="infra_overdue">متأخرة</string>
+    <string name="infra_due_soon">استحقاق قريب</string>
+    <string name="infra_due_today">اليوم</string>
+    <string name="infra_days_late">متأخرة %1$d يوم</string>
+    <string name="infra_days_left">متبقي %1$d يوم</string>
+    <string name="infra_next_due">الاستحقاق القادم</string>
+    <string name="infra_last_maintenance">آخر صيانة</string>
+    <string name="infra_maintenance_cost">تكلفة الصيانة</string>
+    <string name="infra_total_cost">التكلفة الإجمالية (الشراء + الصيانة)</string>
+    <string name="infra_total_maintenance_cost">إجمالي تكلفة الصيانة</string>
+    <string name="infra_search_equipment">الاسم أو الرقم التسلسلي…</string>
+    <string name="infra_equipment_history">سجل الصيانة</string>
+    <string name="infra_equipment_history_empty">لا توجد مهام مرتبطة بهذا المعدات.</string>
+    <string name="infra_cancel_task">إلغاء المهمة</string>
+    <string name="infra_cancel_task_message">إلغاء «%1$s»؟ تُحفظ المهمة في السجل بحالة «ملغاة».</string>
+    <string name="infra_reschedule_7">+7 أيام</string>
+    <string name="infra_reschedule_30">+30 يومًا</string>
+    <string name="infra_next_maintenance">الصيانة القادمة (اختياري)</string>
+    <string name="infra_next_maintenance_hint">سيتم إنشاء مهمة مخططة جديدة بنفس العنوان والمعدات والموقع.</string>
+    <string name="infra_error_capacity_invalid">يجب أن تكون السعة عددًا صحيحًا موجبًا أو صفرًا.</string>
+    <string name="infra_error_next_due_past">يجب أن يكون الاستحقاق القادم بعد تاريخ الإنجاز.</string>
+</resources>

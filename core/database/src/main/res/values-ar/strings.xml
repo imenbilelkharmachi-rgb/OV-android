@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="error_location_cycle">تسلسل غير صالح: لا يمكن أن يكون الموقع أبًا لنفسه.</string>
+    <string name="error_task_not_cancellable">يمكن إلغاء المهام المخططة فقط.</string>
 </resources>

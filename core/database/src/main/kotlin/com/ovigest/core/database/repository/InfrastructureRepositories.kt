@@ -178,6 +178,28 @@ class InfrastructureRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * ANNULATION MÉTIER : PLANNED → CANCELLED. Contrairement à deleteTask (tombstone),
+     * la tâche reste visible dans l'historique avec le statut Annulée ; aucune dépense
+     * ni événement n'est généré. Refusée si la tâche n'est pas planifiée.
+     * Même mécanique que completeTask : une seule transaction Room + changelog UPDATE.
+     */
+    override suspend fun cancelTask(id: String): AppResult<MaintenanceTask> = appResultOf {
+        writer.transaction {
+            val existing = dao.getTask(id) ?: throw AppException(appError("not_found", "error_not_found"))
+            if (existing.deletedAt != null) throw AppException(appError("not_found", "error_not_found"))
+            if (existing.status != MaintenanceStatus.PLANNED) {
+                throw AppException(appError("task_not_cancellable", "error_task_not_cancellable"))
+            }
+            val model = existing.toDomain().copy(status = MaintenanceStatus.CANCELLED, updatedAt = now)
+            val stamp = stamp()
+            val entity = model.toEntity(stamp)
+            dao.updateTask(entity)
+            logEntity(InfraEntityTypes.MAINTENANCE_TASK, entity.id, SyncOperation.UPDATE, entity, stamp.version)
+            model
+        }
+    }
+
     /** Suppression LOGIQUE de la tâche ; la dépense liée est CONSERVÉE (historique financier). */
     override suspend fun deleteTask(id: String): AppResult<Unit> = appResultOf {
         writer.transaction {

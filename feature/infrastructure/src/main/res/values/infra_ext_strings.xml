@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LOT INFRA+ : occupation, maintenance préventive, coûts. Clés propres au module
+         (résolues via le R du feature ; les erreurs infra_* sont résolues dynamiquement
+         par ErrorText, pattern error_location_cycle). -->
+    <string name="infra_overview_title">Synthèse</string>
+    <string name="infra_occupancy">Occupation</string>
+    <string name="infra_heads">têtes</string>
+    <string name="infra_housed">Animaux hébergés</string>
+    <string name="infra_unassigned">Sans emplacement</string>
+    <string name="infra_over_capacity">Surcharge</string>
+    <string name="infra_near_capacity">Presque plein</string>
+    <string name="infra_over_capacity_locations">Emplacements en surcharge</string>
+    <string name="infra_free_places">Places libres</string>
+    <string name="infra_lots_here">Lots affectés</string>
+    <string name="infra_equipment_count">Équipements</string>
+    <string name="infra_location_direct">Animaux directs</string>
+    <string name="infra_location_via_lots">Via lots</string>
+    <string name="infra_load_percent">Taux d’occupation</string>
+    <string name="infra_planned_tasks">Tâches planifiées</string>
+    <string name="infra_overdue">En retard</string>
+    <string name="infra_due_soon">Échéance proche</string>
+    <string name="infra_due_today">Aujourd’hui</string>
+    <string name="infra_days_late">%1$d j de retard</string>
+    <string name="infra_days_left">%1$d j restants</string>
+    <string name="infra_next_due">Prochaine échéance</string>
+    <string name="infra_last_maintenance">Dernière maintenance</string>
+    <string name="infra_maintenance_cost">Coût maintenance</string>
+    <string name="infra_total_cost">Coût total (achat + maintenance)</string>
+    <string name="infra_total_maintenance_cost">Coût total maintenance</string>
+    <string name="infra_search_equipment">Nom ou n° de série…</string>
+    <string name="infra_equipment_history">Historique de maintenance</string>
+    <string name="infra_equipment_history_empty">Aucune tâche liée à cet équipement.</string>
+    <string name="infra_cancel_task">Annuler la tâche</string>
+    <string name="infra_cancel_task_message">Annuler « %1$s » ? La tâche est conservée dans l’historique avec le statut Annulée.</string>
+    <string name="infra_reschedule_7">+7 j</string>
+    <string name="infra_reschedule_30">+30 j</string>
+    <string name="infra_next_maintenance">Prochaine maintenance (optionnel)</string>
+    <string name="infra_next_maintenance_hint">Une nouvelle tâche planifiée sera créée avec le même intitulé, équipement et emplacement.</string>
+    <string name="infra_error_capacity_invalid">La capacité doit être un nombre entier positif ou nul.</string>
+    <string name="infra_error_next_due_past">La prochaine échéance doit être postérieure à la date d’achèvement.</string>
+</resources>

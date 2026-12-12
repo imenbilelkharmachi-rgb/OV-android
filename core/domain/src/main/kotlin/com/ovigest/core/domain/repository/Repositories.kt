@@ -216,6 +216,11 @@ interface InfrastructureRepository {
     suspend fun saveTask(task: MaintenanceTask): AppResult<MaintenanceTask>
     /** Complétion transactionnelle : DONE + dépense MAINTENANCE optionnelle (devise active) + événement. */
     suspend fun completeTask(taskId: String, date: LocalDate, cost: Double?, recordExpense: Boolean, currency: String): AppResult<MaintenanceTask>
+    /**
+     * Annulation métier : PLANNED → CANCELLED. L'historique est conservé (aucun tombstone),
+     * aucune dépense ni événement généré. Refusée si la tâche n'est pas planifiée.
+     */
+    suspend fun cancelTask(id: String): AppResult<MaintenanceTask>
     suspend fun deleteTask(id: String): AppResult<Unit>
     /** Refusé si animaux, lots, stocks ou équipements actifs utilisent l'emplacement. */
     suspend fun deleteLocation(id: String): AppResult<Unit>

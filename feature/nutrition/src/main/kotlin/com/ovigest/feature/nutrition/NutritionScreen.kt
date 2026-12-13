@@ -28,6 +28,8 @@ import java.util.Locale
  * Module Nutrition : aliments, stocks + mouvements, rations évaluées, besoins, distributions.
  * LOT N2 : autonomie des stocks, achats comptabilisés (entrée valorisée + dépense FEED),
  * synthèse de consommation valorisée et coût de chaque distribution.
+ * LOT N3 : onglet Optimiser (ration au moindre coût), onglet Prévisions (bilan sur horizon),
+ * suggestion de réapprovisionnement des stocks et achats préremplis du déficit.
  */
 @Composable
 fun NutritionScreen(viewModel: NutritionViewModel = hiltViewModel()) {
@@ -37,7 +39,8 @@ fun NutritionScreen(viewModel: NutritionViewModel = hiltViewModel()) {
         ScrollableTabRow(selectedTabIndex = tab) {
             listOf(
                 R.string.nutrition_tab_feeds, R.string.nutrition_tab_stocks, R.string.nutrition_tab_rations,
-                R.string.nutrition_tab_needs, R.string.nutrition_tab_distributions,
+                R.string.nutrition_tab_needs, NutritionR.string.nutrition_tab_optimizer,
+                NutritionR.string.nutrition_tab_budget, R.string.nutrition_tab_distributions,
             ).forEachIndexed { index, title ->
                 Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(title), maxLines = 1) })
             }
@@ -51,7 +54,9 @@ fun NutritionScreen(viewModel: NutritionViewModel = hiltViewModel()) {
             1 -> StocksTab(state, viewModel)
             2 -> RationsTab(state, viewModel)
             3 -> RequirementsTab(viewModel)
-            4 -> DistributionsTab(state, viewModel)
+            4 -> OptimizerTab(viewModel)
+            5 -> FeedBudgetTab(state, viewModel)
+            6 -> DistributionsTab(state, viewModel)
         }
     }
 }
@@ -152,6 +157,8 @@ internal fun StocksTab(state: NutritionUiState, viewModel: NutritionViewModel) {
     var deleting by remember { mutableStateOf<FeedStock?>(null) }
     var moving by remember { mutableStateOf<FeedStock?>(null) }
     var purchasing by remember { mutableStateOf<FeedStock?>(null) }
+    // LOT N3 — quantité préremplie de l'achat (suggestion de réapprovisionnement ou déficit).
+    var purchaseQty by remember { mutableStateOf("") }
     var history by remember { mutableStateOf<FeedStock?>(null) }
     val locale = Locale.getDefault()
     fun feedName(stock: FeedStock): String =
@@ -202,8 +209,31 @@ internal fun StocksTab(state: NutritionUiState, viewModel: NutritionViewModel) {
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    // LOT N3 — réapprovisionnement conseillé depuis la consommation OUT observée
+                    // (autonomie N2, objectif 30 jours) : quantité + coût estimatif, jamais d'achat automatique.
+                    val suggestion = if (autonomy != null &&
+                        (autonomy.level == AutonomyLevel.LOW || autonomy.level == AutonomyLevel.CRITICAL)
+                    ) {
+                        FeedBudget.reorderSuggestion(stock, autonomy.dailyUseKg, state.feedstuffs)
+                    } else {
+                        null
+                    }
+                    if (suggestion != null) {
+                        Text(
+                            stringResource(
+                                NutritionR.string.nutrition_reorder_suggestion,
+                                Formatters.number(suggestion.quantityKg, locale, 0),
+                            ) + (suggestion.estimatedCost?.let { " · " + Formatters.money(it, state.currencyCode, locale) } ?: ""),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { purchasing = stock }) { Text(stringResource(NutritionR.string.nutrition_purchase_add)) }
+                        TextButton(onClick = { purchaseQty = ""; purchasing = stock }) { Text(stringResource(NutritionR.string.nutrition_purchase_add)) }
+                        if (suggestion != null) {
+                            TextButton(onClick = { purchaseQty = suggestion.quantityKg.toLong().toString(); purchasing = stock }) {
+                                Text(stringResource(NutritionR.string.nutrition_reorder_button))
+                            }
+                        }
                         TextButton(onClick = { moving = stock }) { Text(stringResource(R.string.movement_add)) }
                         TextButton(onClick = { viewModel.selectStock(stock.id); history = stock }) { Text(stringResource(R.string.movement_history)) }
                         TextButton(onClick = { editing = stock }) { Text(stringResource(R.string.edit)) }
@@ -226,6 +256,7 @@ internal fun StocksTab(state: NutritionUiState, viewModel: NutritionViewModel) {
                 viewModel.recordPurchase(stock.id, qty, unitCost, date, partnerId, recordExpense)
             },
             onDismiss = { purchasing = null },
+            initialQtyText = purchaseQty,
         )
     }
     history?.let { stock ->
@@ -315,16 +346,19 @@ private fun MovementDialog(
  * LOT N2 — ACHAT d'aliment : quantité + coût unitaire (prérempli du prix de l'aliment),
  * fournisseur optionnel, dépense FEED optionnelle dans la devise active. Le montant
  * affiché est indicatif ; le repository RECALCULE et garantit l'atomicité.
+ * LOT N3 : réutilisé par l'onglet Prévisions (internal) avec quantité préremplie du déficit.
  */
 @Composable
-private fun PurchaseDialog(
+internal fun PurchaseDialog(
     stock: FeedStock,
     state: NutritionUiState,
     onSave: (String, String, LocalDate, String?, Boolean) -> Unit,
     onDismiss: () -> Unit,
+    initialQtyText: String = "",
 ) {
     val feed = state.feedstuffs.firstOrNull { it.id == stock.feedstuffId }
-    var qty by remember { mutableStateOf("") }
+    // LOT N3 : quantité préremplie (suggestion de réapprovisionnement / déficit du bilan).
+    var qty by remember { mutableStateOf(initialQtyText) }
     var unitCost by remember { mutableStateOf(feed?.pricePerKgAsFed?.toString() ?: "") }
     var date by remember { mutableStateOf(LocalDate.now()) }
     var partnerId by remember { mutableStateOf<String?>(null) }

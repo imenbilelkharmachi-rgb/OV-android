@@ -2,6 +2,7 @@ package com.ovigest.feature.nutrition
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ovigest.core.common.concurrent.DefaultDispatcher
 import com.ovigest.core.common.id.newUuid
 import com.ovigest.core.common.input.NumberInput
 import com.ovigest.core.common.result.AppResult
@@ -19,17 +20,22 @@ import com.ovigest.core.zootech.NutritionRequirements
 import com.ovigest.core.zootech.RequirementsInput
 import com.ovigest.core.zootech.UndefinedReason
 import com.ovigest.core.zootech.ZootechResult
+import com.ovigest.core.zootech.valueOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -93,6 +99,31 @@ data class BatchDistributionDraft(
 )
 
 /**
+ * LOT N3 — configuration de l'optimiseur de ration (état LOCAL, aucune persistance).
+ * [excludedFeedIds] : aliments décochés (vide = tous inclus) ; [capsText] : maximum
+ * kg/j/tête par aliment (texte vide = pas de plafond ; « 0 » = aliment interdit) ;
+ * part fourragère minimale désactivable.
+ */
+data class OptimizerConfig(
+    val excludedFeedIds: Set<String> = emptySet(),
+    val capsText: Map<String, String> = emptyMap(),
+    val forageEnabled: Boolean = true,
+    val foragePercentText: String = "30",
+)
+
+/**
+ * LOT N3 — formulaire du bilan d'alimentation (ration × effectif × horizon).
+ * [ingredients] chargés depuis le repository à la sélection de la ration.
+ */
+data class BudgetForm(
+    val rationId: String? = null,
+    val lotId: String? = null,
+    val headCountText: String = "1",
+    val daysText: String = "90",
+    val ingredients: List<RationIngredient> = emptyList(),
+)
+
+/**
  * Module Nutrition : écritures via NutritionRepository (transactions, mouvements tracés,
  * alertes seuil dédupliquées). Calculs de besoins/évaluation délégués au moteur zootechnique pur.
  *
@@ -105,7 +136,15 @@ data class BatchDistributionDraft(
  *   consommation valorisée (NutritionPlanning, pur, testé) ;
  * - préremplissage des besoins depuis la reproduction (portée du diagnostic, fin de
  *   gestation si mise bas prévue ≤ 42 j) en plus de la dernière pesée.
- * Aucune signature existante modifiée : les autres onglets/modules sont inchangés.
+ *
+ * LOT N3 — valeur professionnelle ajoutée (AUCUNE signature existante modifiée) :
+ * - optimiseur de ration AU MOINDRE COÛT (RationOptimizer, pur, testé) : profil animal
+ *   dédié, aliments candidats, plafonds optionnels, part fourragère minimale gardée ;
+ *   résultat recalculé hors thread principal (mapLatest + Dispatchers.Default, annulable) ;
+ *   la proposition s'enregistre via saveRation (écriture atomique existante) ;
+ * - bilan d'alimentation sur horizon (FeedBudget, pur, testé) : besoins, couverture,
+ *   ruptures, quantités à acheter et coûts — active seasonalDryMatterNeedKg du moteur ;
+ * - suggestion de réapprovisionnement des stocks depuis l'autonomie N2 (FeedBudget).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -117,6 +156,7 @@ class NutritionViewModel @Inject constructor(
     economicsRepository: EconomicsRepository,
     settingsRepository: SettingsRepository,
     private val clock: AppClock,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private companion object {
@@ -514,4 +554,130 @@ class NutritionViewModel @Inject constructor(
             )
         }
     }
+
+    // ==================== LOT N3 : optimiseur de ration au moindre coût ====================
+
+    private val _optimizerForm = MutableStateFlow(RequirementsForm())
+    val optimizerForm: StateFlow<RequirementsForm> = _optimizerForm.asStateFlow()
+
+    fun updateOptimizerForm(transform: (RequirementsForm) -> RequirementsForm) = _optimizerForm.update(transform)
+
+    private val _optimizerConfig = MutableStateFlow(OptimizerConfig())
+    val optimizerConfig: StateFlow<OptimizerConfig> = _optimizerConfig.asStateFlow()
+
+    fun toggleOptimizerFeed(feedstuffId: String) {
+        _optimizerConfig.update { config ->
+            config.copy(
+                excludedFeedIds = if (feedstuffId in config.excludedFeedIds) {
+                    config.excludedFeedIds - feedstuffId
+                } else {
+                    config.excludedFeedIds + feedstuffId
+                },
+            )
+        }
+    }
+
+    /** Plafond optionnel par aliment : texte vide = retrait du plafond ; « 0 » = aliment interdit. */
+    fun setOptimizerCap(feedstuffId: String, text: String) {
+        _optimizerConfig.update { config ->
+            config.copy(
+                capsText = if (text.isBlank()) config.capsText - feedstuffId else config.capsText + (feedstuffId to text),
+            )
+        }
+    }
+
+    fun setForageEnabled(enabled: Boolean) {
+        _optimizerConfig.update { it.copy(forageEnabled = enabled) }
+    }
+
+    fun setForagePercent(text: String) {
+        _optimizerConfig.update { it.copy(foragePercentText = text) }
+    }
+
+    /**
+     * Résultat de l'optimisation, RECALCULÉ à chaque changement (aliments, profil, config)
+     * sur [defaultDispatcher] via mapLatest : la dernière demande annule la précédente
+     * (pattern GeneticsViewModel — jamais de calcul sur le thread principal).
+     */
+    val optimizerResult: StateFlow<OptimizerResult> = combine(
+        state.map { it.feedstuffs }.distinctUntilChanged(),
+        _optimizerForm,
+        _optimizerConfig,
+    ) { feedstuffs, form, config -> Triple(feedstuffs, form, config) }
+        .mapLatest { (feedstuffs, form, config) -> computeOptimizerResult(feedstuffs, form, config) }
+        .flowOn(defaultDispatcher)
+        .stateIn(
+            viewModelScope, SharingStarted.WhileSubscribed(5_000),
+            OptimizerResult.Undefined(UndefinedReason.INSUFFICIENT_DATA),
+        )
+
+    private fun computeOptimizerResult(
+        feedstuffs: List<Feedstuff>,
+        form: RequirementsForm,
+        config: OptimizerConfig,
+    ): OptimizerResult {
+        val requirements = form.toResult().valueOrNull()
+            ?: return OptimizerResult.Undefined(UndefinedReason.INVALID_INPUT)
+        // Plafonds : décimaux ≥ 0 (0 = interdit) ; saisie invalide ignorée (jamais de plafond inventé).
+        val caps = config.capsText.mapNotNull { (id, text) ->
+            NumberInput.decimal(text)?.takeIf { it >= 0.0 }?.let { id to it }
+        }.toMap()
+        // Part fourragère : saisie invalide → valeur par défaut documentée (30 %), jamais une contrainte surprise.
+        val forage = if (!config.forageEnabled) {
+            null
+        } else {
+            NumberInput.inRange(config.foragePercentText, 0.0, RationOptimizer.FORAGE_MIN_PERCENT_MAX)
+                ?: RationOptimizer.DEFAULT_FORAGE_MIN_PERCENT
+        }
+        return RationOptimizer.formulate(feedstuffs, requirements, config.excludedFeedIds, caps, forage)
+    }
+
+    // ==================== LOT N3 : bilan d'alimentation sur horizon ====================
+
+    private val _budgetForm = MutableStateFlow(BudgetForm())
+    val budgetForm: StateFlow<BudgetForm> = _budgetForm.asStateFlow()
+
+    fun updateBudgetForm(transform: (BudgetForm) -> BudgetForm) = _budgetForm.update(transform)
+
+    /** Sélection de la ration : ingrédients chargés depuis le repository (lecture seule). */
+    fun selectBudgetRation(rationId: String?) {
+        viewModelScope.launch {
+            val ingredients = rationId?.let { repository.rationIngredients(it) } ?: emptyList()
+            _budgetForm.update { it.copy(rationId = rationId, ingredients = ingredients) }
+        }
+    }
+
+    /** Sélection du lot : effectif prérempli avec le nombre d'animaux VIVANTS du lot (pattern N2). */
+    fun selectBudgetLot(lotId: String?) {
+        _budgetForm.update { form ->
+            form.copy(
+                lotId = lotId,
+                headCountText = lotId?.let { state.value.lotHeadCounts[it] }?.takeIf { it > 0 }?.toString()
+                    ?: form.headCountText,
+            )
+        }
+    }
+
+    private data class BudgetRefs(val stocks: List<FeedStock>, val feedstuffs: List<Feedstuff>)
+
+    /** Bilan PUR recalculé à chaque changement (formulaire ou stocks/aliments). null = entrées invalides. */
+    val budget: StateFlow<FeedBudgetSummary?> = combine(
+        _budgetForm,
+        state.map { BudgetRefs(it.stocks, it.feedstuffs) }.distinctUntilChanged(),
+    ) { form, refs ->
+        val headCount = form.headCountText.trim().toIntOrNull()
+        val days = form.daysText.trim().toIntOrNull()
+        if (headCount == null || days == null) {
+            null
+        } else {
+            FeedBudget.compute(
+                ingredients = form.ingredients,
+                headCount = headCount,
+                days = days,
+                today = clock.now().atZone(ZoneId.systemDefault()).toLocalDate(),
+                feedstuffs = refs.feedstuffs,
+                stocks = refs.stocks,
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }

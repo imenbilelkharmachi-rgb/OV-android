@@ -387,8 +387,9 @@ internal fun BatchDistributionDialog(state: NutritionUiState, viewModel: Nutriti
     }
 }
 
-/** Traduction locale des drapeaux d'évaluation (enum du moteur zootechnique). */
-private fun rationFlagLabel(flag: RationFlag): Int = when (flag) {
+/** Traduction locale des drapeaux d'évaluation (enum du moteur zootechnique).
+ *  LOT N3 : visibilité internal — partagée avec l'onglet Optimiser (aucun doublon). */
+internal fun rationFlagLabel(flag: RationFlag): Int = when (flag) {
     RationFlag.ENERGY_DEFICIT -> R.string.flag_energy_deficit
     RationFlag.ENERGY_EXCESS -> R.string.flag_energy_excess
     RationFlag.PROTEIN_DEFICIT -> R.string.flag_protein_deficit

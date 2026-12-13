@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT N1/N2 — Nutrition: units, autonomy, accounted purchases, batch distribution.
+<!-- LOT N1/N2/N3 — Nutrition: units, autonomy, accounted purchases, batch distribution,
+     least-cost optimization, horizon feed budget, suggested reorder.
      Module-local keys (resolved via the feature R; error keys are resolved
      dynamically by ErrorText, pattern error_location_cycle). -->
 <resources>
@@ -58,4 +59,58 @@
     <!-- Logged events (stable keys, sync contract) -->
     <string name="event_feed_purchase">Feed purchase</string>
     <string name="event_ration_distributed">Ration distributed</string>
+
+    <!-- LOT N3 — Least-cost ration optimization -->
+    <string name="nutrition_tab_optimizer">Optimize</string>
+    <string name="nutrition_optimizer_title">Least-cost ration</string>
+    <string name="nutrition_optimizer_disclaimer">Computed proposal (indicative) from entered prices and feed values — does not replace professional nutrition or veterinary advice.</string>
+    <string name="nutrition_optimizer_profile">Animal profile (daily requirements)</string>
+    <string name="nutrition_optimizer_forage_min">Minimum forage share (DM)</string>
+    <string name="nutrition_optimizer_forage_percent">Minimum forage share (% DM, 0–90)</string>
+    <string name="nutrition_optimizer_candidates">Candidate feeds</string>
+    <string name="nutrition_optimizer_unpriced">%1$d feed(s) without price: excluded from the calculation (unknown cost).</string>
+    <string name="nutrition_optimizer_no_price">missing price</string>
+    <string name="nutrition_optimizer_cap">Max kg/day/head (optional, 0 = forbidden)</string>
+    <string name="nutrition_optimizer_result_title">Proposal (computed)</string>
+    <string name="nutrition_optimizer_cost_per_day">Cost / day / head</string>
+    <string name="nutrition_optimizer_forage_actual">Actual forage share (DM)</string>
+    <string name="nutrition_optimizer_minerals_off">Minerals not guaranteed: Ca/P data missing on a candidate feed.</string>
+    <string name="nutrition_optimizer_save">Save as ration</string>
+    <string name="nutrition_optimizer_saved">Ration saved — find it in the Rations tab.</string>
+    <string name="nutrition_optimizer_name">Ration name</string>
+    <string name="nutrition_optimizer_infeasible">No ration satisfies these constraints with these feeds.</string>
+    <string name="nutrition_optimizer_hint_forage">Try reducing the minimum forage share.</string>
+    <string name="nutrition_optimizer_hint_caps">Try raising the per-feed maximums.</string>
+    <string name="nutrition_optimizer_hint_both">Relax forage and maximums, or add feeds.</string>
+    <string name="nutrition_optimizer_hint_feeds">Add feeds (energy, protein or minerals) or complete their values.</string>
+
+    <!-- LOT N3 — Feed budget over a horizon -->
+    <string name="nutrition_tab_budget">Forecast</string>
+    <string name="nutrition_budget_title">Feed forecast</string>
+    <string name="nutrition_budget_disclaimer">Constant-rate projection: ration × head count × days. Current stocks and prices are used as-is.</string>
+    <string name="nutrition_budget_ration">Ration</string>
+    <string name="nutrition_budget_days">Horizon (days)</string>
+    <string name="nutrition_budget_per_head">kg/day/head</string>
+    <string name="nutrition_budget_daily">Daily need (kg)</string>
+    <string name="nutrition_budget_need">Horizon need (kg)</string>
+    <string name="nutrition_budget_available">Available stock (kg)</string>
+    <string name="nutrition_budget_coverage">Coverage (days)</string>
+    <string name="nutrition_budget_shortage">Estimated stockout</string>
+    <string name="nutrition_budget_deficit">To purchase (kg)</string>
+    <string name="nutrition_budget_deficit_cost">Estimated purchase cost</string>
+    <string name="nutrition_budget_dm_need">DM required over horizon (kg)</string>
+    <string name="nutrition_budget_dm_available">DM in stock (ration feeds)</string>
+    <string name="nutrition_budget_dm_coverage">DM coverage</string>
+    <string name="nutrition_budget_dm_partial">Partial DM: a ration feed is missing or deleted.</string>
+    <string name="nutrition_budget_total_cost">Total purchase cost</string>
+    <string name="nutrition_budget_partial_cost">Partial cost: %1$d/%2$d purchase lines valued (missing prices).</string>
+    <string name="nutrition_budget_covered">Stocks sufficient over the horizon</string>
+    <string name="nutrition_budget_order">Order ~%1$s kg</string>
+    <string name="nutrition_budget_no_stock">No stock for this feed: create a stock first.</string>
+    <string name="nutrition_budget_invalid">Invalid head count or horizon (integers ≥ 1, horizon ≤ 730 d).</string>
+    <string name="nutrition_budget_choose_ration">Select a ration to project needs.</string>
+
+    <!-- LOT N3 — Suggested reorder (observed OUT consumption, 30-day target) -->
+    <string name="nutrition_reorder_suggestion">Suggested purchase: %1$s kg (30 d)</string>
+    <string name="nutrition_reorder_button">Order</string>
 </resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT N1/N2 — Nutrition : unités, autonomie, achats comptabilisés, distribution par effectif.
+<!-- LOT N1/N2/N3 — Nutrition : unités, autonomie, achats comptabilisés, distribution par effectif,
+     optimisation au moindre coût, bilan sur horizon, réapprovisionnement conseillé.
      Clés propres au module (résolues via le R du feature ; les erreurs sont résolues
      dynamiquement par ErrorText, pattern error_location_cycle). -->
 <resources>
@@ -58,4 +59,58 @@
     <!-- Événements journalisés (clés stables, contrat sync) -->
     <string name="event_feed_purchase">Achat d’aliment</string>
     <string name="event_ration_distributed">Ration distribuée</string>
+
+    <!-- LOT N3 — Optimisation de ration au moindre coût -->
+    <string name="nutrition_tab_optimizer">Optimiser</string>
+    <string name="nutrition_optimizer_title">Ration au moindre coût</string>
+    <string name="nutrition_optimizer_disclaimer">Proposition calculée (indicative) à partir des prix et valeurs nutritives saisis — ne remplace pas un avis nutritionnel ou vétérinaire.</string>
+    <string name="nutrition_optimizer_profile">Profil animal (besoins journaliers)</string>
+    <string name="nutrition_optimizer_forage_min">Part minimale de fourrage (MS)</string>
+    <string name="nutrition_optimizer_forage_percent">Part fourragère minimale (% MS, 0–90)</string>
+    <string name="nutrition_optimizer_candidates">Aliments candidats</string>
+    <string name="nutrition_optimizer_unpriced">%1$d aliment(s) sans prix : exclus du calcul (coût inconnu).</string>
+    <string name="nutrition_optimizer_no_price">prix manquant</string>
+    <string name="nutrition_optimizer_cap">Max kg/j/tête (optionnel, 0 = interdit)</string>
+    <string name="nutrition_optimizer_result_title">Proposition (calculée)</string>
+    <string name="nutrition_optimizer_cost_per_day">Coût / jour / tête</string>
+    <string name="nutrition_optimizer_forage_actual">Part fourragère réelle (MS)</string>
+    <string name="nutrition_optimizer_minerals_off">Minéraux non garantis : données Ca/P manquantes sur un aliment candidat.</string>
+    <string name="nutrition_optimizer_save">Enregistrer comme ration</string>
+    <string name="nutrition_optimizer_saved">Ration enregistrée — retrouvez-la dans l’onglet Rations.</string>
+    <string name="nutrition_optimizer_name">Nom de la ration</string>
+    <string name="nutrition_optimizer_infeasible">Aucune ration ne satisfait ces contraintes avec ces aliments.</string>
+    <string name="nutrition_optimizer_hint_forage">Essayez de réduire la part minimale de fourrage.</string>
+    <string name="nutrition_optimizer_hint_caps">Essayez de relever les maximums par aliment.</string>
+    <string name="nutrition_optimizer_hint_both">Assouplissez fourrage et maximums, ou ajoutez des aliments.</string>
+    <string name="nutrition_optimizer_hint_feeds">Ajoutez des aliments (énergie, protéines ou minéraux) ou complétez leurs valeurs.</string>
+
+    <!-- LOT N3 — Bilan d’alimentation sur horizon -->
+    <string name="nutrition_tab_budget">Prévisions</string>
+    <string name="nutrition_budget_title">Prévision d’alimentation</string>
+    <string name="nutrition_budget_disclaimer">Projection à taux constant : ration × effectif × jours. Les stocks et prix courants sont utilisés tels quels.</string>
+    <string name="nutrition_budget_ration">Ration</string>
+    <string name="nutrition_budget_days">Horizon (jours)</string>
+    <string name="nutrition_budget_per_head">kg/j/tête</string>
+    <string name="nutrition_budget_daily">Besoin / jour (kg)</string>
+    <string name="nutrition_budget_need">Besoin sur l’horizon (kg)</string>
+    <string name="nutrition_budget_available">Stock disponible (kg)</string>
+    <string name="nutrition_budget_coverage">Couverture (jours)</string>
+    <string name="nutrition_budget_shortage">Rupture estimée</string>
+    <string name="nutrition_budget_deficit">À acheter (kg)</string>
+    <string name="nutrition_budget_deficit_cost">Coût d’achat estimé</string>
+    <string name="nutrition_budget_dm_need">MS requise sur l’horizon (kg)</string>
+    <string name="nutrition_budget_dm_available">MS en stock (aliments de la ration)</string>
+    <string name="nutrition_budget_dm_coverage">Couverture MS</string>
+    <string name="nutrition_budget_dm_partial">MS partielle : un aliment de la ration est introuvable ou supprimé.</string>
+    <string name="nutrition_budget_total_cost">Coût total des achats</string>
+    <string name="nutrition_budget_partial_cost">Coût partiel : %1$d/%2$d lignes à acheter valorisées (prix manquants).</string>
+    <string name="nutrition_budget_covered">Stocks suffisants sur l’horizon</string>
+    <string name="nutrition_budget_order">Commander ~%1$s kg</string>
+    <string name="nutrition_budget_no_stock">Aucun stock pour cet aliment : créez d’abord un stock.</string>
+    <string name="nutrition_budget_invalid">Effectif ou horizon invalide (entiers ≥ 1, horizon ≤ 730 j).</string>
+    <string name="nutrition_budget_choose_ration">Choisissez une ration pour projeter les besoins.</string>
+
+    <!-- LOT N3 — Réapprovisionnement conseillé (consommation OUT observée, objectif 30 j) -->
+    <string name="nutrition_reorder_suggestion">Achat conseillé : %1$s kg (30 j)</string>
+    <string name="nutrition_reorder_button">Commander</string>
 </resources>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT N1/N2 — التغذية: الوحدات، استقلالية المخزون، المشتريات المحاسبية، التوزيع حسب العدد.
+<!-- LOT N1/N2/N3 — التغذية: الوحدات، استقلالية المخزون، المشتريات المحاسبية، التوزيع حسب العدد،
+     التحسين بأقل تكلفة، ميزانية على أفق زمني، إعادة التموين المقترحة.
      مفاتيح خاصة بالوحدة (تُحل عبر R الخاص بالميزة؛ مفاتيح الأخطاء تُحل ديناميكيًا
      بواسطة ErrorText، نمط error_location_cycle). -->
 <resources>
@@ -58,4 +59,58 @@
     <!-- أحداث مسجلة (مفاتيح ثابتة، عقد المزامنة) -->
     <string name="event_feed_purchase">شراء علف</string>
     <string name="event_ration_distributed">توزيع حصة</string>
+
+    <!-- LOT N3 — تحسين الحصة بأقل تكلفة -->
+    <string name="nutrition_tab_optimizer">تحسين</string>
+    <string name="nutrition_optimizer_title">حصة بأقل تكلفة</string>
+    <string name="nutrition_optimizer_disclaimer">اقتراح محسوب (إرشادي) انطلاقًا من الأسعار والقيم الغذائية المدخلة — لا يغني عن استشارة مختص في التغذية أو طبيب بيطري.</string>
+    <string name="nutrition_optimizer_profile">ملف الحيوان (الاحتياجات اليومية)</string>
+    <string name="nutrition_optimizer_forage_min">الحد الأدنى من العلف الخشن (مادة جافة)</string>
+    <string name="nutrition_optimizer_forage_percent">النسبة الدنيا للعلف الخشن (% مادة جافة، 0–90)</string>
+    <string name="nutrition_optimizer_candidates">الأعلاف المرشحة</string>
+    <string name="nutrition_optimizer_unpriced">%1$d علف بدون سعر: مستبعد من الحساب (تكلفة مجهولة).</string>
+    <string name="nutrition_optimizer_no_price">سعر ناقص</string>
+    <string name="nutrition_optimizer_cap">الحد الأقصى كغ/يوم/رأس (اختياري، 0 = ممنوع)</string>
+    <string name="nutrition_optimizer_result_title">الاقتراح (محسوب)</string>
+    <string name="nutrition_optimizer_cost_per_day">التكلفة / يوم / رأس</string>
+    <string name="nutrition_optimizer_forage_actual">النسبة الفعلية للعلف الخشن (مادة جافة)</string>
+    <string name="nutrition_optimizer_minerals_off">المعادن غير مضمونة: بيانات الكالسيوم/الفوسفور ناقصة لأحد الأعلاف المرشحة.</string>
+    <string name="nutrition_optimizer_save">حفظ كحصة</string>
+    <string name="nutrition_optimizer_saved">تم حفظ الحصة — تجدها في تبويب الحصص.</string>
+    <string name="nutrition_optimizer_name">اسم الحصة</string>
+    <string name="nutrition_optimizer_infeasible">لا توجد حصة تحقق هذه القيود بهذه الأعلاف.</string>
+    <string name="nutrition_optimizer_hint_forage">جرّب خفض النسبة الدنيا للعلف الخشن.</string>
+    <string name="nutrition_optimizer_hint_caps">جرّب رفع الحدود القصوى لكل علف.</string>
+    <string name="nutrition_optimizer_hint_both">خفّف قيود العلف الخشن والحدود القصوى، أو أضف أعلافًا.</string>
+    <string name="nutrition_optimizer_hint_feeds">أضف أعلافًا (طاقة، بروتين أو معادن) أو أكمل قيمها.</string>
+
+    <!-- LOT N3 — ميزانية التغذية على أفق زمني -->
+    <string name="nutrition_tab_budget">توقعات</string>
+    <string name="nutrition_budget_title">توقعات التغذية</string>
+    <string name="nutrition_budget_disclaimer">إسقاط بمعدل ثابت: الحصة × عدد الرؤوس × الأيام. تُستخدم المخزون والأسعار الحالية كما هي.</string>
+    <string name="nutrition_budget_ration">الحصة</string>
+    <string name="nutrition_budget_days">الأفق (أيام)</string>
+    <string name="nutrition_budget_per_head">كغ/يوم/رأس</string>
+    <string name="nutrition_budget_daily">الاحتياج اليومي (كغ)</string>
+    <string name="nutrition_budget_need">الاحتياج خلال الأفق (كغ)</string>
+    <string name="nutrition_budget_available">المخزون المتوفر (كغ)</string>
+    <string name="nutrition_budget_coverage">التغطية (أيام)</string>
+    <string name="nutrition_budget_shortage">النفاد المتوقع</string>
+    <string name="nutrition_budget_deficit">المطلوب شراؤه (كغ)</string>
+    <string name="nutrition_budget_deficit_cost">تكلفة الشراء المقدرة</string>
+    <string name="nutrition_budget_dm_need">المادة الجافة المطلوبة خلال الأفق (كغ)</string>
+    <string name="nutrition_budget_dm_available">المادة الجافة في المخزون (أعلاف الحصة)</string>
+    <string name="nutrition_budget_dm_coverage">تغطية المادة الجافة</string>
+    <string name="nutrition_budget_dm_partial">مادة جافة جزئية: أحد أعلاف الحصة غير موجود أو محذوف.</string>
+    <string name="nutrition_budget_total_cost">إجمالي تكلفة الشراء</string>
+    <string name="nutrition_budget_partial_cost">تكلفة جزئية: %1$d/%2$d من بنود الشراء مقيمة (أسعار ناقصة).</string>
+    <string name="nutrition_budget_covered">المخزون كافٍ خلال الأفق</string>
+    <string name="nutrition_budget_order">اطلب ~%1$s كغ</string>
+    <string name="nutrition_budget_no_stock">لا مخزون لهذا العلف: أنشئ مخزونًا أولًا.</string>
+    <string name="nutrition_budget_invalid">عدد رؤوس أو أفق غير صالح (أعداد صحيحة ≥ 1، الأفق ≤ 730 يومًا).</string>
+    <string name="nutrition_budget_choose_ration">اختر حصة لإسقاط الاحتياجات.</string>
+
+    <!-- LOT N3 — إعادة التموين المقترحة (استهلاك OUT المسجل، هدف 30 يومًا) -->
+    <string name="nutrition_reorder_suggestion">شراء مقترح: %1$s كغ (30 يومًا)</string>
+    <string name="nutrition_reorder_button">اطلب</string>
 </resources>

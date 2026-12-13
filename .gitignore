@@ -10,6 +10,7 @@
 **/.gradle/
 build/
 **/build/
+**/bin/
 
 # ------------------------------------------------------------
 # 2. ANDROID STUDIO / INTELLIJ IDEA

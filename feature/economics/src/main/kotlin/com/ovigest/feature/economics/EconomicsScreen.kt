@@ -29,18 +29,22 @@ import java.util.Locale
  * Module Économie : transactions (CRUD + vente animal), partenaires, synthèse de rentabilité,
  * E3 — Budget & Trésorerie (enveloppes mensuelles, ventes attendues, projection, carnet de prix).
  * E4 — donut de répartition des dépenses + tendance 12 mois dans la Synthèse (additif).
- * Les trois onglets historiques et leurs fonctions sont STRICTEMENT préservés.
+ * E5 — onglet Rentabilité (moteur EconomicsAnalytics activé), filtres/recherche de la liste
+ * (EconomicsFilters activé), ledger par partenaire, liaison animal/lot + paiement à la saisie.
+ * Les onglets historiques et leurs fonctions sont STRICTEMENT préservés.
  */
 @Composable
 fun EconomicsScreen(viewModel: EconomicsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val planning by viewModel.planning.collectAsStateWithLifecycle()
+    val profitability by viewModel.profitability.collectAsStateWithLifecycle()
     // E4 : l'onglet survit à la rotation / au changement de langue (pattern ProductionScreen).
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val titles = listOf(
         R.string.econ_tab_transactions,
         R.string.econ_tab_partners,
         R.string.econ_tab_summary,
+        EconR.string.economics_tab_profitability,
         EconR.string.economics_tab_planning,
     )
     val effectiveTab = tab.coerceIn(0, titles.lastIndex)
@@ -58,13 +62,15 @@ fun EconomicsScreen(viewModel: EconomicsViewModel = hiltViewModel()) {
             0 -> TransactionsTab(state, viewModel)
             1 -> PartnersTab(state, viewModel)
             2 -> SummaryTab(state, viewModel, planning)
+            3 -> EconomicsProfitabilityTab(profitability, viewModel)
             else -> EconomicsPlanningTab(planning, viewModel)
         }
     }
 }
 
+/** Sélecteur de période partagé (Synthèse, Transactions, Rentabilité — E5 : réutilisé, pas dupliqué). */
 @Composable
-private fun PeriodChips(state: EconomicsUiState, viewModel: EconomicsViewModel) {
+internal fun PeriodChips(period: Period, viewModel: EconomicsViewModel) {
     Column {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = viewModel::setMonth, label = { Text(stringResource(R.string.period_month)) })
@@ -72,13 +78,13 @@ private fun PeriodChips(state: EconomicsUiState, viewModel: EconomicsViewModel) 
             AssistChip(onClick = viewModel::setYear, label = { Text(stringResource(R.string.period_year)) })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DatePickerField(stringResource(R.string.label_from), state.period.from, { viewModel.setPeriod(it, state.period.to) }, Modifier.weight(1f), allowFutureDates = false)
-            DatePickerField(stringResource(R.string.label_to), state.period.to, { viewModel.setPeriod(state.period.from, it) }, Modifier.weight(1f), allowFutureDates = false)
+            DatePickerField(stringResource(R.string.label_from), period.from, { viewModel.setPeriod(it, period.to) }, Modifier.weight(1f), allowFutureDates = false)
+            DatePickerField(stringResource(R.string.label_to), period.to, { viewModel.setPeriod(period.from, it) }, Modifier.weight(1f), allowFutureDates = false)
         }
     }
 }
 
-// ==================== Transactions (inchangé + état vide actionnable E4) ====================
+// ==================== Transactions (inchangé + filtres E5 + liaison E5) ====================
 
 @Composable
 private fun TransactionsTab(state: EconomicsUiState, viewModel: EconomicsViewModel) {
@@ -86,27 +92,72 @@ private fun TransactionsTab(state: EconomicsUiState, viewModel: EconomicsViewMod
     var editing by remember { mutableStateOf<FinancialTransaction?>(null) }
     var deleting by remember { mutableStateOf<FinancialTransaction?>(null) }
     var selling by remember { mutableStateOf(false) }
+    var categoryFilterPicker by remember { mutableStateOf(false) }
+    var partnerFilterPicker by remember { mutableStateOf(false) }
     val locale = Locale.getDefault()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            PeriodChips(state, viewModel)
+            PeriodChips(state.period, viewModel)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { adding = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.transaction_add)) }
                 OutlinedButton(onClick = { selling = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.sale_animal_action)) }
             }
+            // ---- E5 : filtres combinables (moteur EconomicsFilters activé) ----
+            OutlinedTextField(
+                value = state.filter.query,
+                onValueChange = { viewModel.setFilter(state.filter.copy(query = it)) },
+                label = { Text(stringResource(EconR.string.economics_filter_search)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(state.filter.type == null, { viewModel.setFilter(state.filter.copy(type = null)) }, { Text(stringResource(R.string.all)) })
+                FilterChip(state.filter.type == TransactionType.INCOME, { viewModel.setFilter(state.filter.copy(type = TransactionType.INCOME)) }, { Text(stringResource(R.string.type_income)) })
+                FilterChip(state.filter.type == TransactionType.EXPENSE, { viewModel.setFilter(state.filter.copy(type = TransactionType.EXPENSE)) }, { Text(stringResource(R.string.type_expense)) })
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(onClick = { categoryFilterPicker = true }, label = {
+                    Text(
+                        stringResource(R.string.transaction_category) + " : " +
+                            (state.filter.category?.let { stringResource(transactionCategoryLabel(it)) } ?: stringResource(R.string.all)),
+                    )
+                })
+                AssistChip(onClick = { partnerFilterPicker = true }, label = {
+                    Text(
+                        stringResource(R.string.partner_name) + " : " +
+                            (state.partners.firstOrNull { it.id == state.filter.partnerId }?.name ?: stringResource(R.string.all)),
+                    )
+                })
+                if (state.filter.isActive) {
+                    TextButton(onClick = viewModel::resetFilter) { Text(stringResource(EconR.string.economics_filter_reset)) }
+                }
+            }
+            if (state.filter.isActive) {
+                Text(
+                    stringResource(EconR.string.economics_filter_caption),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        if (state.transactions.isEmpty()) {
+        if (state.filteredTransactions.isEmpty()) {
             item {
                 Column {
-                    EmptyText(stringResource(R.string.transaction_empty))
+                    EmptyText(
+                        stringResource(
+                            if (state.transactions.isEmpty()) R.string.transaction_empty else EconR.string.economics_filter_empty,
+                        ),
+                    )
                     // E4 : état vide actionnable (aucune donnée inventée, raccourci de saisie).
-                    OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.transaction_add))
+                    if (state.transactions.isEmpty()) {
+                        OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.transaction_add))
+                        }
                     }
                 }
             }
         }
-        items(state.transactions, key = { it.id }) { tx ->
+        items(state.filteredTransactions, key = { it.id }) { tx ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Row {
@@ -122,6 +173,19 @@ private fun TransactionsTab(state: EconomicsUiState, viewModel: EconomicsViewMod
                             (state.partners.firstOrNull { it.id == tx.partnerId }?.let { " · ${it.name}" } ?: ""),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    // ---- E5 : sujet lié (animal / lot) + mode de paiement ----
+                    val linked = buildList {
+                        tx.animalId?.let { id -> add(state.codes[id] ?: id) }
+                        tx.lotId?.let { id -> add(state.lots.firstOrNull { it.first == id }?.second ?: id) }
+                        tx.paymentMethod?.let { add(it) }
+                    }
+                    if (linked.isNotEmpty()) {
+                        Text(
+                            linked.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { editing = tx }) { Text(stringResource(R.string.edit)) }
                         TextButton(onClick = { deleting = tx }) { Text(stringResource(R.string.delete)) }
@@ -132,8 +196,8 @@ private fun TransactionsTab(state: EconomicsUiState, viewModel: EconomicsViewMod
     }
     if (adding || editing != null) {
         TransactionDialog(editing, state,
-            onSave = { id, type, category, date, amount, label, partner, notes ->
-                viewModel.saveTransaction(id, type, category, date, amount, label, partner, notes)
+            onSave = { id, type, category, date, amount, label, partner, notes, animal, lot, payment ->
+                viewModel.saveTransaction(id, type, category, date, amount, label, partner, notes, animal, lot, payment)
             },
             onDismiss = { adding = false; editing = null })
     }
@@ -142,13 +206,35 @@ private fun TransactionsTab(state: EconomicsUiState, viewModel: EconomicsViewMod
         ConfirmDialog(stringResource(R.string.transaction_delete), stringResource(R.string.transaction_delete_message, tx.label),
             { viewModel.deleteTransaction(tx.id) }, { deleting = null })
     }
+    if (categoryFilterPicker) {
+        SelectorDialog(
+            title = stringResource(R.string.transaction_category),
+            options = TransactionCategory.entries.map { it.name to stringResource(transactionCategoryLabel(it)) },
+            selectedId = state.filter.category?.name,
+            allowNone = true,
+            onSelect = { name ->
+                viewModel.setFilter(state.filter.copy(category = name?.let { runCatching { TransactionCategory.valueOf(it) }.getOrNull() }))
+            },
+            onDismiss = { categoryFilterPicker = false },
+        )
+    }
+    if (partnerFilterPicker) {
+        SelectorDialog(
+            title = stringResource(R.string.transaction_partner),
+            options = state.partners.map { it.id to it.name },
+            selectedId = state.filter.partnerId,
+            allowNone = true,
+            onSelect = { viewModel.setFilter(state.filter.copy(partnerId = it)) },
+            onDismiss = { partnerFilterPicker = false },
+        )
+    }
 }
 
 @Composable
 private fun TransactionDialog(
     transaction: FinancialTransaction?,
     state: EconomicsUiState,
-    onSave: (String?, TransactionType, TransactionCategory, LocalDate, String, String, String?, String) -> Unit,
+    onSave: (String?, TransactionType, TransactionCategory, LocalDate, String, String, String?, String, String?, String?, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var type by remember { mutableStateOf(transaction?.type ?: TransactionType.EXPENSE) }
@@ -158,7 +244,13 @@ private fun TransactionDialog(
     var label by remember { mutableStateOf(transaction?.label ?: "") }
     var partnerId by remember { mutableStateOf(transaction?.partnerId) }
     var notes by remember { mutableStateOf(transaction?.notes ?: "") }
+    // E5 : liaison animal/lot + mode de paiement (initialisés depuis la transaction éditée).
+    var animalId by remember { mutableStateOf(transaction?.animalId) }
+    var lotId by remember { mutableStateOf(transaction?.lotId) }
+    var paymentMethod by remember { mutableStateOf(transaction?.paymentMethod ?: "") }
     var partnerPicker by remember { mutableStateOf(false) }
+    var animalPicker by remember { mutableStateOf(false) }
+    var lotPicker by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (transaction == null) R.string.transaction_add else R.string.transaction_edit)) },
@@ -181,17 +273,32 @@ private fun TransactionDialog(
                     Text(stringResource(R.string.transaction_partner) + " : " +
                         (state.partners.firstOrNull { it.id == partnerId }?.name ?: stringResource(R.string.none)))
                 }
+                OutlinedButton(onClick = { animalPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(EconR.string.economics_transaction_animal) + " : " +
+                        (state.codes[animalId] ?: stringResource(R.string.none)))
+                }
+                OutlinedButton(onClick = { lotPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(EconR.string.economics_transaction_lot) + " : " +
+                        (state.lots.firstOrNull { it.first == lotId }?.second ?: stringResource(R.string.none)))
+                }
+                OutlinedTextField(paymentMethod, { paymentMethod = it }, label = { Text(stringResource(EconR.string.economics_transaction_payment)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.label_notes)) }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(transaction?.id, type, category, date, amount, label, partnerId, notes); onDismiss() },
+            TextButton(onClick = { onSave(transaction?.id, type, category, date, amount, label, partnerId, notes, animalId, lotId, paymentMethod); onDismiss() },
                 enabled = amount.isNotBlank() && label.isNotBlank()) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
     if (partnerPicker) {
         SelectorDialog(stringResource(R.string.transaction_partner), state.partners.map { it.id to it.name }, partnerId, true, { partnerId = it }, { partnerPicker = false })
+    }
+    if (animalPicker) {
+        SelectorDialog(stringResource(EconR.string.economics_transaction_animal), state.animals, animalId, true, { animalId = it }, { animalPicker = false })
+    }
+    if (lotPicker) {
+        SelectorDialog(stringResource(EconR.string.economics_transaction_lot), state.lots, lotId, true, { lotId = it }, { lotPicker = false })
     }
 }
 
@@ -222,15 +329,24 @@ private fun SaleDialog(state: EconomicsUiState, onSave: (String, LocalDate, Stri
     if (picker) SelectorDialog(stringResource(R.string.label_animal), state.animals, animalId, true, { animalId = it }, { picker = false })
 }
 
-// ==================== Partenaires (inchangé) ====================
+// ==================== Partenaires (inchangé + ledger E5) ====================
 
 @Composable
 private fun PartnersTab(state: EconomicsUiState, viewModel: EconomicsViewModel) {
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Partner?>(null) }
     var deleting by remember { mutableStateOf<Partner?>(null) }
+    val locale = Locale.getDefault()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.partner_add)) } }
+        item {
+            Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.partner_add)) }
+            // E5 : caption honnête — flux cumulés, PAS des créances (pas de suivi d'échéances).
+            Text(
+                stringResource(EconR.string.economics_ledger_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (state.partners.isEmpty()) item { EmptyText(stringResource(R.string.partner_empty)) }
         items(state.partners, key = { it.id }) { partner ->
             ElevatedCard(Modifier.fillMaxWidth()) {
@@ -240,6 +356,41 @@ private fun PartnersTab(state: EconomicsUiState, viewModel: EconomicsViewModel) 
                         AssistChip(onClick = {}, label = { Text(stringResource(partnerTypeLabel(partner.type))) })
                     }
                     partner.phone?.let { InfoRow(stringResource(R.string.partner_phone), it) }
+                    // ---- E5 : ledger des flux (historique complet, moteur E1 activé) ----
+                    val ledger = state.partnerLedgers.firstOrNull { it.partnerId == partner.id }
+                    if (ledger != null && ledger.transactionCount > 0) {
+                        InfoRow(stringResource(R.string.econ_income), Formatters.money(ledger.income, state.currencyCode, locale))
+                        InfoRow(stringResource(R.string.econ_expense), Formatters.money(ledger.expenses, state.currencyCode, locale))
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            Text(
+                                stringResource(EconR.string.economics_ledger_net),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                Formatters.money(ledger.net, state.currencyCode, locale),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (ledger.net < 0.0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Text(
+                            stringResource(
+                                EconR.string.economics_ledger_count,
+                                ledger.transactionCount,
+                                ledger.lastTransactionDate?.let { Formatters.date(it, locale) } ?: "—",
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            stringResource(EconR.string.economics_ledger_none),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { editing = partner }) { Text(stringResource(R.string.edit)) }
                         TextButton(onClick = { deleting = partner }) { Text(stringResource(R.string.delete)) }
@@ -292,14 +443,14 @@ private fun PartnerDialog(
     )
 }
 
-// ==================== Synthèse (existante + sections E4 additives) ====================
+// ==================== Synthèse (existante + sections E4 additives, inchangée) ====================
 
 @Composable
 private fun SummaryTab(state: EconomicsUiState, viewModel: EconomicsViewModel, planning: PlanningUiState) {
     val locale = Locale.getDefault()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            PeriodChips(state, viewModel)
+            PeriodChips(state.period, viewModel)
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     InfoRow(stringResource(R.string.econ_income), Formatters.money(state.income, state.currencyCode, locale))

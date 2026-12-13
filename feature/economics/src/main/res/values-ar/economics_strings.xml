@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- E3/E4 Économie : chaînes indépendantes (arabe, RTL). -->
+<!-- E3/E4 Économie : chaînes indépendantes (arabe, RTL).
+     E5 : المردودية، المرشحات، تدفقات الشركاء، ربط الحيوان/الدفعة/الدفع. -->
 <resources>
     <string name="economics_tab_planning">الميزانية والسيولة</string>
     <string name="economics_budget_title">الميزانية الشهرية (الشهر الجاري)</string>
@@ -52,4 +53,52 @@
     <string name="economics_error_label">البيان والمنتج والوحدة إجبارية.</string>
     <string name="economics_error_sale_past">لا يمكن تأريخ بيع متوقع في الماضي.</string>
     <string name="economics_error_price_future">لا يمكن تأريخ سعر مدوّن في المستقبل.</string>
+    <!-- E5 : تبويب المردودية -->
+    <string name="economics_tab_profitability">المردودية</string>
+    <string name="economics_profitability_loading">جارٍ الحساب…</string>
+    <string name="economics_profitability_kpi_title">الكفاءة الغذائية (الفترة)</string>
+    <string name="economics_profitability_feed_cost">كلفة العلف</string>
+    <string name="economics_profitability_gain">الزيادة الحية للقطيع</string>
+    <string name="economics_profitability_gain_sample">%1$d حيوان بوزنين في تاريخين مختلفين على الأقل</string>
+    <string name="economics_profitability_feed_per_kg">كلفة العلف / كغ زيادة</string>
+    <string name="economics_profitability_gain_hint">الزيادة = مجموع (آخر وزن − أول وزن) لكل حيوان خلال الفترة. الخسارة نتيجة صالحة؛ وتصبح النسب حينها « — ».</string>
+    <string name="economics_profitability_production_title">إنتاج الفترة</string>
+    <string name="economics_profitability_wool_kg">الصوف المجزوز (كغ)</string>
+    <string name="economics_profitability_milk_l">الحليب المحلوب (ل)</string>
+    <string name="economics_profitability_breakeven_title">أسعار العتبة الإرشادية</string>
+    <string name="economics_profitability_breakeven_hint">جميع أعباء الفترة منسوبة إلى إنتاج الورشة (مفتاح توزيع 100 ٪). اصطلاح صريح، يُضبط حسب ورشاتك.</string>
+    <string name="economics_profitability_be_live">عتبة الحي / كغ</string>
+    <string name="economics_profitability_be_wool">عتبة الصوف / كغ</string>
+    <string name="economics_profitability_be_milk">عتبة الحليب / ل</string>
+    <string name="economics_profitability_realized_title">الأسعار المحققة (مبيعات مرتبطة)</string>
+    <string name="economics_profitability_realized_hint">تُحسب فقط من مبيعات مرتبطة فعليًا (جزّات مباعة، تسليمات حليب مباعة). لا سعر مفترض أبدًا.</string>
+    <string name="economics_profitability_realized_empty">لا بيع مرتبط خلال الفترة. اربط الجزّات والتسليمات بمداخيلها للحصول على الأسعار المحققة.</string>
+    <string name="economics_profitability_realized_wool">الصوف المباع</string>
+    <string name="economics_profitability_realized_milk">الحليب المباع</string>
+    <string name="economics_profitability_unit_price">سعر الوحدة</string>
+    <string name="economics_profitability_operations">العمليات المرتبطة</string>
+    <string name="economics_profitability_estimates_title">أسعار بيع الحيوانات / كغ</string>
+    <string name="economics_profitability_estimates_hint">تقدير بأقرب وزن ≤ 30 يومًا قبل البيع؛ بدون وزن مؤهل يُستبعد البيع.</string>
+    <string name="economics_profitability_estimates_empty">لا بيع حيوان بوزن مؤهل خلال الفترة.</string>
+    <string name="economics_profitability_estimate_line">%1$s كغ · وزن بتاريخ %2$s (ي−%3$d)</string>
+    <string name="economics_profitability_margins_animal_title">الهوامش حسب الحيوان المرتبط (الأسوأ أولًا)</string>
+    <string name="economics_profitability_margins_lot_title">الهوامش حسب الدفعة المرتبطة (الأسوأ أولًا)</string>
+    <string name="economics_profitability_margins_hint">المداخيل − المصاريف للمعاملات التي تشير إلى الموضوع. اربط مشترياتك ومبيعاتك ومصاريفك بحيوان أو دفعة لتفعيل التتبع.</string>
+    <string name="economics_profitability_margins_animal_empty">لا معاملة مرتبطة بحيوان خلال الفترة.</string>
+    <string name="economics_profitability_margins_lot_empty">لا معاملة مرتبطة بدفعة خلال الفترة.</string>
+    <string name="economics_profitability_margin_line">مداخيل %1$s · مصاريف %2$s · %3$d معاملة</string>
+    <!-- E5 : مرشحات القائمة -->
+    <string name="economics_filter_search">بحث (البيان، الملاحظات)</string>
+    <string name="economics_filter_caption">قائمة مُرشّحة: المجاميع والملخص يشملان دائمًا كامل الفترة.</string>
+    <string name="economics_filter_empty">لا معاملة تطابق المرشحات.</string>
+    <string name="economics_filter_reset">إعادة تعيين المرشحات</string>
+    <!-- E5 : ربط المعاملات -->
+    <string name="economics_transaction_animal">الحيوان المرتبط (اختياري)</string>
+    <string name="economics_transaction_lot">الدفعة المرتبطة (اختيارية)</string>
+    <string name="economics_transaction_payment">طريقة الدفع (اختياري)</string>
+    <!-- E5 : تدفقات الشركاء -->
+    <string name="economics_ledger_hint">تدفقات متراكمة حسب الشريك (كامل السجل): مداخيل ومصاريف، وليست ديونًا — التطبيق لا يتتبع آجال الدفع.</string>
+    <string name="economics_ledger_net">صافي التدفقات</string>
+    <string name="economics_ledger_count">%1$d عملية · الأخيرة: %2$s</string>
+    <string name="economics_ledger_none">لا حركة مسجّلة مع هذا الشريك.</string>
 </resources>

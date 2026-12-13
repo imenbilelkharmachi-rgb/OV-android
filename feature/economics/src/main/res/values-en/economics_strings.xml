@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- E3/E4 Economics: independent module strings (English). -->
+<!-- E3/E4 Economics: independent module strings (English).
+     E5: profitability, filters, partner ledger, animal/lot/payment linking. -->
 <resources>
     <string name="economics_tab_planning">Budget &amp; Cash</string>
     <string name="economics_budget_title">Monthly budget (current month)</string>
@@ -52,4 +53,52 @@
     <string name="economics_error_label">Label, product and unit are required.</string>
     <string name="economics_error_sale_past">An expected sale cannot be dated in the past.</string>
     <string name="economics_error_price_future">A logged price cannot be dated in the future.</string>
+    <!-- E5: profitability tab -->
+    <string name="economics_tab_profitability">Profitability</string>
+    <string name="economics_profitability_loading">Computing…</string>
+    <string name="economics_profitability_kpi_title">Feed efficiency (period)</string>
+    <string name="economics_profitability_feed_cost">Feed cost</string>
+    <string name="economics_profitability_gain">Herd live-weight gain</string>
+    <string name="economics_profitability_gain_sample">%1$d animals with at least 2 weighings on distinct dates</string>
+    <string name="economics_profitability_feed_per_kg">Feed cost / kg of gain</string>
+    <string name="economics_profitability_gain_hint">Gain = Σ(last weighing − first weighing) per animal over the period. A loss is a valid result; ratios then become “—”.</string>
+    <string name="economics_profitability_production_title">Period production</string>
+    <string name="economics_profitability_wool_kg">Shorn wool (kg)</string>
+    <string name="economics_profitability_milk_l">Milked (L)</string>
+    <string name="economics_profitability_breakeven_title">Indicative break-even prices</string>
+    <string name="economics_profitability_breakeven_hint">All period costs allocated to the workshop’s output (100 % allocation key). Explicit convention, refine per workshop.</string>
+    <string name="economics_profitability_be_live">Live break-even / kg</string>
+    <string name="economics_profitability_be_wool">Wool break-even / kg</string>
+    <string name="economics_profitability_be_milk">Milk break-even / L</string>
+    <string name="economics_profitability_realized_title">Realized prices (linked sales)</string>
+    <string name="economics_profitability_realized_hint">Computed only from actually linked sales (sold shearings, sold milk deliveries). Never an assumed price.</string>
+    <string name="economics_profitability_realized_empty">No linked sale in the period. Link your shearings and deliveries to their income to get realized prices.</string>
+    <string name="economics_profitability_realized_wool">Sold wool</string>
+    <string name="economics_profitability_realized_milk">Sold milk</string>
+    <string name="economics_profitability_unit_price">Unit price</string>
+    <string name="economics_profitability_operations">Linked operations</string>
+    <string name="economics_profitability_estimates_title">Animal sale prices / kg</string>
+    <string name="economics_profitability_estimates_hint">Estimated from the nearest weighing ≤ 30 days before the sale; without an eligible weighing the sale is excluded.</string>
+    <string name="economics_profitability_estimates_empty">No animal sale with an eligible weighing in the period.</string>
+    <string name="economics_profitability_estimate_line">%1$s kg · weighed %2$s (D−%3$d)</string>
+    <string name="economics_profitability_margins_animal_title">Margins per linked animal (worst first)</string>
+    <string name="economics_profitability_margins_lot_title">Margins per linked lot (worst first)</string>
+    <string name="economics_profitability_margins_hint">Income − expenses of transactions referencing the subject. Link purchases, sales and costs to an animal or a lot to enable tracking.</string>
+    <string name="economics_profitability_margins_animal_empty">No transaction linked to an animal in the period.</string>
+    <string name="economics_profitability_margins_lot_empty">No transaction linked to a lot in the period.</string>
+    <string name="economics_profitability_margin_line">Income %1$s · Expenses %2$s · %3$d transactions</string>
+    <!-- E5: list filters -->
+    <string name="economics_filter_search">Search (label, notes)</string>
+    <string name="economics_filter_caption">Filtered list: totals and summary always cover the full period.</string>
+    <string name="economics_filter_empty">No transaction matches the filters.</string>
+    <string name="economics_filter_reset">Reset filters</string>
+    <!-- E5: transaction linking -->
+    <string name="economics_transaction_animal">Linked animal (optional)</string>
+    <string name="economics_transaction_lot">Linked lot (optional)</string>
+    <string name="economics_transaction_payment">Payment method (optional)</string>
+    <!-- E5: partner ledger -->
+    <string name="economics_ledger_hint">Cumulative flows per partner (full history): income and expenses, not receivables — the app does not track payment due dates.</string>
+    <string name="economics_ledger_net">Net flow</string>
+    <string name="economics_ledger_count">%1$d operations · last: %2$s</string>
+    <string name="economics_ledger_none">No recorded flow with this partner.</string>
 </resources>

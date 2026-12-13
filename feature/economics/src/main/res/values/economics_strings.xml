@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- E3/E4 Économie : chaînes INDÉPENDANTES du module (français). Additif. -->
+<!-- E3/E4 Économie : chaînes INDÉPENDANTES du module (français). Additif.
+     E5 : rentabilité, filtres, ledger partenaires, liaison animal/lot/paiement. -->
 <resources>
     <string name="economics_tab_planning">Budget &amp; Trésorerie</string>
     <!-- Budget -->
@@ -57,4 +58,52 @@
     <string name="economics_error_label">Libellé, produit et unité obligatoires.</string>
     <string name="economics_error_sale_past">Une vente attendue ne peut pas être datée dans le passé.</string>
     <string name="economics_error_price_future">Un prix relevé ne peut pas être daté dans le futur.</string>
+    <!-- E5 : onglet Rentabilité -->
+    <string name="economics_tab_profitability">Rentabilité</string>
+    <string name="economics_profitability_loading">Calcul en cours…</string>
+    <string name="economics_profitability_kpi_title">Efficacité alimentaire (période)</string>
+    <string name="economics_profitability_feed_cost">Coût alimentaire</string>
+    <string name="economics_profitability_gain">Gain vif du troupeau</string>
+    <string name="economics_profitability_gain_sample">%1$d animaux avec au moins 2 pesées de dates distinctes</string>
+    <string name="economics_profitability_feed_per_kg">Coût alimentaire / kg de gain</string>
+    <string name="economics_profitability_gain_hint">Gain = Σ(dernière pesée − première pesée) par animal sur la période. Une perte est un résultat valide ; les ratios deviennent alors « — ».</string>
+    <string name="economics_profitability_production_title">Production de la période</string>
+    <string name="economics_profitability_wool_kg">Laine tondue (kg)</string>
+    <string name="economics_profitability_milk_l">Lait trait (L)</string>
+    <string name="economics_profitability_breakeven_title">Prix planchers indicatifs</string>
+    <string name="economics_profitability_breakeven_hint">Toutes les charges de la période rapportées à la production de l’atelier (clé de répartition 100 %). Convention explicite, à affiner selon vos ateliers.</string>
+    <string name="economics_profitability_be_live">Seuil vif / kg</string>
+    <string name="economics_profitability_be_wool">Seuil laine / kg</string>
+    <string name="economics_profitability_be_milk">Seuil lait / L</string>
+    <string name="economics_profitability_realized_title">Prix réalisés (ventes liées)</string>
+    <string name="economics_profitability_realized_hint">Calculés uniquement depuis des ventes réellement rattachées (tontes vendues, livraisons de lait vendues). Jamais de prix supposé.</string>
+    <string name="economics_profitability_realized_empty">Aucune vente liée sur la période. Liez vos tontes et livraisons à leurs recettes pour obtenir les prix réalisés.</string>
+    <string name="economics_profitability_realized_wool">Laine vendue</string>
+    <string name="economics_profitability_realized_milk">Lait vendu</string>
+    <string name="economics_profitability_unit_price">Prix unitaire</string>
+    <string name="economics_profitability_operations">Opérations liées</string>
+    <string name="economics_profitability_estimates_title">Prix /kg des ventes d’animaux</string>
+    <string name="economics_profitability_estimates_hint">Estimé via la pesée la plus proche ≤ 30 jours avant la vente ; sans pesée éligible, la vente est exclue.</string>
+    <string name="economics_profitability_estimates_empty">Aucune vente d’animal avec pesée éligible sur la période.</string>
+    <string name="economics_profitability_estimate_line">%1$s kg · pesée du %2$s (J−%3$d)</string>
+    <string name="economics_profitability_margins_animal_title">Marges par animal lié (pires d’abord)</string>
+    <string name="economics_profitability_margins_lot_title">Marges par lot lié (pires d’abord)</string>
+    <string name="economics_profitability_margins_hint">Recettes − dépenses des transactions qui référencent le sujet. Liez vos achats, ventes et frais à un animal ou un lot pour activer le suivi.</string>
+    <string name="economics_profitability_margins_animal_empty">Aucune transaction liée à un animal sur la période.</string>
+    <string name="economics_profitability_margins_lot_empty">Aucune transaction liée à un lot sur la période.</string>
+    <string name="economics_profitability_margin_line">Recettes %1$s · Dépenses %2$s · %3$d transactions</string>
+    <!-- E5 : filtres de la liste -->
+    <string name="economics_filter_search">Rechercher (libellé, notes)</string>
+    <string name="economics_filter_caption">Liste filtrée : les totaux et la synthèse portent toujours sur la période complète.</string>
+    <string name="economics_filter_empty">Aucune transaction ne correspond aux filtres.</string>
+    <string name="economics_filter_reset">Réinitialiser les filtres</string>
+    <!-- E5 : liaison des transactions -->
+    <string name="economics_transaction_animal">Animal lié (optionnel)</string>
+    <string name="economics_transaction_lot">Lot lié (optionnel)</string>
+    <string name="economics_transaction_payment">Mode de paiement (optionnel)</string>
+    <!-- E5 : ledger partenaires -->
+    <string name="economics_ledger_hint">Flux cumulés par partenaire (historique complet) : recettes et dépenses, pas des créances — l’application ne suit pas les échéances de paiement.</string>
+    <string name="economics_ledger_net">Solde des flux</string>
+    <string name="economics_ledger_count">%1$d opérations · dernière : %2$s</string>
+    <string name="economics_ledger_none">Aucun mouvement enregistré avec ce partenaire.</string>
 </resources>

@@ -8,10 +8,13 @@ import com.ovigest.core.common.time.AppClock
 import com.ovigest.core.domain.model.*
 import com.ovigest.core.domain.repository.AnimalFilter
 import com.ovigest.core.domain.repository.CategoryTotal
+import com.ovigest.core.domain.repository.DashboardDomainRepository
 import com.ovigest.core.domain.repository.EconomicsRepository
 import com.ovigest.core.domain.repository.FlockRepository
+import com.ovigest.core.domain.repository.ProductionRepository
 import com.ovigest.core.domain.repository.SettingsRepository
 import com.ovigest.core.zootech.DashboardDomainMetrics
+import com.ovigest.core.zootech.DateRange
 import com.ovigest.core.zootech.EconomicsMetrics
 import com.ovigest.core.zootech.valueOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,8 +31,15 @@ data class EconomicsUiState(
     val period: Period,
     val currencyCode: String = "TND",
     val transactions: List<FinancialTransaction> = emptyList(),
+    /** E5 — liste filtrée (EconomicsFilters activé). Les totaux portent sur [transactions]. */
+    val filteredTransactions: List<FinancialTransaction> = emptyList(),
+    val filter: EconomicsFilter = EconomicsFilter(),
     val partners: List<Partner> = emptyList(),
+    /** E5 — flux cumulés par partenaire (historique complet, moteur E1 activé). */
+    val partnerLedgers: List<PartnerLedger> = emptyList(),
     val animals: List<Pair<String, String>> = emptyList(),
+    /** E5 — lots actifs (id → nom) pour la liaison et l'affichage des transactions. */
+    val lots: List<Pair<String, String>> = emptyList(),
     val codes: Map<String, String> = emptyMap(),
     val income: Double = 0.0,
     val expenses: Double = 0.0,
@@ -63,6 +73,22 @@ data class PlanningUiState(
 )
 
 /**
+ * E5 — état de rentabilité de la PÉRIODE affichée (moteur EconomicsAnalytics activé).
+ * [summary] null = pas encore calculé (jamais de valeurs inventées) ; chaque champ
+ * nullable du moteur reste null quand non calculable (« — » à l'affichage).
+ * [codes] : id animal → code (y compris animaux vendus, via les maillons pedigree) ;
+ * [lotNames] : id lot → nom, pour les marges liées.
+ */
+data class ProfitabilityUiState(
+    val loading: Boolean = true,
+    val period: Period,
+    val currencyCode: String = "TND",
+    val codes: Map<String, String> = emptyMap(),
+    val lotNames: Map<String, String> = emptyMap(),
+    val summary: ProfitabilitySummary? = null,
+)
+
+/**
  * Module Économie : transactions CRUD (upsert + suppression logique), partenaires gardés,
  * vente animal transactionnelle, agrégats par période et par catégorie.
  * Marge et marge % CALCULÉES par EconomicsMetrics (moteur pur testé) ; devise active des réglages.
@@ -70,13 +96,24 @@ data class PlanningUiState(
  * E3/E4 (additif) : flux `planning` — budgets mensuels vs réel, trésorerie prévisionnelle
  * (ventes attendues), carnet de prix marché, tendance 12 mois. Persistance LOCALE au module
  * (EconomicsPreferences, pattern AdvicePreferences) : aucune écriture métier, aucun core touché.
+ *
+ * E5 (additif) : ACTIVE les moteurs purs jusque-là sans appelant UI —
+ *  - `profitability` : EconomicsAnalytics.profitability sur la période (gain vif, coût/kg,
+ *    planchers, prix réalisés, estimations /kg, marges liées) via des ports LECTURE SEULE
+ *    existants (DashboardDomainRepository, ProductionRepository, FlockRepository) ;
+ *  - ledger partenaires sur l'historique complet (EconomicsAnalytics.partnerLedgers) ;
+ *  - filtres de liste (EconomicsFilters) sans toucher aux agrégats ;
+ *  - liaison animal/lot + mode de paiement à la saisie (alimente les marges liées).
+ * Aucune migration, aucune écriture supplémentaire, aucun autre module modifié.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class EconomicsViewModel @Inject constructor(
     private val repository: EconomicsRepository,
-    flockRepository: FlockRepository,
+    private val flockRepository: FlockRepository,
     private val settingsRepository: SettingsRepository,
+    private val dashboardDomainRepository: DashboardDomainRepository,
+    private val productionRepository: ProductionRepository,
     private val preferences: EconomicsPreferences,
     private val clock: AppClock,
 ) : ViewModel() {
@@ -89,26 +126,56 @@ class EconomicsViewModel @Inject constructor(
     private val incomeCats = period.flatMapLatest { repository.observeCategoryTotals(TransactionType.INCOME, it.from, it.to) }
     private val expenseCats = period.flatMapLatest { repository.observeCategoryTotals(TransactionType.EXPENSE, it.from, it.to) }
 
+    // ---- E5 : filtres de liste + ledger partenaires (historique complet) ----
+    private val filter = MutableStateFlow(EconomicsFilter())
+    private val periodAndFilter = combine(period, filter) { p, f -> p to f }
+    private val partnersWithLedgers = combine(
+        repository.observePartners(),
+        repository.observeTransactions(),
+    ) { partners, all -> partners to EconomicsAnalytics.partnerLedgers(partners, all) }
+
     private data class Totals(val income: Double, val expenses: Double, val incomeCats: List<CategoryTotal>, val expenseCats: List<CategoryTotal>)
-    private data class Refs(val partners: List<Partner>, val animals: List<Pair<String, String>>, val codes: Map<String, String>, val currency: String)
+    private data class Refs(
+        val partners: List<Partner>,
+        val ledgers: List<PartnerLedger>,
+        val animals: List<Pair<String, String>>,
+        val codes: Map<String, String>,
+        val currency: String,
+        val lots: List<Pair<String, String>>,
+    )
+
+    private val refs = combine(
+        partnersWithLedgers,
+        flockRepository.observeAnimals(AnimalFilter(lifeStatus = LifeStatus.ALIVE)),
+        flockRepository.observePedigreeLinks(),
+        settingsRepository.observePreferences(),
+        flockRepository.observeLots(),
+    ) { partnersLedgers, animals, links, prefs, lots ->
+        Refs(
+            partners = partnersLedgers.first,
+            ledgers = partnersLedgers.second,
+            animals = animals.map { it.id to it.internalCode },
+            codes = links.associate { it.id to it.code },
+            currency = prefs.currencyCode,
+            lots = lots.map { it.id to it.name },
+        )
+    }
 
     val state: StateFlow<EconomicsUiState> = combine(
         transactions,
         combine(income, expenses, incomeCats, expenseCats) { i, e, ic, ec -> Totals(i, e, ic, ec) },
-        combine(
-            repository.observePartners(),
-            flockRepository.observeAnimals(AnimalFilter(lifeStatus = LifeStatus.ALIVE)),
-            flockRepository.observePedigreeLinks(),
-            settingsRepository.observePreferences(),
-        ) { partners, animals, links, prefs ->
-            Refs(partners, animals.map { it.id to it.internalCode }, links.associate { it.id to it.code }, prefs.currencyCode)
-        },
-        period,
+        refs,
+        periodAndFilter,
         _errorKey,
-    ) { txs, totals, refs, currentPeriod, error ->
+    ) { txs, totals, references, currentPeriodAndFilter, error ->
+        val (currentPeriod, currentFilter) = currentPeriodAndFilter
         EconomicsUiState(
-            period = currentPeriod, currencyCode = refs.currency,
-            transactions = txs, partners = refs.partners, animals = refs.animals, codes = refs.codes,
+            period = currentPeriod, currencyCode = references.currency,
+            transactions = txs,
+            filteredTransactions = EconomicsFilters.apply(txs, currentFilter),
+            filter = currentFilter,
+            partners = references.partners, partnerLedgers = references.ledgers,
+            animals = references.animals, lots = references.lots, codes = references.codes,
             income = totals.income, expenses = totals.expenses,
             margin = EconomicsMetrics.margin(totals.income, totals.expenses).valueOrNull(),
             marginPercent = EconomicsMetrics.marginPercent(totals.income, totals.expenses).valueOrNull(),
@@ -117,7 +184,66 @@ class EconomicsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EconomicsUiState(Period(today.withDayOfMonth(1), today)))
 
-    // ==================== E3/E4 : planification (additif) ====================
+    // ==================== E5 : rentabilité de la période (additif) ====================
+
+    private data class ProfitRefs(
+        val period: Period,
+        val currency: String,
+        val lotNames: Map<String, String>,
+        val codes: Map<String, String>,
+    )
+
+    // Ports LECTURE SEULE existants : pesées globales (gain + estimation /kg), tontes
+    // globales (jointure vente liée), lait et livraisons de la période.
+    private val allWeighings = dashboardDomainRepository.observeAllWeighings()
+    private val allShearings = productionRepository.observeAllShearings()
+    private val milkInPeriod = period.flatMapLatest { productionRepository.observeMilkBetween(it.from, it.to) }
+    private val deliveriesInPeriod = period.flatMapLatest { productionRepository.observeDeliveriesBetween(it.from, it.to) }
+
+    private val profitRefs = combine(
+        period,
+        settingsRepository.observePreferences(),
+        flockRepository.observeLots(),
+        flockRepository.observePedigreeLinks(),
+    ) { p, prefs, lots, links ->
+        ProfitRefs(p, prefs.currencyCode, lots.associate { it.id to it.name }, links.associate { it.id to it.code })
+    }
+
+    val profitability: StateFlow<ProfitabilityUiState> = combine(
+        transactions,
+        combine(expenses, expenseCats) { e, ec -> e to ec },
+        combine(allWeighings, allShearings) { w, s -> w to s },
+        combine(milkInPeriod, deliveriesInPeriod) { m, d -> m to d },
+        profitRefs,
+    ) { txs, expenseData, productionData, milkData, references ->
+        ProfitabilityUiState(
+            loading = false,
+            period = references.period,
+            currencyCode = references.currency,
+            codes = references.codes,
+            lotNames = references.lotNames,
+            summary = EconomicsAnalytics.profitability(
+                periodTransactions = txs,
+                expenses = expenseData.first,
+                expenseByCategory = expenseData.second,
+                weighings = productionData.first,
+                allShearings = productionData.second,
+                milkInPeriod = milkData.first,
+                deliveriesInPeriod = milkData.second,
+                range = DateRange(references.period.from, references.period.to),
+            ),
+        )
+    }.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000),
+        ProfitabilityUiState(period = Period(today.withDayOfMonth(1), today)),
+    )
+
+    /** E5 — filtres combinables de la LISTE (les agrégats restent sur la période complète). */
+    fun setFilter(newFilter: EconomicsFilter) { filter.value = newFilter }
+
+    fun resetFilter() { filter.value = EconomicsFilter() }
+
+    // ==================== E3/E4 : planification (additif, inchangé) ====================
 
     private val _planningError = MutableStateFlow<String?>(null)
     private val trendFrom = today.minusMonths(11).withDayOfMonth(1)
@@ -209,7 +335,7 @@ class EconomicsViewModel @Inject constructor(
 
     fun deletePrice(id: String) { viewModelScope.launch { preferences.deletePrice(id) } }
 
-    // ==================== Existant (inchangé) ====================
+    // ==================== Existant (préservé) + saisie E5 ====================
 
     fun clearError() { _errorKey.value = null }
 
@@ -229,12 +355,19 @@ class EconomicsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Upsert de transaction. E5 : liaison animal/lot et mode de paiement SAISIS par le
+     * dialogue (initialisés depuis la transaction éditée → préservés à l'édition).
+     * Montant validé par EconomicsPlanning.parsePositive (fini + strictement positif,
+     * garde NF-1 côté ViewModel, parsing unique réutilisé — plus de duplication).
+     */
     fun saveTransaction(
         id: String?, type: TransactionType, category: TransactionCategory, date: LocalDate,
         amountText: String, label: String, partnerId: String?, notes: String,
+        animalId: String? = null, lotId: String? = null, paymentMethod: String = "",
     ) {
-        val amount = amountText.trim().replace(',', '.').toDoubleOrNull()
-        if (amount == null || amount <= 0.0) { _errorKey.value = "error_amount_positive"; return }
+        val amount = EconomicsPlanning.parsePositive(amountText)
+        if (amount == null) { _errorKey.value = "error_amount_positive"; return }
         if (label.isBlank()) { _errorKey.value = "error_label_required"; return }
         launchResult {
             val now = clock.now()
@@ -246,8 +379,8 @@ class EconomicsViewModel @Inject constructor(
                 FinancialTransaction(
                     id = id ?: newUuid(), type = type, category = category, transactionDate = date,
                     amount = amount, currency = existing?.currency ?: state.value.currencyCode, label = label.trim(),
-                    partnerId = partnerId, animalId = existing?.animalId, lotId = existing?.lotId,
-                    paymentMethod = existing?.paymentMethod, notes = notes.trim().ifBlank { null },
+                    partnerId = partnerId, animalId = animalId, lotId = lotId,
+                    paymentMethod = paymentMethod.trim().ifBlank { null }, notes = notes.trim().ifBlank { null },
                     createdAt = existing?.createdAt ?: now, updatedAt = now, deletedAt = null,
                 )
             )
@@ -259,8 +392,8 @@ class EconomicsViewModel @Inject constructor(
 
     /** Vente rapide : animal SOLD + recette ANIMAL_SALE + événement (transactionnel, repository). */
     fun recordSale(animalId: String, date: LocalDate, amountText: String) {
-        val amount = amountText.trim().replace(',', '.').toDoubleOrNull()
-        if (amount == null || amount <= 0.0) { _errorKey.value = "error_amount_positive"; return }
+        val amount = EconomicsPlanning.parsePositive(amountText)
+        if (amount == null) { _errorKey.value = "error_amount_positive"; return }
         launchResult {
             val now = clock.now()
             val code = state.value.codes[animalId] ?: animalId

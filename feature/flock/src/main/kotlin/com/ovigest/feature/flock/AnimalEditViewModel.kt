@@ -8,6 +8,7 @@ import com.ovigest.core.common.id.newUuid
 import com.ovigest.core.common.result.AppResult
 import com.ovigest.core.common.time.AppClock
 import com.ovigest.core.domain.model.*
+import com.ovigest.core.domain.repository.AnimalExitRepository
 import com.ovigest.core.domain.repository.BreedRepository
 import com.ovigest.core.domain.repository.FlockRepository
 import com.ovigest.core.domain.usecase.SaveAnimalUseCase
@@ -15,6 +16,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 
 data class AnimalFormState(
@@ -44,6 +46,8 @@ data class AnimalFormState(
     val locations: List<FarmLocation> = emptyList(),
     val mothers: List<Animal> = emptyList(),
     val fathers: List<Animal> = emptyList(),
+    /** LOT SORTIES — statut de vie chargé à l'ouverture (null = création) : détection des transitions. */
+    val originalLifeStatus: LifeStatus? = null,
 )
 
 /**
@@ -56,6 +60,13 @@ data class AnimalFormState(
  * - garde finale avant écriture (cohérence sexe/catégorie/physiologie, âge des
  *   parents, poids fini strictement positif). Les gardes d'unicité, de sexe des
  *   parents et d'anti-cycle restent la responsabilité du repository (jamais dupliquées).
+ *
+ * LOT SORTIES Cheptel — chemin unique vers le registre des sorties : toute transition
+ * ALIVE → DEAD/CULLED/LOST passe par AnimalExitRepository.recordExit (sortie datée du jour,
+ * événement, changelog) ; le retour à ALIVE annule la sortie active ; un changement entre
+ * deux statuts de sortie remplace la sortie. Les éditions sans transition et les ventes
+ * (SOLD) conservent STRICTEMENT le comportement historique. Chaque opération est atomique ;
+ * le profil est enregistré après l'opération de sortie (la donnée de mortalité prime).
  */
 @HiltViewModel
 class AnimalEditViewModel @Inject constructor(
@@ -63,6 +74,7 @@ class AnimalEditViewModel @Inject constructor(
     private val flockRepository: FlockRepository,
     breedRepository: BreedRepository,
     private val saveAnimal: SaveAnimalUseCase,
+    private val exitRepository: AnimalExitRepository,
     private val clock: AppClock,
 ) : ViewModel() {
     private val animalId: String? = savedStateHandle.toRoute<AnimalEditRoute>().animalId
@@ -96,6 +108,7 @@ class AnimalEditViewModel @Inject constructor(
                     current.copy(
                         loading = false, id = animalId,
                         internalCode = suggestion ?: current.internalCode,
+                        originalLifeStatus = null,
                     )
                 } else {
                     current.copy(
@@ -106,6 +119,7 @@ class AnimalEditViewModel @Inject constructor(
                         physio = existing.physiologicalStatus, lifeStatus = existing.lifeStatus,
                         motherId = existing.motherId, fatherId = existing.fatherId,
                         lotId = existing.lotId, locationId = existing.locationId, notes = existing.notes.orEmpty(),
+                        originalLifeStatus = existing.lifeStatus,
                     )
                 }
                 withParents(loaded, allAnimals.value)
@@ -168,10 +182,61 @@ class AnimalEditViewModel @Inject constructor(
         )
         viewModelScope.launch {
             _state.update { it.copy(saving = true, errorKey = null) }
-            when (val result = saveAnimal(animal)) {
-                is AppResult.Success -> _state.update { it.copy(saving = false, saved = true) }
-                is AppResult.Failure -> _state.update { it.copy(saving = false, errorKey = result.error.messageKey) }
+            val error = persistWithExits(animal, form.originalLifeStatus)
+            if (error == null) {
+                _state.update { it.copy(saving = false, saved = true) }
+            } else {
+                _state.update { it.copy(saving = false, errorKey = error) }
             }
+        }
+    }
+
+    /**
+     * LOT SORTIES — orchestre les opérations de sortie PUIS l'enregistrement du profil.
+     * Retourne la messageKey d'erreur (ressource existante) ou null si tout a réussi.
+     * Les transitions sans sortie (éditions courantes, SOLD) appellent saveAnimal tel quel.
+     */
+    private suspend fun persistWithExits(animal: Animal, original: LifeStatus?): String? {
+        val target = animal.lifeStatus
+        val exitStatuses = setOf(LifeStatus.DEAD, LifeStatus.CULLED, LifeStatus.LOST)
+        val today = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+
+        // Transition vers un statut de sortie (création incluse, ou changement entre sorties).
+        if (target in exitStatuses && original != target) {
+            if (original in exitStatuses) {
+                when (val undo = exitRepository.undoActiveExit(animal.id)) {
+                    is AppResult.Failure -> return undo.error.messageKey
+                    is AppResult.Success -> Unit
+                }
+            }
+            // Le profil est d'abord enregistré avec le statut VIVANT (recordExit exige ALIVE).
+            when (val saved = saveAnimal(animal.copy(lifeStatus = LifeStatus.ALIVE))) {
+                is AppResult.Failure -> return saved.error.messageKey
+                is AppResult.Success -> Unit
+            }
+            val kind = when (target) {
+                LifeStatus.DEAD -> ExitKind.DEATH
+                LifeStatus.CULLED -> ExitKind.CULLING
+                else -> ExitKind.LOSS
+            }
+            return when (val exit = exitRepository.recordExit(animal.id, kind, today, null, null)) {
+                is AppResult.Failure -> exit.error.messageKey
+                is AppResult.Success -> null
+            }
+        }
+
+        // Retour à ALIVE depuis un statut de sortie : annulation de la sortie active.
+        if (target == LifeStatus.ALIVE && original in exitStatuses) {
+            when (val undo = exitRepository.undoActiveExit(animal.id)) {
+                is AppResult.Failure -> return undo.error.messageKey
+                is AppResult.Success -> Unit
+            }
+        }
+
+        // Cas nominal : aucune transition de sortie (comportement historique inchangé).
+        return when (val saved = saveAnimal(animal)) {
+            is AppResult.Failure -> saved.error.messageKey
+            is AppResult.Success -> null
         }
     }
 

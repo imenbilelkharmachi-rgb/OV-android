@@ -102,3 +102,28 @@ data class PedigreeLink(
     val motherId: String?,
     val fatherId: String?,
 )
+
+/**
+ * LOT SORTIES Cheptel — sortie NON COMMERCIALE datée et documentée d'un animal
+ * (mortalité, réforme, perte). Complète le trou fonctionnel vérifié : la bascule
+ * lifeStatus seule ne portait ni date métier ni cause ni événement.
+ *
+ * Règles (appliquées par FlockRepository.recordExit / undoExit, lot suivant) :
+ *  - une seule sortie ACTIVE par animal (deletedAt == null) ;
+ *  - [kind] impose le LifeStatus de l'animal : DEATH → DEAD, CULLING → CULLED, LOSS → LOST ;
+ *  - [exitDate] non future, postérieure ou égale à la naissance si connue ;
+ *  - annulation = suppression LOGIQUE (tombstone) + retour ALIVE, jamais un DELETE physique ;
+ *  - les ventes restent dans economics (recordAnimalSale) : ce registre ne les duplique pas ;
+ *  - aucune valorisation monétaire stockée ici (l'argent appartient au module Économie).
+ */
+data class AnimalExit(
+    val id: String,
+    val animalId: String,
+    val kind: ExitKind,
+    val exitDate: LocalDate,
+    val cause: ExitCause? = null,
+    val notes: String? = null,
+    val createdAt: Instant,
+    val updatedAt: Instant,
+    val deletedAt: Instant? = null,
+)

@@ -49,4 +49,7 @@ abstract class RepositoryModule {
     // LOT ASSISTANT — membres du module (jamais au niveau fichier), une seule copie.
     @Binds @Singleton abstract fun bindTaskAssistantRepository(impl: TaskRepositoryImpl): TaskAssistantRepository
     @Binds @Singleton abstract fun bindTaskFarmSignals(impl: TaskFarmAdapter): TaskFarmSignals
+
+    // LOT SORTIES Cheptel — membre du module (jamais au niveau fichier), une seule copie.
+    @Binds @Singleton abstract fun animalExit(impl: AnimalExitRepositoryImpl): AnimalExitRepository
 }

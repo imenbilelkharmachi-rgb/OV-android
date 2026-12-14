@@ -67,11 +67,11 @@ fun FlockListScreen(
             TabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.tab_animals)) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.tab_lots)) })
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(FlockR.string.flock_tab_exits)) })
             }
-            if (tab == 0) {
-                AnimalListContent(state, viewModel, onAnimalClick, onOpenFilters = { showFilters = true })
-            } else {
-                LotsContent(
+            when (tab) {
+                0 -> AnimalListContent(state, viewModel, onAnimalClick, onOpenFilters = { showFilters = true })
+                1 -> LotsContent(
                     state = state,
                     viewModel = viewModel,
                     onShowAnimals = { lotId ->
@@ -79,6 +79,7 @@ fun FlockListScreen(
                         tab = 0
                     },
                 )
+                else -> FlockExitsTab()
             }
         }
     }

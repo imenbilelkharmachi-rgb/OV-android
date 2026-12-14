@@ -21,6 +21,8 @@ import com.ovigest.core.database.entity.*
  * Migration additive testée (Migration6To7Test).
  * version 8 (LOT RESSOURCES) : + resources (liens, vidéos, lieux GPS, notes partagés).
  * Migration additive testée (Migration7To8Test).
+ * version 9 (LOT SORTIES Cheptel) : + animal_exits (mortalité, réforme, perte datées/causées).
+ * Migration additive (Migration8To9.kt), aucune table existante modifiée.
  * Toute évolution de schéma = Migration explicite + test (jamais de fallback destructif).
  *
  * CORRECTIF DB‑1 : la version du schéma est une SOURCE UNIQUE ([SCHEMA_VERSION]).
@@ -47,6 +49,7 @@ import com.ovigest.core.database.entity.*
         SyncConflictEntity::class, BackupHistoryEntity::class,
         ContactEntity::class, ExchangeEntity::class, CommMediaEntity::class,
         TaskWorkerEntity::class, TaskTemplateEntity::class, TaskPlanEntity::class, TaskOccurrenceEntity::class,
+        AnimalExitEntity::class,
     ],
     version = OvigestDatabase.SCHEMA_VERSION,
     exportSchema = true,
@@ -71,9 +74,10 @@ abstract class OvigestDatabase : RoomDatabase() {
     abstract fun backupDao(): BackupDao
     abstract fun communicationDao(): CommunicationDao
     abstract fun taskDao(): TaskDao
+    abstract fun animalExitDao(): AnimalExitDao
 
     companion object {
         const val NAME = "ovigest.db"
-        const val SCHEMA_VERSION = 8
+        const val SCHEMA_VERSION = 9
     }
 }

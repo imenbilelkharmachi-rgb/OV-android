@@ -10,6 +10,7 @@ import com.ovigest.core.common.time.SystemAppClock
 import com.ovigest.core.database.OvigestDatabase
 import com.ovigest.core.database.dao.TaskDao
 import com.ovigest.core.database.identity.DeviceIdProviderImpl
+import com.ovigest.core.database.migration.MIGRATION_8_9
 import com.ovigest.core.database.migration.Migrations
 import com.ovigest.core.database.seed.SeedData
 import dagger.Binds
@@ -39,7 +40,9 @@ object DatabaseModule {
     @Provides @Singleton
     fun provideDatabase(@ApplicationContext context: Context): OvigestDatabase =
         Room.databaseBuilder(context, OvigestDatabase::class.java, OvigestDatabase.NAME)
-            .addMigrations(*Migrations.ALL)
+            // LOT SORTIES : MIGRATION_8_9 vit dans Migration8To9.kt (même convention que
+            // Migration4To5.kt) ; enregistrée aux côtés du registre historique Migrations.ALL.
+            .addMigrations(*Migrations.ALL, MIGRATION_8_9)
             .addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     SeedData.seed(db)
@@ -65,4 +68,5 @@ object DatabaseModule {
     @Provides fun provideBackupDao(db: OvigestDatabase) = db.backupDao()
     @Provides fun provideCommunicationDao(db: OvigestDatabase) = db.communicationDao()
     @Provides fun provideTaskDao(db: OvigestDatabase): TaskDao = db.taskDao()
+    @Provides fun provideAnimalExitDao(db: OvigestDatabase) = db.animalExitDao()
 }

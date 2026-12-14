@@ -22,6 +22,7 @@ import kotlinx.serialization.json.longOrNull
  * (auparavant déclaré mais JAMAIS référencé → SyncApplier skippait toutes les tâches).
  * LOT RESSOURCES : `resource` → `resources` (liens/vidéos/lieux/notes ; aucun binaire,
  * les fichiers voyagent déjà par `attachment`).
+ * LOT SORTIES : `animal_exit` → `animal_exits` (SyncApplier applique génériquement par registre).
  * Un type inconnu est ignoré (skip), jamais appliqué.
  */
 object SyncEntityRegistry {
@@ -31,6 +32,7 @@ object SyncEntityRegistry {
         EntityTypes.BREED to "breeds",
         EntityTypes.LOT to "lots",
         EntityTypes.ANIMAL_LOT_HISTORY to "animal_lot_history",
+        EntityTypes.ANIMAL_EXIT to "animal_exits",
         EntityTypes.LOCATION to "locations",
         EntityTypes.MATING_CAMPAIGN to "mating_campaigns",
         EntityTypes.MATING to "matings",

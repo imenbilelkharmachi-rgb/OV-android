@@ -15,6 +15,7 @@ import java.time.LocalDate
  *
  * LOT FINAL : MilkSession. Les convertisseurs d'enum sont NON NULL ; Room génère
  * l'enveloppe null-safe pour les champs nullables (pattern AdministrationRoute?).
+ * LOT SORTIES : ExitKind / ExitCause (cause nullable → enveloppe null-safe de Room).
  */
 class Converters {
     private val json = Json { ignoreUnknownKeys = true }
@@ -80,6 +81,12 @@ class Converters {
     /** LOT FINAL — session de traite (null géré par Room pour le champ nullable). */
     @TypeConverter fun milkSessionToString(v: MilkSession): String = v.name
     @TypeConverter fun stringToMilkSession(v: String): MilkSession = MilkSession.valueOf(v)
+
+    /** LOT SORTIES — nature et cause de sortie (noms stables, contrat sync). */
+    @TypeConverter fun exitKindToString(v: ExitKind): String = v.name
+    @TypeConverter fun stringToExitKind(v: String): ExitKind = ExitKind.valueOf(v)
+    @TypeConverter fun exitCauseToString(v: ExitCause): String = v.name
+    @TypeConverter fun stringToExitCause(v: String): ExitCause = ExitCause.valueOf(v)
 
     @TypeConverter fun transactionTypeToString(v: TransactionType): String = v.name
     @TypeConverter fun stringToTransactionType(v: String): TransactionType = TransactionType.valueOf(v)

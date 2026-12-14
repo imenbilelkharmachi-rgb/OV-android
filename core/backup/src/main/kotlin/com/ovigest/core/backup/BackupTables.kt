@@ -29,11 +29,13 @@ enum class BackupDomain {
  * pour la sauvegarde complète, mais absentes de DOMAINS).
  * LOT RESSOURCES — `resources` (aucune FK) rejoint ORDERED et le domaine SUPPORT.
  * Les fichiers binaires associés restent portés par `attachments` (déjà dans SUPPORT).
+ * LOT SORTIES — `animal_exits` (FK RESTRICT vers animals) rejoint ORDERED après
+ * `animal_lot_history` et le domaine FLOCK (restauration sélective du cheptel).
  */
 object BackupTables {
     val ORDERED: List<String> = listOf(
         "breeds", "locations", "lots", "partners", "medications", "vaccines",
-        "feedstuffs", "rations", "animals", "animal_names", "animal_lot_history",
+        "feedstuffs", "rations", "animals", "animal_names", "animal_lot_history", "animal_exits",
         "mating_campaigns", "matings", "pregnancy_checks", "kindlings", "lambs",
         "heat_observations", "weighings", "growth_targets", "health_records",
         "treatments", "vaccinations", "coprology_tests", "quarantines",
@@ -46,7 +48,7 @@ object BackupTables {
     )
 
     val DOMAINS: Map<BackupDomain, List<String>> = mapOf(
-        BackupDomain.FLOCK to listOf("breeds", "locations", "lots", "animals", "animal_names", "animal_lot_history"),
+        BackupDomain.FLOCK to listOf("breeds", "locations", "lots", "animals", "animal_names", "animal_lot_history", "animal_exits"),
         BackupDomain.REPRODUCTION to listOf("mating_campaigns", "matings", "pregnancy_checks", "kindlings", "lambs", "heat_observations"),
         BackupDomain.GROWTH to listOf("weighings", "growth_targets"),
         BackupDomain.HEALTH to listOf("health_records", "medications", "treatments", "vaccines", "vaccinations", "coprology_tests", "quarantines"),

@@ -19,6 +19,15 @@ object EntityTypes {
     const val BREED = "breed"
     const val LOT = "lot"
     const val ANIMAL_LOT_HISTORY = "animal_lot_history"
+
+    /**
+     * LOT SORTIES Cheptel — registre des sorties non commerciales (mortalité, réforme, perte).
+     * Identifiant STABLE (contrat sync) : sera mappé vers la table `animal_exits` par
+     * SyncEntityRegistry et rattaché au domaine FLOCK de BackupTables (lots suivants).
+     * Les ventes restent portées par TRANSACTION + ANIMAL (recordAnimalSale) : aucune duplication.
+     */
+    const val ANIMAL_EXIT = "animal_exit"
+
     const val LOCATION = "location"
     const val MATING_CAMPAIGN = "mating_campaign"
     const val MATING = "mating"

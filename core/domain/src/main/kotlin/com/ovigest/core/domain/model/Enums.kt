@@ -90,3 +90,27 @@ enum class SyncOperation { CREATE, UPDATE, DELETE }
 enum class SyncSessionStatus { PENDING, RUNNING, COMPLETED, FAILED, INTERRUPTED }
 
 enum class ConflictStatus { OPEN, RESOLVED_LOCAL, RESOLVED_REMOTE, RESOLVED_MERGED }
+
+/**
+ * LOT SORTIES Cheptel — nature d'une sortie NON COMMERCIALE du cheptel.
+ * Correspondance imposée avec [LifeStatus] (garde repository au lot suivant) :
+ * DEATH → DEAD, CULLING → CULLED, LOSS → LOST.
+ * Les ventes (SOLD) restent gérées par EconomicsRepository.recordAnimalSale : aucune duplication.
+ * Enums NOUVEAUX (ajout pur) : aucun enum existant n'est modifié, contrat sync/Room intact.
+ * Les NOMS font partie du contrat de synchronisation : ne jamais les renommer sans migration.
+ */
+enum class ExitKind { DEATH, CULLING, LOSS }
+
+/**
+ * LOT SORTIES Cheptel — cause documentée d'une sortie (jamais une valeur inventée :
+ * null = non renseignée, UNKNOWN = constatée mais indéterminée).
+ * Causes attendues par nature de sortie (validation UI/repository au lot suivant) :
+ *  - DEATH    : DISEASE, PARASITES, LAMBING_COMPLICATION, METABOLIC, PREDATION, ACCIDENT, POISONING, UNKNOWN, OTHER ;
+ *  - CULLING  : AGE, INFERTILITY, LOW_PRODUCTION, MASTITIS, LAMENESS, DENTITION, OTHER ;
+ *  - LOSS     : PREDATION, ACCIDENT, OTHER, UNKNOWN (cause nullable).
+ */
+enum class ExitCause {
+    DISEASE, PARASITES, LAMBING_COMPLICATION, METABOLIC, PREDATION, ACCIDENT, POISONING,
+    AGE, INFERTILITY, LOW_PRODUCTION, MASTITIS, LAMENESS, DENTITION,
+    OTHER, UNKNOWN
+}

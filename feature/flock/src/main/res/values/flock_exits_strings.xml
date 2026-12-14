@@ -51,10 +51,4 @@
     <string name="flock_exit_cause_dentition">Dentition</string>
     <string name="flock_exit_cause_other">Autre</string>
     <string name="flock_exit_cause_unknown">Indéterminée</string>
-    <string name="flock_exit_age_suckling">Agneau allaitant</string>
-    <string name="flock_exit_age_weaned">Agneau sevré</string>
-    <string name="flock_exit_age_hogget">Antenois</string>
-    <string name="flock_exit_age_yearling">Jeune (1–2 ans)</string>
-    <string name="flock_exit_age_adult">Adulte</string>
-    <string name="flock_exit_age_aged">Âgé</string>
 </resources>

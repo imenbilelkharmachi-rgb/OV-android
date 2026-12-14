@@ -388,16 +388,6 @@ private fun causeLabel(cause: ExitCause): Int = when (cause) {
 }
 
 @StringRes
-private fun ageClassLabel(ac: AgeClass): Int = when (ac) {
-    AgeClass.SUCKLING -> FlockR.string.flock_exit_age_suckling
-    AgeClass.WEANED -> FlockR.string.flock_exit_age_weaned
-    AgeClass.HOGGET -> FlockR.string.flock_exit_age_hogget
-    AgeClass.YEARLING -> FlockR.string.flock_exit_age_yearling
-    AgeClass.ADULT -> FlockR.string.flock_exit_age_adult
-    AgeClass.AGED -> FlockR.string.flock_exit_age_aged
-}
-
-@StringRes
 private fun errorLabel(key: String): Int = when (key) {
     "error_animal_not_found" -> FlockR.string.flock_exits_err_animal
     "error_date_future" -> FlockR.string.flock_exits_err_date

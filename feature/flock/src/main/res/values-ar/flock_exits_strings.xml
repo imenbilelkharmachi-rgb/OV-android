@@ -51,10 +51,4 @@
     <string name="flock_exit_cause_dentition">الأسنان</string>
     <string name="flock_exit_cause_other">أخرى</string>
     <string name="flock_exit_cause_unknown">غير محدد</string>
-    <string name="flock_exit_age_suckling">حمل رضيع</string>
-    <string name="flock_exit_age_weaned">حمل مفطوم</string>
-    <string name="flock_exit_age_hogget">حولي</string>
-    <string name="flock_exit_age_yearling">فتي (1–2 سنة)</string>
-    <string name="flock_exit_age_adult">بالغ</string>
-    <string name="flock_exit_age_aged">مسن</string>
 </resources>

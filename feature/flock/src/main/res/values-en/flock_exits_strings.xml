@@ -51,10 +51,4 @@
     <string name="flock_exit_cause_dentition">Dentition</string>
     <string name="flock_exit_cause_other">Other</string>
     <string name="flock_exit_cause_unknown">Unknown</string>
-    <string name="flock_exit_age_suckling">Suckling lamb</string>
-    <string name="flock_exit_age_weaned">Weaned lamb</string>
-    <string name="flock_exit_age_hogget">Hogget</string>
-    <string name="flock_exit_age_yearling">Yearling</string>
-    <string name="flock_exit_age_adult">Adult</string>
-    <string name="flock_exit_age_aged">Aged</string>
 </resources>

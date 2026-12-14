@@ -2,4 +2,5 @@
 <paths>
     <files-path name="comm_media" path="communication/media/" />
     <files-path name="comm_outbox" path="communication/outbox/" />
+    <files-path name="comm_exports" path="communication/exports/" />
 </paths>

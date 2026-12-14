@@ -1,5 +1,7 @@
 package com.ovigest.feature.communication
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ovigest.core.common.format.Formatters
 import com.ovigest.core.designsystem.component.ConfirmDialog
 import com.ovigest.core.designsystem.component.EmptyText
 import com.ovigest.core.designsystem.interop.ExternalApps
@@ -31,6 +34,7 @@ import com.ovigest.core.domain.model.ExchangeChannel
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
 
 /** Module Communication & partage : 3 onglets (Interlocuteurs, Journal, Dossiers & partage). */
 @Composable
@@ -60,6 +64,7 @@ fun CommunicationScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ContactsTab(
     viewModel: CommunicationViewModel,
@@ -67,10 +72,41 @@ private fun ContactsTab(
     onOpenContact: (String) -> Unit,
 ) {
     val state by viewModel.contactsState.collectAsStateWithLifecycle()
+    val event by viewModel.vcardEvent.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val locale = Locale.getDefault()
+    val zone = remember { ZoneId.systemDefault() }
     var toDelete by remember { mutableStateOf<Contact?>(null) }
     var nearbyError by remember { mutableStateOf<String?>(null) }
+    var showSort by remember { mutableStateOf(false) }
     val nearbyQuery = stringResource(R.string.comm_nearby_query)
+    val shareSubject = stringResource(R.string.comm_vcard_share_subject)
+    val shareText = stringResource(R.string.comm_vcard_share_text)
+
+    // LOT C5 — import SAF (aucune permission) et enregistrement SAF du carnet.
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { viewModel.importVCard(it) }
+    }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/vcard")) { uri ->
+        uri?.let { viewModel.saveVCardTo(it) }
+    }
+
+    // Export prêt → partage natif (FileProvider + sélecteur), puis acquittement.
+    LaunchedEffect(event) {
+        val current = event
+        if (current is VCardEvent.Exported) {
+            val ok = ShareLauncher.shareFiles(
+                context = context,
+                authority = viewModel.fileAuthority,
+                files = listOf(current.file),
+                mime = "text/vcard",
+                subject = shareSubject,
+                text = shareText,
+            )
+            if (!ok) nearbyError = "comm_error_no_app"
+            viewModel.clearVCardEvent()
+        }
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -83,6 +119,61 @@ private fun ContactsTab(
             FilledTonalIconButton(onClick = onAddContact) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.comm_contact_add))
             }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(onClick = { showSort = true }, modifier = Modifier.weight(1f)) {
+                Text("${stringResource(R.string.comm_sort)} : ${sortLabelRes(state.sort)}")
+            }
+            Text(
+                stringResource(R.string.comm_contacts_count, state.totalCount),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // LOT C5 — portabilité du carnet (vCard) : importer / partager / enregistrer.
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            OutlinedButton(onClick = { importLauncher.launch("*/*") }) {
+                Text(stringResource(R.string.comm_vcard_import))
+            }
+            OutlinedButton(onClick = viewModel::exportVCard) {
+                Text(stringResource(R.string.comm_vcard_share))
+            }
+            OutlinedButton(onClick = { saveLauncher.launch("ovigest-contacts.vcf") }) {
+                Text(stringResource(R.string.comm_vcard_save))
+            }
+        }
+        when (val current = event) {
+            is VCardEvent.Imported -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.comm_vcard_import_result, current.added, current.skipped, current.failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = viewModel::clearVCardEvent) { Text(stringResource(R.string.comm_ok)) }
+            }
+            is VCardEvent.Saved -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.comm_vcard_saved),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = viewModel::clearVCardEvent) { Text(stringResource(R.string.comm_ok)) }
+            }
+            is VCardEvent.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { CommunicationError(current.messageKey) }
+                TextButton(onClick = viewModel::clearVCardEvent) { Text(stringResource(R.string.comm_ok)) }
+            }
+            else -> Unit
         }
         // LOT INTEROP+ — recherche « vétérinaire à proximité » dans l'app carto de l'éleveur.
         // OVIGEST ne lit PAS la position : c'est l'application de cartographie qui localise
@@ -102,14 +193,14 @@ private fun ContactsTab(
             item {
                 FilterChip(
                     selected = state.category == null, onClick = { viewModel.setCategory(null) },
-                    label = { Text(stringResource(R.string.comm_all)) },
+                    label = { Text("${stringResource(R.string.comm_all)} (${state.totalCount})") },
                 )
             }
             items(ContactCategory.entries.toList()) { cat ->
                 FilterChip(
                     selected = state.category == cat,
                     onClick = { viewModel.setCategory(if (state.category == cat) null else cat) },
-                    label = { Text(categoryLabelRes(cat)) },
+                    label = { Text("${categoryLabelRes(cat)} (${state.categoryCounts[cat] ?: 0})") },
                 )
             }
         }
@@ -118,10 +209,15 @@ private fun ContactsTab(
         } else {
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(state.contacts, key = { it.id }) { contact ->
+                    val activity = state.activity[contact.id]
                     ElevatedCard(Modifier.fillMaxWidth().clickable { onOpenContact(contact.id) }) {
                         Column(Modifier.padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(contact.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                                if (contact.id in state.duplicateIds) {
+                                    WarningBadge(stringResource(R.string.comm_duplicate_badge))
+                                    Spacer(Modifier.width(4.dp))
+                                }
                                 CategoryBadge(categoryLabelRes(contact.category))
                             }
                             contact.organization?.let {
@@ -130,6 +226,19 @@ private fun ContactsTab(
                             contact.phone?.let {
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            val last = activity?.lastExchange
+                            Text(
+                                if (last != null) {
+                                    stringResource(
+                                        R.string.comm_last_exchange,
+                                        Formatters.date(last.atZone(zone).toLocalDate(), locale),
+                                    ) + " · " + stringResource(R.string.comm_exchanges_count, activity.exchangeCount)
+                                } else {
+                                    stringResource(R.string.comm_no_exchange)
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Row(Modifier.padding(top = 4.dp)) {
                                 if (!contact.phone.isNullOrBlank()) {
                                     IconButton(onClick = { ShareLauncher.dial(context, contact.phone!!) }) {
@@ -154,6 +263,16 @@ private fun ContactsTab(
         }
     }
 
+    if (showSort) {
+        ChoiceDialog(
+            stringResource(R.string.comm_sort),
+            ContactSort.entries.map { it.name to sortLabelRes(it) },
+            state.sort.name,
+            { id -> id?.let { viewModel.setSort(ContactSort.valueOf(it)) } },
+            { showSort = false },
+        )
+    }
+
     toDelete?.let { contact ->
         ConfirmDialog(
             stringResource(R.string.comm_contact_delete),
@@ -169,6 +288,8 @@ private fun JournalTab(viewModel: CommunicationViewModel) {
     val state by viewModel.journalState.collectAsStateWithLifecycle()
     var showAdd by remember { mutableStateOf(false) }
     var toDelete by remember { mutableStateOf<Exchange?>(null) }
+    var showContactFilter by remember { mutableStateOf(false) }
+    var showAnimalFilter by remember { mutableStateOf(false) }
     val dateFmt = remember { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT) }
     val zone = remember { ZoneId.systemDefault() }
 
@@ -181,7 +302,21 @@ private fun JournalTab(viewModel: CommunicationViewModel) {
                 Text(stringResource(R.string.comm_journal_add))
             }
         }
+        OutlinedTextField(
+            value = state.query, onValueChange = viewModel::setJournalQuery,
+            label = { Text(stringResource(R.string.comm_journal_search)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
         LazyRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(JournalPeriod.entries.toList()) { period ->
+                FilterChip(
+                    selected = state.period == period,
+                    onClick = { viewModel.setJournalPeriod(period) },
+                    label = { Text(journalPeriodLabelRes(period)) },
+                )
+            }
+        }
+        LazyRow(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             item {
                 FilterChip(
                     selected = state.channel == null, onClick = { viewModel.setChannel(null) },
@@ -193,6 +328,26 @@ private fun JournalTab(viewModel: CommunicationViewModel) {
                     selected = state.channel == ch,
                     onClick = { viewModel.setChannel(if (state.channel == ch) null else ch) },
                     label = { Text(channelLabelRes(ch)) },
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { showContactFilter = true }, modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(
+                        R.string.comm_filter_contact,
+                        state.contactId?.let { state.contactNames[it] } ?: stringResource(R.string.comm_all),
+                    ),
+                    maxLines = 1,
+                )
+            }
+            OutlinedButton(onClick = { showAnimalFilter = true }, modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(
+                        R.string.comm_filter_animal,
+                        state.animalId?.let { state.animalCodes[it] ?: it } ?: stringResource(R.string.comm_all),
+                    ),
+                    maxLines = 1,
                 )
             }
         }
@@ -220,8 +375,13 @@ private fun JournalTab(viewModel: CommunicationViewModel) {
                             }
                             exchange.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                             if (exchange.animalIds.isNotEmpty()) {
+                                val codes = exchange.animalIds.mapNotNull { state.animalCodes[it] }
                                 Text(
-                                    stringResource(R.string.comm_animals_count, exchange.animalIds.size),
+                                    if (codes.isNotEmpty()) {
+                                        stringResource(R.string.comm_animals_label, codes.joinToString(", "))
+                                    } else {
+                                        stringResource(R.string.comm_animals_count, exchange.animalIds.size)
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -241,13 +401,32 @@ private fun JournalTab(viewModel: CommunicationViewModel) {
     }
 
     if (showAdd) {
-        ExchangeDialog(
+        ExchangeEntryDialog(
             contacts = state.contactNames,
-            onSave = { subject, channel, notes, contactId ->
-                viewModel.addExchange(subject, channel, notes, contactId)
+            animals = state.animalOptions,
+            onSave = { subject, channel, notes, contactId, animalIds ->
+                viewModel.addExchange(subject, channel, notes, contactId, animalIds)
                 showAdd = false
             },
             onDismiss = { showAdd = false },
+        )
+    }
+    if (showContactFilter) {
+        ChoiceDialog(
+            stringResource(R.string.comm_contact_optional),
+            listOf("null" to stringResource(R.string.comm_all)) + state.contactNames.map { it.key to it.value },
+            state.contactId,
+            { id -> viewModel.setJournalContact(id?.takeIf { it != "null" }) },
+            { showContactFilter = false },
+        )
+    }
+    if (showAnimalFilter) {
+        ChoiceDialog(
+            stringResource(R.string.comm_animals_link_title),
+            listOf("null" to stringResource(R.string.comm_all)) + state.animalOptions,
+            state.animalId,
+            { id -> viewModel.setJournalAnimal(id?.takeIf { it != "null" }) },
+            { showAnimalFilter = false },
         )
     }
     toDelete?.let { exchange ->
@@ -256,64 +435,6 @@ private fun JournalTab(viewModel: CommunicationViewModel) {
             stringResource(R.string.comm_exchange_delete_msg, exchange.subject),
             { viewModel.deleteExchange(exchange.id); toDelete = null },
             { toDelete = null },
-        )
-    }
-}
-
-@Composable
-private fun ExchangeDialog(
-    contacts: Map<String, String>,
-    onSave: (String, ExchangeChannel, String?, String?) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var subject by rememberSaveable { mutableStateOf("") }
-    var notes by rememberSaveable { mutableStateOf("") }
-    var channel by rememberSaveable { mutableStateOf(ExchangeChannel.NOTE) }
-    var contactId by rememberSaveable { mutableStateOf<String?>(null) }
-    var showChannel by remember { mutableStateOf(false) }
-    var showContact by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.comm_journal_add)) },
-        text = {
-            Column {
-                OutlinedTextField(subject, { subject = it }, label = { Text(stringResource(R.string.comm_field_subject)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(notes, { notes = it }, label = { Text(stringResource(R.string.comm_field_notes)) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { showChannel = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("${stringResource(R.string.comm_field_channel)} : ${channelLabelRes(channel)}")
-                }
-                OutlinedButton(onClick = { showContact = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("${stringResource(R.string.comm_contact_optional)} : ${contactId?.let { contacts[it] } ?: stringResource(R.string.comm_none)}")
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(subject, channel, notes, contactId) }, enabled = subject.isNotBlank()) {
-                Text(stringResource(R.string.comm_save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.comm_close)) } },
-    )
-
-    if (showChannel) {
-        ChoiceDialog(
-            stringResource(R.string.comm_field_channel),
-            ExchangeChannel.entries.map { it.name to channelLabelRes(it) },
-            channel.name,
-            { id -> id?.let { channel = ExchangeChannel.valueOf(it) } },
-            { showChannel = false },
-        )
-    }
-    if (showContact) {
-        ChoiceDialog(
-            stringResource(R.string.comm_contact_optional),
-            listOf(null.toString() to stringResource(R.string.comm_none)) + contacts.map { it.key to it.value },
-            contactId,
-            { id -> contactId = id?.takeIf { it != "null" } },
-            { showContact = false },
         )
     }
 }

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT C5 — professional directory (sorting, activity, enriched journal, vCard, Economics bridge). -->
+<resources>
+    <string name="comm_ok">OK</string>
+    <string name="comm_sort">Sort</string>
+    <string name="comm_sort_name">Name (A→Z)</string>
+    <string name="comm_sort_recent">Recent activity</string>
+    <string name="comm_sort_category">Category</string>
+    <string name="comm_contacts_count">%1$d contact(s)</string>
+    <string name="comm_last_exchange">Last exchange: %1$s</string>
+    <string name="comm_no_exchange">No exchange logged</string>
+    <string name="comm_exchanges_count">%1$d exchange(s)</string>
+    <string name="comm_duplicate_badge">Possible duplicate</string>
+
+    <string name="comm_journal_search">Subject, notes…</string>
+    <string name="comm_period_all">Full history</string>
+    <string name="comm_period_30">30 days</string>
+    <string name="comm_period_90">90 days</string>
+    <string name="comm_period_year">Year</string>
+    <string name="comm_filter_contact">Contact: %1$s</string>
+    <string name="comm_filter_animal">Animal: %1$s</string>
+    <string name="comm_animals_label">Animals: %1$s</string>
+    <string name="comm_animals_button">Linked animals (%1$d)</string>
+    <string name="comm_animals_link_title">Animals concerned</string>
+
+    <string name="comm_vcard_import">Import (.vcf)</string>
+    <string name="comm_vcard_share">Share (.vcf)</string>
+    <string name="comm_vcard_save">Save (.vcf)</string>
+    <string name="comm_vcard_contact_share">Share card (.vcf)</string>
+    <string name="comm_vcard_share_subject">OVIGEST PRO contact book</string>
+    <string name="comm_vcard_share_text">Contact book exported offline by OVIGEST PRO (vCard format).</string>
+    <string name="comm_vcard_import_result">Import finished: %1$d added, %2$d skipped, %3$d failed.</string>
+    <string name="comm_vcard_saved">Contact book saved (.vcf).</string>
+    <string name="comm_error_vcard_empty">No valid contact card found in this file.</string>
+
+    <string name="comm_partner_section">Economic partner</string>
+    <string name="comm_partner_none">No linked partner. Link this contact to the Economics module to track your financial flows.</string>
+    <string name="comm_partner_link_to">Link to “%1$s”</string>
+    <string name="comm_partner_create">Create the economic partner</string>
+    <string name="comm_partner_create_note">Creates a partner in the Economics module (name, phone, type) and links it to this contact. No transaction is created.</string>
+    <string name="comm_partner_unlink">Unlink</string>
+    <string name="comm_partner_purchases">Purchases (expenses)</string>
+    <string name="comm_partner_sales">Sales (income)</string>
+    <string name="comm_partner_net">Net flow</string>
+    <string name="comm_partner_count">Transactions</string>
+    <string name="comm_partner_last">Last transaction</string>
+    <string name="comm_partner_flow_note">Cumulative flows over the full history (income − expenses). This is not a receivable: payment due dates are not tracked.</string>
+    <string name="comm_partner_type_client">Client</string>
+    <string name="comm_partner_type_supplier">Supplier</string>
+    <string name="comm_partner_type_vet">Veterinarian</string>
+    <string name="comm_partner_type_other">Other</string>
+</resources>

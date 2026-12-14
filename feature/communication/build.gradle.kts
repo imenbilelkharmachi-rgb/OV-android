@@ -9,9 +9,13 @@ android {
 
 dependencies {
     implementation(projects.core.storage)          // CommunicationStorage (copies privées + FileProvider)
+    implementation(projects.core.zootech)          // LOT C5 : PartnerFlows (moteur pur partagé avec Économie)
     implementation(libs.coil.compose)              // vignettes photo (pattern module Cheptel)
-    implementation(libs.androidx.activity.compose) // Photo Picker, TakePicture, OpenDocument, enregistreur
+    implementation(libs.androidx.activity.compose) // Photo Picker, TakePicture, OpenDocument, enregistreur, SAF vCard
     implementation(libs.androidx.core.ktx)         // FileProvider
+    // LOT C5 — liaisons Contact ↔ Partenaire LOCALES au module (pattern EconomicsPreferences :
+    // fichier DataStore dédié, aucune migration Room, aucune donnée métier dupliquée).
+    implementation(libs.datastore.preferences)
 
     testImplementation(libs.kotlinx.coroutines.test)
 

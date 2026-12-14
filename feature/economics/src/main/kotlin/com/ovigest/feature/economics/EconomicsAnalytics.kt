@@ -11,6 +11,7 @@ import com.ovigest.core.domain.model.Weighing
 import com.ovigest.core.domain.repository.CategoryTotal
 import com.ovigest.core.zootech.DateRange
 import com.ovigest.core.zootech.EconomicsMetrics
+import com.ovigest.core.zootech.PartnerFlows
 import com.ovigest.core.zootech.valueOrNull
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -30,6 +31,10 @@ import java.time.temporal.ChronoUnit
  *
  * Activation du moteur : EconomicsMetrics.feedCostPerKgGain et breakEvenPricePerKg
  * (fonctions testées jusque-là sans appelant UI) sont désormais consommées ici.
+ *
+ * LOT C5 — partnerLedgers DÉLÈGUE à PartnerFlows (core/zootech) : le calcul des flux
+ * partenaires devient une source unique partagée avec le module Communication
+ * (fiche interlocuteur liée). Sémantique et type PartnerLedger STRICTEMENT inchangés.
  */
 
 /** Flux cumulés par partenaire (historique complet, hors période). */
@@ -105,24 +110,21 @@ internal object EconomicsAnalytics {
 
     // ==================== E1 : ledger partenaires & marges liées ====================
 
-    /** Ledger par partenaire sur l'HISTORIQUE COMPLET (flux, pas créances). Ordre des partenaires conservé. */
-    fun partnerLedgers(partners: List<Partner>, transactions: List<FinancialTransaction>): List<PartnerLedger> {
-        val active = transactions.filter { it.deletedAt == null }
-        val byPartner = active.filter { it.partnerId != null }.groupBy { it.partnerId!! }
-        return partners.filter { it.deletedAt == null }.map { partner ->
-            val list = byPartner[partner.id].orEmpty()
-            val income = list.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
-            val expenses = list.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
+    /**
+     * Ledger par partenaire sur l'HISTORIQUE COMPLET (flux, pas créances). Ordre des partenaires conservé.
+     * LOT C5 : délégation au moteur partagé PartnerFlows (core/zootech) — comportement identique.
+     */
+    fun partnerLedgers(partners: List<Partner>, transactions: List<FinancialTransaction>): List<PartnerLedger> =
+        PartnerFlows.summarize(partners, transactions).map { flow ->
             PartnerLedger(
-                partnerId = partner.id,
-                income = income,
-                expenses = expenses,
-                net = income - expenses,
-                transactionCount = list.size,
-                lastTransactionDate = list.maxOfOrNull { it.transactionDate },
+                partnerId = flow.partnerId,
+                income = flow.income,
+                expenses = flow.expenses,
+                net = flow.net,
+                transactionCount = flow.transactionCount,
+                lastTransactionDate = flow.lastTransactionDate,
             )
         }
-    }
 
     /** Marges par animal (transactions liées, E1). Tri : marge croissante (pires d'abord). */
     fun animalMargins(transactions: List<FinancialTransaction>, limit: Int = MARGIN_ROWS_LIMIT): List<LinkedMargin> =

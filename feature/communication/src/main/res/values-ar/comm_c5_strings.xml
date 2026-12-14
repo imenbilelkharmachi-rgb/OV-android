@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT C5 — دفتر جهات الاتصال المهني (الترتيب، النشاط، سجل موسّع، vCard، جسر الاقتصاد). -->
+<resources>
+    <string name="comm_ok">حسناً</string>
+    <string name="comm_sort">الترتيب</string>
+    <string name="comm_sort_name">الاسم (أ→ي)</string>
+    <string name="comm_sort_recent">النشاط الأخير</string>
+    <string name="comm_sort_category">الفئة</string>
+    <string name="comm_contacts_count">%1$d جهة اتصال</string>
+    <string name="comm_last_exchange">آخر تبادل: %1$s</string>
+    <string name="comm_no_exchange">لا يوجد تبادل مسجّل</string>
+    <string name="comm_exchanges_count">%1$d تبادل</string>
+    <string name="comm_duplicate_badge">تكرار محتمل</string>
+
+    <string name="comm_journal_search">الموضوع، الملاحظات…</string>
+    <string name="comm_period_all">كامل السجل</string>
+    <string name="comm_period_30">30 يوماً</string>
+    <string name="comm_period_90">90 يوماً</string>
+    <string name="comm_period_year">السنة</string>
+    <string name="comm_filter_contact">جهة الاتصال: %1$s</string>
+    <string name="comm_filter_animal">الحيوان: %1$s</string>
+    <string name="comm_animals_label">الحيوانات: %1$s</string>
+    <string name="comm_animals_button">الحيوانات المرتبطة (%1$d)</string>
+    <string name="comm_animals_link_title">الحيوانات المعنية</string>
+
+    <string name="comm_vcard_import">استيراد (.vcf)</string>
+    <string name="comm_vcard_share">مشاركة (.vcf)</string>
+    <string name="comm_vcard_save">حفظ (.vcf)</string>
+    <string name="comm_vcard_contact_share">مشاركة البطاقة (.vcf)</string>
+    <string name="comm_vcard_share_subject">دفتر جهات اتصال OVIGEST PRO</string>
+    <string name="comm_vcard_share_text">دفتر جهات اتصال مُصدَّر دون اتصال بواسطة OVIGEST PRO (صيغة vCard).</string>
+    <string name="comm_vcard_import_result">انتهى الاستيراد: %1$d مضاف، %2$d متجاهَل، %3$d فشل.</string>
+    <string name="comm_vcard_saved">تم حفظ الدفتر (.vcf).</string>
+    <string name="comm_error_vcard_empty">لم يتم العثور على بطاقة اتصال صالحة في هذا الملف.</string>
+
+    <string name="comm_partner_section">الشريك الاقتصادي</string>
+    <string name="comm_partner_none">لا يوجد شريك مرتبط. اربط جهة الاتصال هذه بوحدة الاقتصاد لتتبع تدفقاتك المالية.</string>
+    <string name="comm_partner_link_to">ربط بـ « %1$s »</string>
+    <string name="comm_partner_create">إنشاء الشريك الاقتصادي</string>
+    <string name="comm_partner_create_note">ينشئ شريكاً في وحدة الاقتصاد (الاسم، الهاتف، النوع) ويربطه بجهة الاتصال هذه. لا يتم إنشاء أي معاملة.</string>
+    <string name="comm_partner_unlink">إلغاء الربط</string>
+    <string name="comm_partner_purchases">المشتريات (مصاريف)</string>
+    <string name="comm_partner_sales">المبيعات (مداخيل)</string>
+    <string name="comm_partner_net">التدفق الصافي</string>
+    <string name="comm_partner_count">المعاملات</string>
+    <string name="comm_partner_last">آخر معاملة</string>
+    <string name="comm_partner_flow_note">تدفقات مجمعة على كامل السجل (مداخيل − مصاريف). هذا ليس ديناً: آجال الدفع غير متتبَّعة.</string>
+    <string name="comm_partner_type_client">عميل</string>
+    <string name="comm_partner_type_supplier">مورّد</string>
+    <string name="comm_partner_type_vet">طبيب بيطري</string>
+    <string name="comm_partner_type_other">آخر</string>
+</resources>

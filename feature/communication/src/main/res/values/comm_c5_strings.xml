@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT C5 — carnet professionnel (tri, activité, journal enrichi, vCard, pont Économie).
+     Fichier additif : les grands catalogues comm_* restent inchangés (pattern comm_interop_strings). -->
+<resources>
+    <string name="comm_ok">OK</string>
+    <string name="comm_sort">Tri</string>
+    <string name="comm_sort_name">Nom (A→Z)</string>
+    <string name="comm_sort_recent">Activité récente</string>
+    <string name="comm_sort_category">Catégorie</string>
+    <string name="comm_contacts_count">%1$d interlocuteur(s)</string>
+    <string name="comm_last_exchange">Dernier échange : %1$s</string>
+    <string name="comm_no_exchange">Aucun échange consigné</string>
+    <string name="comm_exchanges_count">%1$d échange(s)</string>
+    <string name="comm_duplicate_badge">Doublon possible</string>
+
+    <string name="comm_journal_search">Objet, notes…</string>
+    <string name="comm_period_all">Tout l\'historique</string>
+    <string name="comm_period_30">30 jours</string>
+    <string name="comm_period_90">90 jours</string>
+    <string name="comm_period_year">Année</string>
+    <string name="comm_filter_contact">Interlocuteur : %1$s</string>
+    <string name="comm_filter_animal">Animal : %1$s</string>
+    <string name="comm_animals_label">Animaux : %1$s</string>
+    <string name="comm_animals_button">Animaux liés (%1$d)</string>
+    <string name="comm_animals_link_title">Animaux concernés</string>
+
+    <string name="comm_vcard_import">Importer (.vcf)</string>
+    <string name="comm_vcard_share">Partager (.vcf)</string>
+    <string name="comm_vcard_save">Enregistrer (.vcf)</string>
+    <string name="comm_vcard_contact_share">Partager la fiche (.vcf)</string>
+    <string name="comm_vcard_share_subject">Carnet d\'interlocuteurs OVIGEST PRO</string>
+    <string name="comm_vcard_share_text">Carnet d\'interlocuteurs exporté hors ligne par OVIGEST PRO (format vCard).</string>
+    <string name="comm_vcard_import_result">Import terminé : %1$d ajouté(s), %2$d ignoré(s), %3$d échec(s).</string>
+    <string name="comm_vcard_saved">Carnet enregistré (.vcf).</string>
+    <string name="comm_error_vcard_empty">Aucune carte de contact valide trouvée dans ce fichier.</string>
+
+    <string name="comm_partner_section">Partenaire économique</string>
+    <string name="comm_partner_none">Aucun partenaire lié. Liez cet interlocuteur au module Économie pour suivre vos flux financiers.</string>
+    <string name="comm_partner_link_to">Lier à « %1$s »</string>
+    <string name="comm_partner_create">Créer le partenaire économique</string>
+    <string name="comm_partner_create_note">Crée un partenaire dans le module Économie (nom, téléphone, type) et le lie à cet interlocuteur. Aucune transaction n\'est créée.</string>
+    <string name="comm_partner_unlink">Délier</string>
+    <string name="comm_partner_purchases">Achats (dépenses)</string>
+    <string name="comm_partner_sales">Ventes (recettes)</string>
+    <string name="comm_partner_net">Flux net</string>
+    <string name="comm_partner_count">Transactions</string>
+    <string name="comm_partner_last">Dernière transaction</string>
+    <string name="comm_partner_flow_note">Flux cumulés sur l\'historique complet (recettes − dépenses). Ce n\'est pas une créance : les échéances de paiement ne sont pas suivies.</string>
+    <string name="comm_partner_type_client">Client</string>
+    <string name="comm_partner_type_supplier">Fournisseur</string>
+    <string name="comm_partner_type_vet">Vétérinaire</string>
+    <string name="comm_partner_type_other">Autre</string>
+</resources>

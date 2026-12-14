@@ -23,6 +23,7 @@ import javax.inject.Singleton
  * LOT COMMUNICATION — stockage privé dédié (même politique que PrivateStorage : aucun stockage externe public).
  *   filesDir/communication/media   photos/vidéos/audio/documents importés (copies privées)
  *   filesDir/communication/outbox  dossiers PDF générés (nettoyage automatique > 7 jours)
+ *   filesDir/communication/exports exports vCard du carnet (LOT C5, nettoyage > 7 jours)
  * Partage UNIQUEMENT via FileProvider, autorité dédiée (aucune collision avec le provider des rapports).
  *
  * CORRECTIF — les erreurs métier sont levées via [AppException] (seul sous-type de Throwable
@@ -38,6 +39,7 @@ class CommunicationStorage @Inject constructor(
 
     private val mediaDir = File(context.filesDir, "communication/media").apply { mkdirs() }
     private val outboxDir = File(context.filesDir, "communication/outbox").apply { mkdirs() }
+    private val exportsDir = File(context.filesDir, "communication/exports").apply { mkdirs() }
 
     data class Imported(val file: File, val mimeType: String, val sizeBytes: Long)
 
@@ -94,6 +96,16 @@ class CommunicationStorage @Inject constructor(
         val cutoff = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
         outboxDir.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
         File(outboxDir, "$baseName.pdf")
+    }
+
+    /**
+     * LOT C5 — fichier d'export texte (carnet vCard) + nettoyage > 7 jours
+     * (même politique que l'outbox). Déclaré dans comm_file_paths.xml du FileProvider.
+     */
+    suspend fun newExportFile(baseName: String, extension: String): File = withContext(io) {
+        val cutoff = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
+        exportsDir.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
+        File(exportsDir, "$baseName.$extension")
     }
 
     suspend fun deleteMediaFile(fileName: String) = withContext(io) {

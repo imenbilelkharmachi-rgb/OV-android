@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H4 Santé : تلقيح القطيع، المصاريف البيطرية، التذكيرات الدقيقة (العربية). -->
+<resources>
+    <string name="health_session_vaccinate_lot">تلقيح القطيع</string>
+    <string name="health_h4_sessions_title">إجراءات القطيع</string>
+    <string name="health_h4_cost_label">التكلفة الإجمالية (%1$s)</string>
+    <string name="health_h4_cost_invalid">تكلفة غير صالحة: أدخل رقمًا موجبًا أو صفرًا.</string>
+    <string name="health_h4_expense_saved">تم تسجيل مصاريف بيطرية: %1$s.</string>
+    <string name="health_h4_expense_failed">تم حفظ العلاجات، لكن تعذّر تسجيل المصروف. أدخله في وحدة الاقتصاد.</string>
+    <string name="health_h4_coverage_note">الفرز وFECRT والانتكاسات والمراضة: محسوبة على آخر 100 إجراء. فترات الانتظار: السجل الكامل.</string>
+    <string name="health_h4_prophylaxis_title">الوقاية: جرعات التذكير</string>
+    <string name="health_h4_prophylaxis_note">المواعيد المعروفة خلال 60 يومًا؛ التلقيح الجديد يلغي التذكير السابق.</string>
+    <string name="health_h4_prophylaxis_empty">لا توجد جرعات متأخرة أو قادمة.</string>
+    <string name="health_h4_overdue_title">متأخرة</string>
+    <string name="health_h4_upcoming_title">قادمة (30 يومًا)</string>
+    <string name="health_h4_boosters_upcoming">جرعات قادمة (30 يومًا)</string>
+    <string name="health_h4_vaccination_date">تاريخ التلقيح</string>
+</resources>

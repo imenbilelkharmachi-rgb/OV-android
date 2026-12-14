@@ -47,7 +47,7 @@ fun HealthScreen(viewModel: HealthViewModel = hiltViewModel()) {
             2 -> RecordsTab(state, viewModel)
             3 -> CoprologyTab(state, viewModel)
             4 -> QuarantineTab(state, viewModel)
-            5 -> HealthInsightsTab(state) 
+            5 -> HealthInsightsTab(state)
         }
     }
 }
@@ -57,9 +57,11 @@ fun HealthScreen(viewModel: HealthViewModel = hiltViewModel()) {
 @Composable
 private fun TreatmentsTab(state: HealthUiState, viewModel: HealthViewModel) {
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Treatment?>(null) }
     var deleting by remember { mutableStateOf<Treatment?>(null) }
     var creatingMed by remember { mutableStateOf(false) }
     var editingMed by remember { mutableStateOf<Medication?>(null) }
+    var deletingMed by remember { mutableStateOf<Medication?>(null) }
     val locale = Locale.getDefault()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.treatment_add)) } }
@@ -94,7 +96,10 @@ private fun TreatmentsTab(state: HealthUiState, viewModel: HealthViewModel) {
                     )
                     t.withdrawalMeatUntil?.let { InfoRow(stringResource(R.string.withdrawal_meat), Formatters.date(it, locale)) }
                     t.withdrawalMilkUntil?.let { InfoRow(stringResource(R.string.withdrawal_milk), Formatters.date(it, locale)) }
-                    TextButton(onClick = { deleting = t }) { Text(stringResource(R.string.delete)) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { editing = t }) { Text(stringResource(R.string.edit)) }
+                        TextButton(onClick = { deleting = t }) { Text(stringResource(R.string.delete)) }
+                    }
                 }
             }
         }
@@ -110,12 +115,23 @@ private fun TreatmentsTab(state: HealthUiState, viewModel: HealthViewModel) {
                     med.activeIngredient?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     med.defaultWithdrawalMeatDays?.let { InfoRow(stringResource(R.string.withdrawal_meat), "$it j") }
                     med.defaultWithdrawalMilkDays?.let { InfoRow(stringResource(R.string.withdrawal_milk), "$it j") }
-                    TextButton(onClick = { editingMed = med }) { Text(stringResource(R.string.edit)) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { editingMed = med }) { Text(stringResource(R.string.edit)) }
+                        TextButton(onClick = { deletingMed = med }) { Text(stringResource(R.string.delete)) }
+                    }
                 }
             }
         }
     }
-    if (adding) TreatmentDialog(state, onSave = viewModel::saveTreatment, onDismiss = { adding = false })
+    if (adding || editing != null) {
+        TreatmentDialog(
+            state,
+            existing = editing,
+            onSave = viewModel::saveTreatment,
+            onEdit = viewModel::editTreatment,
+            onDismiss = { adding = false; editing = null },
+        )
+    }
     deleting?.let { t ->
         ConfirmDialog(stringResource(R.string.treatment_delete), stringResource(R.string.treatment_delete_message),
             { viewModel.deleteTreatment(t.id) }, { deleting = null })
@@ -123,30 +139,36 @@ private fun TreatmentsTab(state: HealthUiState, viewModel: HealthViewModel) {
     if (creatingMed || editingMed != null) {
         MedicationDialog(editingMed, onSave = viewModel::saveMedication, onDismiss = { creatingMed = false; editingMed = null })
     }
+    deletingMed?.let { med ->
+        ConfirmDialog(stringResource(HealthR.string.medication_delete), stringResource(HealthR.string.medication_delete_message),
+            { viewModel.deleteMedication(med.id) }, { deletingMed = null })
+    }
 }
 
 @Composable
 private fun TreatmentDialog(
     state: HealthUiState,
+    existing: Treatment? = null,
     onSave: (String, String?, String, String, String, AdministrationRoute?, LocalDate, String, String, String, String, String) -> Unit,
+    onEdit: ((Treatment, String, String?, String, String, String, AdministrationRoute?, LocalDate, String, String, String, String, String) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
-    var animalId by remember { mutableStateOf<String?>(null) }
-    var medicationId by remember { mutableStateOf<String?>(null) }
-    var name by remember { mutableStateOf("") }
-    var dose by remember { mutableStateOf("") }
-    var unit by remember { mutableStateOf("") }
-    var route by remember { mutableStateOf<AdministrationRoute?>(null) }
-    var start by remember { mutableStateOf(LocalDate.now()) }
-    var duration by remember { mutableStateOf("1") }
-    var meat by remember { mutableStateOf("") }
-    var milk by remember { mutableStateOf("") }
-    var prescriber by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+    var animalId by remember { mutableStateOf<String?>(existing?.animalId) }
+    var medicationId by remember { mutableStateOf<String?>(existing?.medicationId) }
+    var name by remember { mutableStateOf(existing?.medicationName ?: "") }
+    var dose by remember { mutableStateOf(existing?.doseAmount?.toString() ?: "") }
+    var unit by remember { mutableStateOf(existing?.doseUnit ?: "") }
+    var route by remember { mutableStateOf<AdministrationRoute?>(existing?.route) }
+    var start by remember { mutableStateOf(existing?.startDate ?: LocalDate.now()) }
+    var duration by remember { mutableStateOf(existing?.durationDays?.toString() ?: "1") }
+    var meat by remember { mutableStateOf(existing?.withdrawalMeatDays?.toString() ?: "") }
+    var milk by remember { mutableStateOf(existing?.withdrawalMilkDays?.toString() ?: "") }
+    var prescriber by remember { mutableStateOf(existing?.prescribedBy ?: "") }
+    var notes by remember { mutableStateOf(existing?.notes ?: "") }
     var picker by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.treatment_add)) },
+        title = { Text(stringResource(if (existing == null) R.string.treatment_add else HealthR.string.treatment_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { picker = "animal" }, modifier = Modifier.fillMaxWidth()) {
@@ -179,7 +201,14 @@ private fun TreatmentDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    animalId?.let { onSave(it, medicationId, name, dose, unit, route, start, duration, meat, milk, prescriber, notes) }
+                    val a = animalId
+                    if (a != null) {
+                        if (existing != null && onEdit != null) {
+                            onEdit(existing, a, medicationId, name, dose, unit, route, start, duration, meat, milk, prescriber, notes)
+                        } else {
+                            onSave(a, medicationId, name, dose, unit, route, start, duration, meat, milk, prescriber, notes)
+                        }
+                    }
                     onDismiss()
                 },
                 enabled = animalId != null && name.isNotBlank(),
@@ -244,8 +273,11 @@ private fun MedicationDialog(
 @Composable
 private fun VaccinesTab(state: HealthUiState, viewModel: HealthViewModel) {
     var addingVaccination by remember { mutableStateOf(false) }
+    var editingVaccination by remember { mutableStateOf<Vaccination?>(null) }
     var addingVaccine by remember { mutableStateOf(false) }
+    var editingVaccine by remember { mutableStateOf<Vaccine?>(null) }
     var deleting by remember { mutableStateOf<Vaccination?>(null) }
+    var deletingVaccine by remember { mutableStateOf<Vaccine?>(null) }
     val locale = Locale.getDefault()
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
@@ -263,7 +295,10 @@ private fun VaccinesTab(state: HealthUiState, viewModel: HealthViewModel) {
                     Text(state.vaccines.firstOrNull { it.id == v.vaccineId }?.name ?: "—",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     v.nextDueDate?.let { InfoRow(stringResource(R.string.vaccination_next_due), Formatters.date(it, locale)) }
-                    TextButton(onClick = { deleting = v }) { Text(stringResource(R.string.delete)) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { editingVaccination = v }) { Text(stringResource(R.string.edit)) }
+                        TextButton(onClick = { deleting = v }) { Text(stringResource(R.string.delete)) }
+                    }
                 }
             }
         }
@@ -277,34 +312,59 @@ private fun VaccinesTab(state: HealthUiState, viewModel: HealthViewModel) {
                     Text(vaccine.name, style = MaterialTheme.typography.titleMedium)
                     Text(vaccine.disease, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     vaccine.revaccinationDays?.let { InfoRow(stringResource(R.string.vaccine_revaccination), it.toString()) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { editingVaccine = vaccine }) { Text(stringResource(R.string.edit)) }
+                        TextButton(onClick = { deletingVaccine = vaccine }) { Text(stringResource(R.string.delete)) }
+                    }
                 }
             }
         }
     }
-    if (addingVaccination) VaccinationDialog(state, onSave = viewModel::addVaccination, onDismiss = { addingVaccination = false })
-    if (addingVaccine) VaccineDialog(onSave = viewModel::addVaccine, onDismiss = { addingVaccine = false })
+    if (addingVaccination || editingVaccination != null) {
+        VaccinationDialog(
+            state,
+            existing = editingVaccination,
+            onSave = viewModel::addVaccination,
+            onEdit = viewModel::editVaccination,
+            onDismiss = { addingVaccination = false; editingVaccination = null },
+        )
+    }
+    if (addingVaccine || editingVaccine != null) {
+        VaccineDialog(
+            existing = editingVaccine,
+            onSave = viewModel::addVaccine,
+            onEdit = viewModel::editVaccine,
+            onDismiss = { addingVaccine = false; editingVaccine = null },
+        )
+    }
     deleting?.let { v ->
         ConfirmDialog(stringResource(R.string.vaccination_delete), stringResource(R.string.vaccination_delete_message),
             { viewModel.deleteVaccination(v.id) }, { deleting = null })
+    }
+    deletingVaccine?.let { vaccine ->
+        ConfirmDialog(stringResource(HealthR.string.vaccine_delete), stringResource(HealthR.string.vaccine_delete_message),
+            { viewModel.deleteVaccine(vaccine.id) }, { deletingVaccine = null })
     }
 }
 
 @Composable
 private fun VaccinationDialog(
     state: HealthUiState,
+    existing: Vaccination? = null,
     onSave: (String, String, LocalDate, String, LocalDate?, String) -> Unit,
+    onEdit: ((Vaccination, String, String, LocalDate, String, LocalDate?, String) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
-    var animalId by remember { mutableStateOf<String?>(null) }
-    var vaccineId by remember { mutableStateOf<String?>(null) }
-    var date by remember { mutableStateOf(LocalDate.now()) }
-    var batch by remember { mutableStateOf("") }
-    var nextDue by remember { mutableStateOf<LocalDate?>(null) }
-    var administeredBy by remember { mutableStateOf("") }
+    var animalId by remember { mutableStateOf<String?>(existing?.animalId) }
+    var vaccineId by remember { mutableStateOf<String?>(existing?.vaccineId) }
+    var date by remember { mutableStateOf(existing?.vaccinationDate ?: LocalDate.now()) }
+    var batch by remember { mutableStateOf(existing?.batchNumber ?: "") }
+    var nextDue by remember { mutableStateOf<LocalDate?>(existing?.nextDueDate) }
+    var administeredBy by remember { mutableStateOf(existing?.administeredBy ?: "") }
     var picker by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.vaccination_add)) },
+        title = { Text(stringResource(if (existing == null) R.string.vaccination_add else HealthR.string.vaccination_edit)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { picker = "animal" }, modifier = Modifier.fillMaxWidth()) {
@@ -325,7 +385,10 @@ private fun VaccinationDialog(
             TextButton(
                 onClick = {
                     val a = animalId; val v = vaccineId
-                    if (a != null && v != null) onSave(a, v, date, batch, nextDue, administeredBy)
+                    if (a != null && v != null) {
+                        if (existing != null && onEdit != null) onEdit(existing, a, v, date, batch, nextDue, administeredBy)
+                        else onSave(a, v, date, batch, nextDue, administeredBy)
+                    }
                     onDismiss()
                 },
                 enabled = animalId != null && vaccineId != null,
@@ -340,13 +403,18 @@ private fun VaccinationDialog(
 }
 
 @Composable
-private fun VaccineDialog(onSave: (String, String, String) -> Unit, onDismiss: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var disease by remember { mutableStateOf("") }
-    var revacc by remember { mutableStateOf("") }
+private fun VaccineDialog(
+    existing: Vaccine? = null,
+    onSave: (String, String, String) -> Unit,
+    onEdit: ((Vaccine, String, String, String) -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var disease by remember { mutableStateOf(existing?.disease ?: "") }
+    var revacc by remember { mutableStateOf(existing?.revaccinationDays?.toString() ?: "") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.vaccine_add)) },
+        title = { Text(stringResource(if (existing == null) R.string.vaccine_add else HealthR.string.vaccine_edit)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.vaccine_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -355,9 +423,14 @@ private fun VaccineDialog(onSave: (String, String, String) -> Unit, onDismiss: (
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(name, disease, revacc); onDismiss() }, enabled = name.isNotBlank() && disease.isNotBlank()) {
-                Text(stringResource(R.string.save))
-            }
+            TextButton(
+                onClick = {
+                    if (existing != null && onEdit != null) onEdit(existing, name, disease, revacc)
+                    else onSave(name, disease, revacc)
+                    onDismiss()
+                },
+                enabled = name.isNotBlank() && disease.isNotBlank(),
+            ) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )

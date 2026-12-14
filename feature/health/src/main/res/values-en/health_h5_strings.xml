@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H5 Health: edits, guarded deletes, bounded analytics (English). -->
+<resources>
+    <string name="treatment_edit">Edit treatment</string>
+    <string name="vaccine_edit">Edit vaccine</string>
+    <string name="vaccination_edit">Edit vaccination</string>
+    <string name="vaccine_delete">Delete vaccine</string>
+    <string name="vaccine_delete_message">This vaccine will be removed from the catalog. Deletion is refused if vaccinations still use it.</string>
+    <string name="medication_delete">Delete medication</string>
+    <string name="medication_delete_message">This medication will be removed from the catalog. Deletion is refused if treatments still use it.</string>
+    <string name="error_vaccine_in_use">Cannot delete: vaccinations still use this vaccine.</string>
+    <string name="error_medication_in_use">Cannot delete: treatments still use this medication.</string>
+    <string name="health_h5_coverage_note">Triage and FECRT: last 180 days. Recurrences and morbidity: last 90 days. Withdrawals and boosters: full history.</string>
+    <string name="health_h5_prophylaxis_note">Boosters computed on each animal\'s last dose (full history); a revaccination cancels the previous booster.</string>
+</resources>

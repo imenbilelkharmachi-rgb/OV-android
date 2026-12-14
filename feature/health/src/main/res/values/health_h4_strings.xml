@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H4 Santé : vaccination de lot, coûts vétérinaires, rappels exacts (français). -->
+<resources>
+    <string name="health_session_vaccinate_lot">Vacciner le lot</string>
+    <string name="health_h4_sessions_title">Actions de lot</string>
+    <string name="health_h4_cost_label">Coût total (%1$s)</string>
+    <string name="health_h4_cost_invalid">Coût invalide : saisissez un nombre positif ou nul.</string>
+    <string name="health_h4_expense_saved">Dépense vétérinaire comptabilisée : %1$s.</string>
+    <string name="health_h4_expense_failed">Soins enregistrés, mais la dépense n’a pas pu être comptabilisée. Saisissez-la dans Économie.</string>
+    <string name="health_h4_coverage_note">Triage, FECRT, récidives et morbidité : calculés sur les 100 derniers actes. Délais d’attente : historique complet.</string>
+    <string name="health_h4_prophylaxis_title">Prophylaxie : rappels vaccinaux</string>
+    <string name="health_h4_prophylaxis_note">Échéances connues à 60 jours ; une revaccination annule le rappel précédent.</string>
+    <string name="health_h4_prophylaxis_empty">Aucun rappel en retard ni à venir.</string>
+    <string name="health_h4_overdue_title">En retard</string>
+    <string name="health_h4_upcoming_title">À venir (30 jours)</string>
+    <string name="health_h4_boosters_upcoming">Rappels à venir (30 j)</string>
+    <string name="health_h4_vaccination_date">Date de vaccination</string>
+</resources>

@@ -162,20 +162,7 @@ class HealthRepositoryImpl @Inject constructor(
 
     override fun observeVaccines(): Flow<List<Vaccine>> = dao.observeVaccines().map { it.map(VaccineEntity::toDomain) }
 
-    override suspend fun addVaccine(vaccine: Vaccine): AppResult<Vaccine> = appResultOf {
-        writer.transaction {
-            if (vaccine.name.isBlank()) throw AppException(appError("vaccine_name_required", "error_vaccine_name_required"))
-            if (vaccine.disease.isBlank()) throw AppException(appError("vaccine_disease_required", "error_vaccine_disease_required"))
-            val revaccinationDays = vaccine.revaccinationDays
-            if (revaccinationDays != null && revaccinationDays < 1) throw AppException(appError("duration_invalid", "error_duration_invalid"))
-            val model = vaccine.copy(createdAt = now, updatedAt = now)
-            val stamp = stamp()
-            val entity = model.toEntity(stamp)
-            dao.insertVaccine(entity)
-            logEntity(EntityTypes.VACCINE, entity.id, SyncOperation.CREATE, entity, stamp.version)
-            model
-        }
-    }
+    override suspend fun addVaccine(vaccine: Vaccine): AppResult<Vaccine> = saveVaccine(vaccine)
 
     /** Vaccination : rappel CALCULÉ depuis le vaccin si non saisi + alerte INFO à clé stable. */
     override suspend fun addVaccination(vaccination: Vaccination): AppResult<Vaccination> = appResultOf {
@@ -302,6 +289,146 @@ class HealthRepositoryImpl @Inject constructor(
     override fun observeActiveQuarantines(): Flow<List<Quarantine>> = dao.observeActiveQuarantines().map { it.map(QuarantineEntity::toDomain) }
 
     override fun observeQuarantines(): Flow<List<Quarantine>> = dao.observeQuarantines().map { it.map(QuarantineEntity::toDomain) }
+
+    // ---- LOT H5 (additif) : éditions, suppressions gardées, vues bornées exactes ----
+
+    /**
+     * ÉDITION d'un traitement : mêmes garde-fous que [recordTreatment], createdAt préservé,
+     * délais d'attente RECALCULÉS, alertes d'attente précédentes résolues puis recréées si
+     * un délai subsiste. Changelog UPDATE (tombstone jamais réécrit).
+     */
+    override suspend fun updateTreatment(treatment: Treatment): AppResult<Treatment> = appResultOf {
+        writer.transaction {
+            val previous = dao.getTreatment(treatment.id)
+            if (previous == null || previous.deletedAt != null) throw AppException(appError("not_found", "error_not_found"))
+            val animal = flockDao.getAnimal(treatment.animalId) ?: throw AppException(appError("animal_not_found", "error_animal_not_found"))
+            animal.requireAlive()
+            if (treatment.medicationName.isBlank()) throw AppException(appError("treatment_name_required", "error_treatment_name_required"))
+            val dose = treatment.doseAmount
+            if (dose != null && (!dose.isFinite() || dose <= 0.0)) {
+                throw AppException(appError("quantity_positive", "error_quantity_positive"))
+            }
+            val durationDays = treatment.durationDays
+            if (durationDays != null && durationDays < 1) throw AppException(appError("duration_invalid", "error_duration_invalid"))
+            if ((treatment.withdrawalMeatDays ?: 0) < 0 || (treatment.withdrawalMilkDays ?: 0) < 0) {
+                throw AppException(appError("withdrawal_invalid", "error_withdrawal_invalid"))
+            }
+            if (treatment.startDate.isAfter(today())) throw AppException(appError("date_future", "error_date_future"))
+            val lastAdmin = treatment.startDate.plusDays((((treatment.durationDays ?: 1) - 1).coerceAtLeast(0)).toLong())
+            val meatUntil = treatment.withdrawalMeatDays?.let { lastAdmin.plusDays(it.toLong()) }
+            val milkUntil = treatment.withdrawalMilkDays?.let { lastAdmin.plusDays(it.toLong()) }
+            val model = treatment.copy(
+                withdrawalMeatUntil = meatUntil, withdrawalMilkUntil = milkUntil,
+                createdAt = previous.createdAt, updatedAt = now,
+            )
+            val stamp = stamp()
+            val entity = model.toEntity(stamp)
+            dao.updateTreatment(entity)
+            logEntity(EntityTypes.TREATMENT, entity.id, SyncOperation.UPDATE, entity, stamp.version)
+            resolveSourceAlerts(eventDao, EntityTypes.TREATMENT, treatment.id)
+            val due = listOfNotNull(meatUntil, milkUntil).maxOrNull()
+            if (due != null) {
+                val alert = Alert(
+                    id = newUuid(), domain = AlertDomain.HEALTH, severity = AlertSeverity.WARNING,
+                    status = AlertStatus.ACTIVE, title = "alert_withdrawal",
+                    message = "${meatUntil ?: "-"}|${milkUntil ?: "-"}",
+                    animalId = treatment.animalId, sourceType = EntityTypes.TREATMENT, sourceId = treatment.id,
+                    dueDate = due, resolvedAt = null, createdAt = now, updatedAt = now, deletedAt = null,
+                )
+                val alertStamp = stamp()
+                val alertEntity = alert.toEntity(alertStamp)
+                eventDao.insertAlert(alertEntity)
+                logEntity(EntityTypes.ALERT, alert.id, SyncOperation.CREATE, alertEntity, alertStamp.version)
+            }
+            model
+        }
+    }
+
+    /** Upsert d'un vaccin : createdAt préservé, changelog CREATE ou UPDATE (pattern saveMedication). */
+    override suspend fun saveVaccine(vaccine: Vaccine): AppResult<Vaccine> = appResultOf {
+        writer.transaction {
+            if (vaccine.name.isBlank()) throw AppException(appError("vaccine_name_required", "error_vaccine_name_required"))
+            if (vaccine.disease.isBlank()) throw AppException(appError("vaccine_disease_required", "error_vaccine_disease_required"))
+            val revaccinationDays = vaccine.revaccinationDays
+            if (revaccinationDays != null && revaccinationDays < 1) throw AppException(appError("duration_invalid", "error_duration_invalid"))
+            val existing = dao.getVaccine(vaccine.id)
+            val model = vaccine.copy(createdAt = existing?.createdAt ?: now, updatedAt = now)
+            val stamp = stamp()
+            val entity = model.toEntity(stamp)
+            if (existing == null) dao.insertVaccine(entity) else dao.updateVaccine(entity)
+            logEntity(EntityTypes.VACCINE, entity.id, if (existing == null) SyncOperation.CREATE else SyncOperation.UPDATE, entity, stamp.version)
+            model
+        }
+    }
+
+    /**
+     * ÉDITION d'une vaccination : createdAt préservé, rappel RECALCULÉ depuis le vaccin si non
+     * saisi, alerte de rappel précédente résolue puis recréée si un rappel subsiste.
+     */
+    override suspend fun updateVaccination(vaccination: Vaccination): AppResult<Vaccination> = appResultOf {
+        writer.transaction {
+            val previous = dao.getVaccination(vaccination.id)
+            if (previous == null || previous.deletedAt != null) throw AppException(appError("not_found", "error_not_found"))
+            val animal = flockDao.getAnimal(vaccination.animalId) ?: throw AppException(appError("animal_not_found", "error_animal_not_found"))
+            animal.requireAlive()
+            val vaccine = dao.getVaccine(vaccination.vaccineId) ?: throw AppException(appError("not_found", "error_not_found"))
+            if (vaccination.vaccinationDate.isAfter(today())) throw AppException(appError("date_future", "error_date_future"))
+            val nextDue = vaccination.nextDueDate ?: vaccine.revaccinationDays?.let { vaccination.vaccinationDate.plusDays(it.toLong()) }
+            if (nextDue != null && nextDue.isBefore(vaccination.vaccinationDate)) throw AppException(appError("date_range", "error_date_range"))
+            val model = vaccination.copy(nextDueDate = nextDue, createdAt = previous.createdAt, updatedAt = now)
+            val stamp = stamp()
+            val entity = model.toEntity(stamp)
+            dao.updateVaccination(entity)
+            logEntity(EntityTypes.VACCINATION, entity.id, SyncOperation.UPDATE, entity, stamp.version)
+            resolveSourceAlerts(eventDao, EntityTypes.VACCINATION, vaccination.id)
+            if (nextDue != null) {
+                val alert = Alert(newUuid(), AlertDomain.HEALTH, AlertSeverity.INFO, AlertStatus.ACTIVE, "alert_vaccination_due", null, vaccination.animalId, EntityTypes.VACCINATION, vaccination.id, nextDue, null, now, now, null)
+                val alertStamp = stamp()
+                val alertEntity = alert.toEntity(alertStamp)
+                eventDao.insertAlert(alertEntity)
+                logEntity(EntityTypes.ALERT, alert.id, SyncOperation.CREATE, alertEntity, alertStamp.version)
+            }
+            model
+        }
+    }
+
+    /** Suppression LOGIQUE d'un vaccin : refusée si des vaccinations actives le référencent encore. */
+    override suspend fun deleteVaccine(id: String): AppResult<Unit> = appResultOf {
+        writer.transaction {
+            dao.getVaccine(id) ?: throw AppException(appError("not_found", "error_not_found"))
+            if (dao.countActiveVaccinationsForVaccine(id) > 0) {
+                throw AppException(appError("vaccine_in_use", "error_vaccine_in_use"))
+            }
+            val stamp = stamp()
+            dao.softDeleteVaccine(id, now, deviceId, stamp.version)
+            log(EntityTypes.VACCINE, id, SyncOperation.DELETE, null, stamp.version)
+        }
+    }
+
+    /** Suppression LOGIQUE d'un médicament : refusée si des traitements actifs le référencent encore. */
+    override suspend fun deleteMedication(id: String): AppResult<Unit> = appResultOf {
+        writer.transaction {
+            dao.getMedication(id) ?: throw AppException(appError("not_found", "error_not_found"))
+            if (dao.countActiveTreatmentsForMedication(id) > 0) {
+                throw AppException(appError("medication_in_use", "error_medication_in_use"))
+            }
+            val stamp = stamp()
+            dao.softDeleteMedication(id, now, deviceId, stamp.version)
+            log(EntityTypes.MEDICATION, id, SyncOperation.DELETE, null, stamp.version)
+        }
+    }
+
+    override fun observeTreatmentsBetween(from: LocalDate, to: LocalDate): Flow<List<Treatment>> =
+        dao.observeTreatmentsBetween(from, to).map { it.map(TreatmentEntity::toDomain) }
+
+    override fun observeRecordsBetween(from: LocalDate, to: LocalDate): Flow<List<HealthRecord>> =
+        dao.observeRecordsBetween(from, to).map { it.map(HealthRecordEntity::toDomain) }
+
+    override fun observeCoprologyBetween(from: LocalDate, to: LocalDate): Flow<List<CoprologyTest>> =
+        dao.observeCoprologyBetween(from, to).map { it.map(CoprologyTestEntity::toDomain) }
+
+    override fun observeLatestVaccinations(): Flow<List<Vaccination>> =
+        dao.observeLatestVaccinations().map { it.map(VaccinationEntity::toDomain) }
 }
 
 /** LOT N2 — ligne planifiée d'une distribution de ration (aliment + stock résolu + quantité totale). */
@@ -402,7 +529,7 @@ class NutritionRepositoryImpl @Inject constructor(
     /** CORRECTIF NF-1 : quantité et coût unitaire FINIS. */
     override suspend fun recordStockMovement(movement: FeedStockMovement): AppResult<FeedStockMovement> = appResultOf {
         writer.transaction {
-            if (!movement.quantityKg.isFinite() || movement.quantityKg < 0.0 ||
+            if (!movement.quantityKg.isFinite() || movement.quantityKg <= 0.0 ||
                 (movement.type != StockMovementType.ADJUSTMENT && movement.quantityKg == 0.0)
             ) {
                 throw AppException(appError("quantity_positive", "error_quantity_positive"))

@@ -24,19 +24,31 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ovigest.core.common.format.Formatters
 import com.ovigest.core.designsystem.component.EmptyText
+import com.ovigest.core.designsystem.component.ErrorText
 import com.ovigest.core.designsystem.component.InfoRow
 import com.ovigest.core.designsystem.component.SectionTitle
 import com.ovigest.core.domain.model.LifeStatus
-import java.time.LocalDate
 import java.util.Locale
 
 /**
- * LOT H2 — onglet « Pilotage » : aide à la décision sanitaire en lecture seule.
+ * LOT H2 — onglet « Pilotage » : aide à la décision sanitaire.
+ * LOT H4 — fiabilité et actions de lot :
  *
- * N'utilise que des champs HealthUiState vérifiés (treatments, records, coprology,
- * quarantines, vaccinationsDue). Animaux / codes / lots proviennent du
- * HealthSessionViewModel (FlockRepository), ce qui évite toute hypothèse sur les
- * champs de référence de HealthUiState.
+ *  1. DÉLAIS D'ATTENTE EXACTS : withdrawalSafety est calculé sur [HealthUiState.withdrawals]
+ *     (port observeActiveWithdrawals = historique COMPLET), plus jamais sur la liste
+ *     tronquée des 100 derniers soins. Aucun délai actif ne peut disparaître de l'écran.
+ *  2. RAPPELS VACCINAUX CORRECTS : HealthAnalytics.prophylaxis déduplique la dernière dose
+ *     par (animal, vaccin) et sépare EN RETARD / À VENIR (30 j).
+ *  3. ACTIONS DE LOT : session de traitement (+ coût comptabilisé) et session de VACCINATION,
+ *     rapports honnêtes et relançables.
+ *  4. HORLOGE : date du jour = [HealthUiState.today] (AppClock), plus de LocalDate.now().
+ *
+ * LOT H5 — analyses sans troncature :
+ *  5. triage / FECRT sur [HealthUiState.insightCoprology] (180 j), récidives / morbidité sur
+ *     [HealthUiState.insightTreatments] / [HealthUiState.insightRecords] (90 j) ;
+ *  6. rappels sur [HealthUiState.latestVaccinations] (dernière dose par animal/vaccin,
+ *     historique complet) — une revaccination annule définitivement l'ancien rappel ;
+ *  7. déduplication de la session de soins sur la fenêtre 90 j (meilleure couverture).
  *
  * Le CRUD des 5 onglets historiques n'est pas modifié.
  */
@@ -48,36 +60,57 @@ fun HealthInsightsTab(
     val refs by sessionViewModel.refs.collectAsStateWithLifecycle()
     val session by sessionViewModel.session.collectAsStateWithLifecycle()
     val locale = Locale.getDefault()
-    val today = LocalDate.now()
-    var showSession by remember { mutableStateOf(false) }
+    val today = state.today
+    var showTreatmentSession by remember { mutableStateOf(false) }
+    var showVaccinationSession by remember { mutableStateOf(false) }
 
     val aliveIds = remember(refs.animals) {
         refs.animals.filter { it.deletedAt == null && it.lifeStatus == LifeStatus.ALIVE }
             .map { it.id }.toSet()
     }
-    val triage = remember(state.coprology, aliveIds) { HealthAnalytics.parasiteTriage(state.coprology, aliveIds) }
-    val fecrt = remember(state.coprology, aliveIds) { HealthAnalytics.fecrt(state.coprology, aliveIds) }
-    val recurrences = remember(state.treatments, aliveIds) { HealthAnalytics.recurrences(state.treatments, aliveIds) }
-    val morbidity = remember(state.records, state.treatments, aliveIds) {
-        HealthAnalytics.morbidity(state.records, state.treatments, aliveIds, today.minusDays(30), today)
+    val triage = remember(state.insightCoprology, aliveIds) { HealthAnalytics.parasiteTriage(state.insightCoprology, aliveIds) }
+    val fecrt = remember(state.insightCoprology, aliveIds) { HealthAnalytics.fecrt(state.insightCoprology, aliveIds) }
+    val recurrences = remember(state.insightTreatments, aliveIds) { HealthAnalytics.recurrences(state.insightTreatments, aliveIds) }
+    val morbidity = remember(state.insightRecords, state.insightTreatments, aliveIds, today) {
+        HealthAnalytics.morbidity(state.insightRecords, state.insightTreatments, aliveIds, today.minusDays(30), today)
     }
-    val quarantineAlerts = remember(state.quarantines, aliveIds) {
+    val quarantineAlerts = remember(state.quarantines, aliveIds, today) {
         HealthAnalytics.quarantineAlerts(state.quarantines, aliveIds, today)
     }
-    val withdrawals = remember(state.treatments, aliveIds) {
-        HealthAnalytics.withdrawalSafety(state.treatments, aliveIds, today)
+    // H4 — source EXACTE : tous les délais d'attente actifs, quel que soit l'ancienneté du soin.
+    val withdrawals = remember(state.withdrawals, aliveIds, today) {
+        HealthAnalytics.withdrawalSafety(state.withdrawals, aliveIds, today)
+    }
+    // H5 — rappels sur la DERNIÈRE dose par (animal, vaccin), historique complet.
+    val prophylaxis = remember(state.latestVaccinations, aliveIds, today) {
+        HealthAnalytics.prophylaxis(
+            vaccinations = state.latestVaccinations,
+            aliveAnimalIds = aliveIds,
+            today = today,
+            from = today.minusDays(365),
+            to = today,
+        )
     }
 
     fun percent(value: Double?): String = value?.let { Formatters.number(it, locale, 1) + " %" } ?: "—"
     fun code(animalId: String): String = refs.codes[animalId] ?: "—"
+    fun vaccineName(vaccineId: String): String = state.vaccines.firstOrNull { it.id == vaccineId }?.name ?: "—"
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { SectionTitle(stringResource(R.string.health_h4_sessions_title)) }
         item {
             Button(
-                onClick = { showSession = true },
+                onClick = { showTreatmentSession = true },
                 enabled = refs.lots.isNotEmpty() && !session.busy,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.health_session_treat_lot)) }
+        }
+        item {
+            Button(
+                onClick = { showVaccinationSession = true },
+                enabled = refs.lots.isNotEmpty() && state.vaccines.isNotEmpty() && !session.busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.health_session_vaccinate_lot)) }
         }
 
         item {
@@ -97,6 +130,24 @@ fun HealthInsightsTab(
                         if (report.alreadyDone > 0) {
                             Text(stringResource(R.string.health_session_already_done, report.alreadyDone))
                         }
+                        session.expenseSavedAmount?.let { amount ->
+                            Text(
+                                stringResource(
+                                    R.string.health_h4_expense_saved,
+                                    Formatters.number(amount, locale, 2) + " " + refs.currency,
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        if (session.expenseErrorKey != null) {
+                            Text(
+                                stringResource(R.string.health_h4_expense_failed),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            ErrorText(session.expenseErrorKey)
+                        }
                     }
                 }
             }
@@ -110,13 +161,65 @@ fun HealthInsightsTab(
                     InfoRow(stringResource(R.string.insights_refugia), percent(triage.refugiaPercent))
                     InfoRow(
                         stringResource(R.string.insights_boosters_due),
-                        Formatters.number(state.vaccinationsDue.size.toDouble(), locale, 0),
+                        Formatters.number(prophylaxis.overdue.size.toDouble(), locale, 0),
+                    )
+                    InfoRow(
+                        stringResource(R.string.health_h4_boosters_upcoming),
+                        Formatters.number(prophylaxis.upcoming.size.toDouble(), locale, 0),
                     )
                     InfoRow(
                         stringResource(R.string.insights_withdrawals_active),
                         Formatters.number(withdrawals.size.toDouble(), locale, 0),
                     )
                 }
+            }
+        }
+        item {
+            Text(
+                stringResource(R.string.health_h5_coverage_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        item { SectionTitle(stringResource(R.string.health_h4_prophylaxis_title)) }
+        item {
+            Text(
+                stringResource(R.string.health_h5_prophylaxis_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (prophylaxis.overdue.isEmpty() && prophylaxis.upcoming.isEmpty()) {
+            item { EmptyText(stringResource(R.string.health_h4_prophylaxis_empty)) }
+        }
+        if (prophylaxis.overdue.isNotEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.health_h4_overdue_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            items(prophylaxis.overdue, key = { "ov-${it.id}" }) { v ->
+                InfoRow(
+                    code(v.animalId) + " · " + vaccineName(v.vaccineId),
+                    v.nextDueDate?.let { Formatters.date(it, locale) } ?: "—",
+                )
+            }
+        }
+        if (prophylaxis.upcoming.isNotEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.health_h4_upcoming_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+            items(prophylaxis.upcoming, key = { "up-${it.id}" }) { v ->
+                InfoRow(
+                    code(v.animalId) + " · " + vaccineName(v.vaccineId),
+                    v.nextDueDate?.let { Formatters.date(it, locale) } ?: "—",
+                )
             }
         }
 
@@ -218,14 +321,28 @@ fun HealthInsightsTab(
         }
     }
 
-    if (showSession) {
+    if (showTreatmentSession) {
         HealthSessionDialog(
             lots = refs.lots,
             busy = session.busy,
             blockKey = session.block,
-            onDismiss = { showSession = false; sessionViewModel.clearSession() },
+            costInvalid = session.costInvalid,
+            currency = refs.currency,
+            onDismiss = { showTreatmentSession = false; sessionViewModel.clearSession() },
             onSave = { lotId, form ->
-                sessionViewModel.startTreatmentSession(lotId, state.treatments, form)
+                sessionViewModel.startTreatmentSession(lotId, state.insightTreatments, form)
+            },
+        )
+    }
+    if (showVaccinationSession) {
+        VaccinationSessionDialog(
+            lots = refs.lots,
+            vaccines = state.vaccines,
+            busy = session.busy,
+            blockKey = session.block,
+            onDismiss = { showVaccinationSession = false; sessionViewModel.clearSession() },
+            onSave = { lotId, form ->
+                sessionViewModel.startVaccinationSession(lotId, form)
             },
         )
     }

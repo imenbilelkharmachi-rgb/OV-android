@@ -27,7 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ovigest.core.designsystem.R as DesignR
+import com.ovigest.core.designsystem.component.DatePickerField
 import com.ovigest.core.designsystem.component.SelectorDialog
+import com.ovigest.core.designsystem.component.administrationRouteLabel
 import com.ovigest.core.domain.model.AdministrationRoute
 import com.ovigest.core.domain.model.Lot
 import java.time.LocalDate
@@ -35,6 +37,12 @@ import java.time.LocalDate
 /**
  * LOT H3 — dialogue de session de traitement par lot.
  * Composable PUR (aucun ViewModel) : piloté par l'appelant, testable indépendamment.
+ *
+ * LOT H4 :
+ *  - date via DatePickerField (fin du parsing ISO texte fragile, dates futures refusées) ;
+ *  - voies d'administration TRADUITES (administrationRouteLabel, plus de noms d'enum bruts) ;
+ *  - coût total optionnel (devise active) → dépense VETERINARY liée au lot côté ViewModel ;
+ *  - paramètres ajoutés avec valeurs par défaut : tout appelant existant reste compilable.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -44,6 +52,8 @@ fun HealthSessionDialog(
     blockKey: HealthSessionLogic.Block?,
     onDismiss: () -> Unit,
     onSave: (String, TreatmentSessionForm) -> Unit,
+    costInvalid: Boolean = false,
+    currency: String = "TND",
 ) {
     var lotId by remember { mutableStateOf<String?>(null) }
     var lotPicker by remember { mutableStateOf(false) }
@@ -51,14 +61,13 @@ fun HealthSessionDialog(
     var dose by remember { mutableStateOf("") }
     var unit by remember { mutableStateOf("") }
     var route by remember { mutableStateOf<AdministrationRoute?>(null) }
-    var dateText by remember { mutableStateOf(LocalDate.now().toString()) }
+    var date by remember { mutableStateOf(LocalDate.now()) }
     var duration by remember { mutableStateOf("1") }
     var meat by remember { mutableStateOf("") }
     var milk by remember { mutableStateOf("") }
     var prescriber by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
-
-    val parsedDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull()
+    var cost by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -93,15 +102,15 @@ fun HealthSessionDialog(
                         FilterChip(
                             selected = route == option,
                             onClick = { route = if (route == option) null else option },
-                            label = { Text(option.name) },
+                            label = { Text(stringResource(administrationRouteLabel(option))) },
                         )
                     }
                 }
-                OutlinedTextField(
-                    value = dateText, onValueChange = { dateText = it },
-                    label = { Text(stringResource(R.string.health_session_date)) },
-                    isError = parsedDate == null,
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                DatePickerField(
+                    stringResource(DesignR.string.label_date),
+                    date,
+                    { date = it },
+                    allowFutureDates = false,
                 )
                 OutlinedTextField(
                     value = duration, onValueChange = { duration = it },
@@ -131,6 +140,19 @@ fun HealthSessionDialog(
                     label = { Text(stringResource(R.string.health_session_notes)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = cost, onValueChange = { cost = it },
+                    label = { Text(stringResource(R.string.health_h4_cost_label, currency)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                if (costInvalid) {
+                    Text(
+                        stringResource(R.string.health_h4_cost_invalid),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 if (blockKey != null) {
                     Text(
                         stringResource(blockMessage(blockKey)),
@@ -145,8 +167,7 @@ fun HealthSessionDialog(
             TextButton(
                 onClick = {
                     val target = lotId
-                    val date = parsedDate
-                    if (target != null && date != null) {
+                    if (target != null) {
                         onSave(
                             target,
                             TreatmentSessionForm(
@@ -161,11 +182,12 @@ fun HealthSessionDialog(
                                 milkText = milk,
                                 prescriber = prescriber,
                                 notes = notes,
+                                costText = cost,
                             ),
                         )
                     }
                 },
-                enabled = !busy && lotId != null && name.isNotBlank() && parsedDate != null,
+                enabled = !busy && lotId != null && name.isNotBlank(),
             ) { Text(stringResource(R.string.health_session_start)) }
         },
         dismissButton = {

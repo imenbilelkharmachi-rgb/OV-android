@@ -21,6 +21,12 @@ import java.time.ZoneId
 import javax.inject.Inject
 
 data class HealthUiState(
+    /**
+     * LOT H4 — date du jour dérivée de l'horloge injectable à CHAQUE recomposition
+     * (pattern ProductionViewModel / GrowthViewModel). Plus de LocalDate.now() hors
+     * horloge dans le module : les dérivations du Pilotage utilisent cette valeur.
+     */
+    val today: LocalDate = LocalDate.now(),
     val codes: Map<String, String> = emptyMap(),
     val animals: List<Pair<String, String>> = emptyList(),
     val locations: List<FarmLocation> = emptyList(),
@@ -32,12 +38,31 @@ data class HealthUiState(
     val records: List<HealthRecord> = emptyList(),
     val coprology: List<CoprologyTest> = emptyList(),
     val quarantines: List<Quarantine> = emptyList(),
+    /** LOT H5 — vues bornées exactes pour le Pilotage (fin de la troncature à 100 actes). */
+    val insightTreatments: List<Treatment> = emptyList(),
+    val insightRecords: List<HealthRecord> = emptyList(),
+    val insightCoprology: List<CoprologyTest> = emptyList(),
+    val latestVaccinations: List<Vaccination> = emptyList(),
     val errorKey: String? = null,
 )
 
 /**
  * Module Santé : toutes les écritures passent par HealthRepository
  * (transaction + changelog + tombstones + alertes calculées).
+ *
+ * LOT H4 (additif, zéro régression sur les 5 onglets historiques) :
+ *  - [HealthUiState.today] est recalculé depuis AppClock à chaque émission ;
+ *  - les bornes de requêtes restent fixées à l'initialisation (pattern Production) :
+ *    pour les délais d'attente, une borne ANCIENNE est conservatrice (elle inclut
+ *    plus de lignes, jamais moins) — aucun risque de masquer un délai actif ;
+ *  - les signatures publiques existantes sont conservées à l'identique.
+ *
+ * LOT H5 (additif) :
+ *  - éditions en place : editTreatment / editVaccine / editVaccination (createdAt préservé,
+ *    délais et rappels recalculés par le repository, alertes remplacées) ;
+ *  - suppressions gardées du catalogue : deleteVaccine / deleteMedication ;
+ *  - vues bornées exactes (insightTreatments / insightRecords / insightCoprology /
+ *    latestVaccinations) pour des analyses du Pilotage sans troncature.
  */
 @HiltViewModel
 class HealthViewModel @Inject constructor(
@@ -46,7 +71,7 @@ class HealthViewModel @Inject constructor(
     private val clock: AppClock,
 ) : ViewModel() {
 
-    private val today: LocalDate = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+    private val initToday: LocalDate = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
     private val _errorKey = MutableStateFlow<String?>(null)
 
     private data class CareData(
@@ -69,13 +94,21 @@ class HealthViewModel @Inject constructor(
         val locations: List<FarmLocation>,
     )
 
+    /** LOT H5 — analyses bornées : soins/observations 90 j, coprologies 180 j, rappels complets. */
+    private data class InsightData(
+        val treatments: List<Treatment>,
+        val records: List<HealthRecord>,
+        val coprology: List<CoprologyTest>,
+        val latestVaccinations: List<Vaccination>,
+    )
+
     val state: StateFlow<HealthUiState> = combine(
         combine(
             repository.observeRecentTreatments(100),
-            repository.observeActiveWithdrawals(today),
+            repository.observeActiveWithdrawals(initToday),
             repository.observeMedications(),
             repository.observeVaccines(),
-            repository.observeVaccinationsDue(today.plusDays(60)),
+            repository.observeVaccinationsDue(initToday.plusDays(60)),
         ) { treatments, withdrawals, medications, vaccines, due ->
             CareData(treatments, withdrawals, medications, vaccines, due)
         },
@@ -95,13 +128,23 @@ class HealthViewModel @Inject constructor(
                 locations = locations,
             )
         },
+        combine(
+            repository.observeTreatmentsBetween(initToday.minusDays(INSIGHT_TREATMENT_WINDOW_DAYS), initToday),
+            repository.observeRecordsBetween(initToday.minusDays(INSIGHT_TREATMENT_WINDOW_DAYS), initToday),
+            repository.observeCoprologyBetween(initToday.minusDays(INSIGHT_COPROLOGY_WINDOW_DAYS), initToday),
+            repository.observeLatestVaccinations(),
+        ) { treatments, records, coprology, latest -> InsightData(treatments, records, coprology, latest) },
         _errorKey,
-    ) { care, observations, refs, error ->
+    ) { care, observations, refs, insights, error ->
+        val today = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
         HealthUiState(
+            today = today,
             codes = refs.codes, animals = refs.animals, locations = refs.locations,
             treatments = care.treatments, withdrawals = care.withdrawals,
             medications = care.medications, vaccines = care.vaccines, vaccinationsDue = care.vaccinationsDue,
             records = observations.records, coprology = observations.coprology, quarantines = observations.quarantines,
+            insightTreatments = insights.treatments, insightRecords = insights.records,
+            insightCoprology = insights.coprology, latestVaccinations = insights.latestVaccinations,
             errorKey = error,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HealthUiState())
@@ -117,36 +160,54 @@ class HealthViewModel @Inject constructor(
 
     // ---- Traitements (délais d'attente CALCULÉS par le repository + alerte) ----
 
+    /** Parsing commun création/édition (clés d'erreur identiques, validation synchrone). */
+    private fun treatmentFromForm(
+        base: Treatment,
+        animalId: String, medicationId: String?, name: String,
+        doseText: String, unit: String, route: AdministrationRoute?,
+        start: LocalDate, durationText: String, meatText: String, milkText: String,
+        prescriber: String, notes: String,
+    ): Treatment? {
+        if (name.isBlank()) { _errorKey.value = "error_treatment_name_required"; return null }
+        val dose = doseText.trim().replace(',', '.').toDoubleOrNull()
+        if (doseText.isNotBlank() && (dose == null || dose <= 0.0)) { _errorKey.value = "error_quantity_positive"; return null }
+        val duration = durationText.trim().toIntOrNull()
+        if (durationText.isNotBlank() && duration == null) { _errorKey.value = "error_duration_invalid"; return null }
+        val meat = meatText.trim().toIntOrNull()
+        val milk = milkText.trim().toIntOrNull()
+        if ((meatText.isNotBlank() && meat == null) || (milkText.isNotBlank() && milk == null)) {
+            _errorKey.value = "error_withdrawal_invalid"; return null
+        }
+        return base.copy(
+            animalId = animalId, medicationId = medicationId, medicationName = name.trim(),
+            doseAmount = dose, doseUnit = unit.trim().ifBlank { null }, route = route,
+            startDate = start, durationDays = duration, withdrawalMeatDays = meat, withdrawalMilkDays = milk,
+            prescribedBy = prescriber.trim().ifBlank { null }, notes = notes.trim().ifBlank { null },
+        )
+    }
+
     fun saveTreatment(
         animalId: String, medicationId: String?, name: String,
         doseText: String, unit: String, route: AdministrationRoute?,
         start: LocalDate, durationText: String, meatText: String, milkText: String,
         prescriber: String, notes: String,
     ) {
-        if (name.isBlank()) { _errorKey.value = "error_treatment_name_required"; return }
-        val dose = doseText.trim().replace(',', '.').toDoubleOrNull()
-        if (doseText.isNotBlank() && (dose == null || dose <= 0.0)) { _errorKey.value = "error_quantity_positive"; return }
-        val duration = durationText.trim().toIntOrNull()
-        if (durationText.isNotBlank() && duration == null) { _errorKey.value = "error_duration_invalid"; return }
-        val meat = meatText.trim().toIntOrNull()
-        val milk = milkText.trim().toIntOrNull()
-        if ((meatText.isNotBlank() && meat == null) || (milkText.isNotBlank() && milk == null)) {
-            _errorKey.value = "error_withdrawal_invalid"; return
-        }
-        launchResult {
-            val now = clock.now()
-            repository.recordTreatment(
-                Treatment(
-                    id = newUuid(), animalId = animalId, healthRecordId = null, medicationId = medicationId,
-                    medicationName = name.trim(), doseAmount = dose, doseUnit = unit.trim().ifBlank { null },
-                    route = route, startDate = start, durationDays = duration,
-                    withdrawalMeatDays = meat, withdrawalMilkDays = milk,
-                    withdrawalMeatUntil = null, withdrawalMilkUntil = null,
-                    prescribedBy = prescriber.trim().ifBlank { null }, protocolRef = null,
-                    notes = notes.trim().ifBlank { null }, createdAt = now, updatedAt = now, deletedAt = null,
-                )
-            )
-        }
+        val now = clock.now()
+        val base = Treatment(id = newUuid(), animalId = animalId, medicationName = name, startDate = start, createdAt = now, updatedAt = now)
+        val model = treatmentFromForm(base, animalId, medicationId, name, doseText, unit, route, start, durationText, meatText, milkText, prescriber, notes) ?: return
+        launchResult { repository.recordTreatment(model) }
+    }
+
+    /** LOT H5 — édition en place : createdAt préservé, délais recalculés, alerte remplacée. */
+    fun editTreatment(
+        existing: Treatment,
+        animalId: String, medicationId: String?, name: String,
+        doseText: String, unit: String, route: AdministrationRoute?,
+        start: LocalDate, durationText: String, meatText: String, milkText: String,
+        prescriber: String, notes: String,
+    ) {
+        val model = treatmentFromForm(existing, animalId, medicationId, name, doseText, unit, route, start, durationText, meatText, milkText, prescriber, notes) ?: return
+        launchResult { repository.updateTreatment(model) }
     }
 
     /** Suppression LOGIQUE : tombstone + changelog + résolution des alertes d'attente. */
@@ -174,6 +235,9 @@ class HealthViewModel @Inject constructor(
         }
     }
 
+    /** LOT H5 — suppression gardée du catalogue (refusée si des traitements actifs l'utilisent). */
+    fun deleteMedication(id: String) = launchResult { repository.deleteMedication(id) }
+
     // ---- Vaccins & vaccinations (rappel CALCULÉ + alerte) ----
 
     fun addVaccine(name: String, disease: String, revaccText: String) {
@@ -190,6 +254,18 @@ class HealthViewModel @Inject constructor(
         }
     }
 
+    /** LOT H5 — édition d'un vaccin du catalogue (upsert, createdAt préservé). */
+    fun editVaccine(existing: Vaccine, name: String, disease: String, revaccText: String) {
+        val revacc = revaccText.trim().toIntOrNull()
+        if (revaccText.isNotBlank() && revacc == null) { _errorKey.value = "error_duration_invalid"; return }
+        launchResult {
+            repository.saveVaccine(existing.copy(name = name.trim(), disease = disease.trim(), revaccinationDays = revacc))
+        }
+    }
+
+    /** LOT H5 — suppression gardée d'un vaccin (refusée si des vaccinations actives l'utilisent). */
+    fun deleteVaccine(id: String) = launchResult { repository.deleteVaccine(id) }
+
     fun addVaccination(
         animalId: String, vaccineId: String, date: LocalDate,
         batch: String, nextDue: LocalDate?, administeredBy: String,
@@ -201,6 +277,21 @@ class HealthViewModel @Inject constructor(
                 batchNumber = batch.trim().ifBlank { null }, nextDueDate = nextDue,
                 administeredBy = administeredBy.trim().ifBlank { null }, notes = null,
                 createdAt = now, updatedAt = now, deletedAt = null,
+            )
+        )
+    }
+
+    /** LOT H5 — édition d'une vaccination : rappel recalculé, alerte de rappel remplacée. */
+    fun editVaccination(
+        existing: Vaccination,
+        animalId: String, vaccineId: String, date: LocalDate,
+        batch: String, nextDue: LocalDate?, administeredBy: String,
+    ) = launchResult {
+        repository.updateVaccination(
+            existing.copy(
+                animalId = animalId, vaccineId = vaccineId, vaccinationDate = date,
+                batchNumber = batch.trim().ifBlank { null }, nextDueDate = nextDue,
+                administeredBy = administeredBy.trim().ifBlank { null },
             )
         )
     }
@@ -258,5 +349,10 @@ class HealthViewModel @Inject constructor(
     /** Libération : actualEndDate par défaut = aujourd'hui, alerte résolue, événement journalisé. */
     fun releaseQuarantine(quarantine: Quarantine) = launchResult {
         repository.updateQuarantine(quarantine.copy(status = QuarantineStatus.RELEASED))
+    }
+
+    private companion object {
+        const val INSIGHT_TREATMENT_WINDOW_DAYS = 90L
+        const val INSIGHT_COPROLOGY_WINDOW_DAYS = 180L
     }
 }

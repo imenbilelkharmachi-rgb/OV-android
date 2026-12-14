@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H4 Health: lot vaccination, veterinary costs, exact boosters (English). -->
+<resources>
+    <string name="health_session_vaccinate_lot">Vaccinate lot</string>
+    <string name="health_h4_sessions_title">Lot actions</string>
+    <string name="health_h4_cost_label">Total cost (%1$s)</string>
+    <string name="health_h4_cost_invalid">Invalid cost: enter a positive number or zero.</string>
+    <string name="health_h4_expense_saved">Veterinary expense recorded: %1$s.</string>
+    <string name="health_h4_expense_failed">Treatments saved, but the expense could not be recorded. Enter it in Economics.</string>
+    <string name="health_h4_coverage_note">Triage, FECRT, recurrences and morbidity: computed on the last 100 acts. Withdrawals: full history.</string>
+    <string name="health_h4_prophylaxis_title">Prophylaxis: vaccine boosters</string>
+    <string name="health_h4_prophylaxis_note">Known due dates within 60 days; a revaccination cancels the previous booster.</string>
+    <string name="health_h4_prophylaxis_empty">No overdue or upcoming boosters.</string>
+    <string name="health_h4_overdue_title">Overdue</string>
+    <string name="health_h4_upcoming_title">Upcoming (30 days)</string>
+    <string name="health_h4_boosters_upcoming">Upcoming boosters (30 d)</string>
+    <string name="health_h4_vaccination_date">Vaccination date</string>
+</resources>

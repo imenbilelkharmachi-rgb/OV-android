@@ -115,4 +115,53 @@ interface HealthDao {
 
     @Query("SELECT * FROM quarantines WHERE deletedAt IS NULL ORDER BY startDate DESC")
     fun observeQuarantines(): Flow<List<QuarantineEntity>>
+
+    // ---- LOT H5 (additif) : suppressions gardées du catalogue + vues bornées exactes ----
+
+    /** Suppression LOGIQUE d'un médicament (tombstone + version). */
+    @Query("UPDATE medications SET deletedAt = :deletedAt, deletedByDeviceId = :deviceId, updatedAt = :deletedAt, syncVersion = :version, updatedByDeviceId = :deviceId WHERE id = :id")
+    suspend fun softDeleteMedication(id: String, deletedAt: Instant, deviceId: String, version: Long)
+
+    /** Garde : traitements actifs référençant encore ce médicament. */
+    @Query("SELECT COUNT(*) FROM treatments WHERE medicationId = :medicationId AND deletedAt IS NULL")
+    suspend fun countActiveTreatmentsForMedication(medicationId: String): Int
+
+    /** Suppression LOGIQUE d'un vaccin (tombstone + version). */
+    @Query("UPDATE vaccines SET deletedAt = :deletedAt, deletedByDeviceId = :deviceId, updatedAt = :deletedAt, syncVersion = :version, updatedByDeviceId = :deviceId WHERE id = :id")
+    suspend fun softDeleteVaccine(id: String, deletedAt: Instant, deviceId: String, version: Long)
+
+    /** Garde : vaccinations actives référençant encore ce vaccin. */
+    @Query("SELECT COUNT(*) FROM vaccinations WHERE vaccineId = :vaccineId AND deletedAt IS NULL")
+    suspend fun countActiveVaccinationsForVaccine(vaccineId: String): Int
+
+    /** Soins actifs sur une période bornée (analyses exactes, sans troncature). */
+    @Query("SELECT * FROM treatments WHERE deletedAt IS NULL AND startDate BETWEEN :from AND :to ORDER BY startDate DESC")
+    fun observeTreatmentsBetween(from: LocalDate, to: LocalDate): Flow<List<TreatmentEntity>>
+
+    /** Observations actives sur une période bornée. */
+    @Query("SELECT * FROM health_records WHERE deletedAt IS NULL AND recordDate BETWEEN :from AND :to ORDER BY recordDate DESC")
+    fun observeRecordsBetween(from: LocalDate, to: LocalDate): Flow<List<HealthRecordEntity>>
+
+    /** Coprologies actives sur une période bornée (triage + FECRT). */
+    @Query("SELECT * FROM coprology_tests WHERE deletedAt IS NULL AND testDate BETWEEN :from AND :to ORDER BY testDate DESC")
+    fun observeCoprologyBetween(from: LocalDate, to: LocalDate): Flow<List<CoprologyTestEntity>>
+
+    /**
+     * Dernière dose par (animal, vaccin) : une revaccination annule l'ancien rappel.
+     * Sous-requête corrélée : pour chaque ligne, on retient l'id de la dose la plus
+     * récente du même couple (départage déterministe par id). Rappels exacts, historique complet.
+     */
+    @Query(
+        """
+        SELECT * FROM vaccinations WHERE deletedAt IS NULL AND id IN (
+            SELECT v2.id FROM vaccinations v2
+            WHERE v2.animalId = vaccinations.animalId
+              AND v2.vaccineId = vaccinations.vaccineId
+              AND v2.deletedAt IS NULL
+            ORDER BY v2.vaccinationDate DESC, v2.id DESC LIMIT 1
+        )
+        ORDER BY vaccinationDate DESC
+        """
+    )
+    fun observeLatestVaccinations(): Flow<List<VaccinationEntity>>
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H5 Santé : éditions, suppressions gardées, analyses bornées (français). -->
+<resources>
+    <string name="treatment_edit">Modifier le traitement</string>
+    <string name="vaccine_edit">Modifier le vaccin</string>
+    <string name="vaccination_edit">Modifier la vaccination</string>
+    <string name="vaccine_delete">Supprimer le vaccin</string>
+    <string name="vaccine_delete_message">Ce vaccin sera retiré du catalogue. La suppression est refusée si des vaccinations l’utilisent encore.</string>
+    <string name="medication_delete">Supprimer le médicament</string>
+    <string name="medication_delete_message">Ce médicament sera retiré du catalogue. La suppression est refusée si des traitements l’utilisent encore.</string>
+    <string name="error_vaccine_in_use">Suppression impossible : des vaccinations utilisent encore ce vaccin.</string>
+    <string name="error_medication_in_use">Suppression impossible : des traitements utilisent encore ce médicament.</string>
+    <string name="health_h5_coverage_note">Triage et FECRT : 180 derniers jours. Récidives et morbidité : 90 derniers jours. Délais d’attente et rappels : historique complet.</string>
+    <string name="health_h5_prophylaxis_note">Rappels calculés sur la dernière dose de chaque animal (historique complet) ; une revaccination annule le rappel précédent.</string>
+</resources>

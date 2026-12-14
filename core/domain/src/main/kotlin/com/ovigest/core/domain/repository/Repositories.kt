@@ -115,6 +115,42 @@ interface HealthRepository {
     suspend fun updateQuarantine(quarantine: Quarantine): AppResult<Quarantine>
     fun observeActiveQuarantines(): Flow<List<Quarantine>>
     fun observeQuarantines(): Flow<List<Quarantine>>
+
+    // ---- LOT H5 (additif, aucune signature existante modifiée) ----
+
+    /**
+     * Édition d'un traitement : createdAt préservé, délais d'attente RECALCULÉS,
+     * alertes d'attente précédentes résolues puis recréées si un délai subsiste.
+     * Mêmes garde-fous que [recordTreatment] (dose finie > 0, durée ≥ 1, délais ≥ 0, date non future).
+     */
+    suspend fun updateTreatment(treatment: Treatment): AppResult<Treatment>
+
+    /** Upsert d'un vaccin (édition du catalogue) : createdAt préservé, changelog CREATE ou UPDATE. */
+    suspend fun saveVaccine(vaccine: Vaccine): AppResult<Vaccine>
+
+    /**
+     * Édition d'une vaccination : createdAt préservé, rappel RECALCULÉ depuis le vaccin si non saisi,
+     * alerte de rappel précédente résolue puis recréée si un rappel subsiste.
+     */
+    suspend fun updateVaccination(vaccination: Vaccination): AppResult<Vaccination>
+
+    /** Suppression LOGIQUE d'un vaccin : refusée si des vaccinations actives le référencent encore. */
+    suspend fun deleteVaccine(id: String): AppResult<Unit>
+
+    /** Suppression LOGIQUE d'un médicament : refusée si des traitements actifs le référencent encore. */
+    suspend fun deleteMedication(id: String): AppResult<Unit>
+
+    /** Soins actifs sur une période bornée (analyses exactes, sans troncature). */
+    fun observeTreatmentsBetween(from: LocalDate, to: LocalDate): Flow<List<Treatment>>
+
+    /** Observations actives sur une période bornée. */
+    fun observeRecordsBetween(from: LocalDate, to: LocalDate): Flow<List<HealthRecord>>
+
+    /** Coprologies actives sur une période bornée (triage + FECRT). */
+    fun observeCoprologyBetween(from: LocalDate, to: LocalDate): Flow<List<CoprologyTest>>
+
+    /** Dernière dose par (animal, vaccin) : rappels exacts (une revaccination annule l'ancien rappel). */
+    fun observeLatestVaccinations(): Flow<List<Vaccination>>
 }
 
 interface NutritionRepository {

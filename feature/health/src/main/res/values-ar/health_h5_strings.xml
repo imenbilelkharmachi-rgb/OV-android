@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT H5 Santé : التعديلات، الحذف المحمي، التحليلات المحدودة (العربية). -->
+<resources>
+    <string name="treatment_edit">تعديل العلاج</string>
+    <string name="vaccine_edit">تعديل اللقاح</string>
+    <string name="vaccination_edit">تعديل التلقيح</string>
+    <string name="vaccine_delete">حذف اللقاح</string>
+    <string name="vaccine_delete_message">سيُزال هذا اللقاح من الكتالوج. يُرفض الحذف إذا كانت توجد تلقيحات تستخدمه بعد.</string>
+    <string name="medication_delete">حذف الدواء</string>
+    <string name="medication_delete_message">سيُزال هذا الدواء من الكتالوج. يُرفض الحذف إذا كانت توجد علاجات تستخدمه بعد.</string>
+    <string name="error_vaccine_in_use">تعذّر الحذف: توجد تلقيحات تستخدم هذا اللقاح بعد.</string>
+    <string name="error_medication_in_use">تعذّر الحذف: توجد علاجات تستخدم هذا الدواء بعد.</string>
+    <string name="health_h5_coverage_note">الفرز وFECRT: آخر 180 يومًا. الانتكاسات والمراضة: آخر 90 يومًا. فترات الانتظار والتذكيرات: السجل الكامل.</string>
+    <string name="health_h5_prophylaxis_note">تُحسب التذكيرات على آخر جرعة لكل حيوان (السجل الكامل)؛ التلقيح الجديد يلغي التذكير السابق.</string>
+</resources>

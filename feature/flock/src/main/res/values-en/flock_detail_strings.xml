@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT FICHE 360: new animal-sheet strings (English). -->
+<resources>
+    <string name="flock_tab_economics">Economics</string>
+    <string name="flock_tab_production">Production</string>
+    <string name="flock_econ_empty">No transactions linked to this animal.</string>
+    <string name="flock_econ_linked_hint">Link transactions to the animal from the Economics module.</string>
+    <string name="flock_econ_purchase">Purchase cost</string>
+    <string name="flock_econ_sale">Sale proceeds</string>
+    <string name="flock_econ_sale_date">Sale date</string>
+    <string name="flock_econ_first">First transaction</string>
+    <string name="flock_econ_last">Last transaction</string>
+    <string name="flock_econ_count">Transactions</string>
+    <string name="flock_exit_section">Herd exit</string>
+    <string name="flock_exit_none">No exit recorded.</string>
+    <string name="flock_exit_date">Exit date:</string>
+    <string name="flock_media_section">Communication journal media</string>
+    <string name="flock_media_empty">No linked media in the journal.</string>
+    <string name="flock_media_kind_photo">Photo</string>
+    <string name="flock_media_kind_video">Video</string>
+    <string name="flock_media_kind_audio">Audio</string>
+    <string name="flock_media_kind_document">Document</string>
+    <string name="flock_edit_weighing">Edit weighing</string>
+    <string name="flock_wool_sold">Sold</string>
+    <string name="flock_wool_not_sold">Not sold</string>
+</resources>

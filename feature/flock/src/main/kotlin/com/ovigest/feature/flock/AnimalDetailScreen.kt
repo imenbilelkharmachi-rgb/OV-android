@@ -39,6 +39,11 @@ import java.util.Locale
  * diagnostics de gestation (reproduction) et vaccinations avec rappels (santé) —
  * données déjà collectées par le ViewModel, désormais affichées. Tous les correctifs
  * historiques (A1 caméra, A2 parents, A3 zones, A4 pesées, A12 erreurs) sont conservés.
+ *
+ * LOT FICHE 360 (additif) : deux onglets NEUFS en fin de liste (Économie, Production) —
+ * les 7 onglets historiques gardent leur ordre et leur contenu — et des sections greffées :
+ * chaleurs (repro), coprologie + quarantaine (santé), médias Communication (documents),
+ * sortie du cheptel (historique). Édition des pesées (parité G3 du module Croissance).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -61,6 +66,12 @@ fun AnimalDetailScreen(
     val lots by viewModel.lots.collectAsStateWithLifecycle()
     val errorKey by viewModel.errorKey.collectAsStateWithLifecycle()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
+    val economics by viewModel.economics.collectAsStateWithLifecycle()
+    val production by viewModel.production.collectAsStateWithLifecycle()
+    val healthPlus by viewModel.healthPlus.collectAsStateWithLifecycle()
+    val exits by viewModel.exits.collectAsStateWithLifecycle()
+    val heats by viewModel.heats.collectAsStateWithLifecycle()
+    val media by viewModel.media.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val locale = Locale.getDefault()
     val today = LocalDate.now()
@@ -69,6 +80,7 @@ fun AnimalDetailScreen(
 
     var tab by remember { mutableIntStateOf(0) }
     var showWeighing by remember { mutableStateOf(false) }
+    var editWeighing by remember { mutableStateOf<Weighing?>(null) }
     var showTransfer by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
     var showName by remember { mutableStateOf(false) }
@@ -105,7 +117,11 @@ fun AnimalDetailScreen(
 
     Column(Modifier.fillMaxSize()) {
         ScrollableTabRow(selectedTabIndex = tab) {
-            listOf(R.string.tab_identity, R.string.tab_pedigree, R.string.tab_repro, R.string.tab_weights, R.string.tab_health, R.string.tab_docs, R.string.tab_history).forEachIndexed { index, title ->
+            listOf(
+                R.string.tab_identity, R.string.tab_pedigree, R.string.tab_repro, R.string.tab_weights,
+                R.string.tab_health, R.string.tab_docs, R.string.tab_history,
+                FlockR.string.flock_tab_economics, FlockR.string.flock_tab_production,
+            ).forEachIndexed { index, title ->
                 Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(title), maxLines = 1) })
             }
         }
@@ -215,6 +231,7 @@ fun AnimalDetailScreen(
                 item { SectionTitle(stringResource(R.string.kindlings)) }
                 if (repro.kindlings.isEmpty()) item { EmptyText(stringResource(R.string.no_kindlings)) }
                 items(repro.kindlings) { k -> InfoRow(Formatters.date(k.kindlingDate, locale), "${k.bornAliveCount} ✓ / ${k.stillbornCount} ✗") }
+                animalHeatsSection(heats, locale)
             }
             3 -> LazyColumn(contentPadding = PaddingValues(16.dp)) {
                 item {
@@ -232,6 +249,7 @@ fun AnimalDetailScreen(
                                 Text(Formatters.date(w.weighingDate, locale), style = MaterialTheme.typography.titleMedium)
                                 Text("${Formatters.number(w.weightKg, locale, 2)} kg · ${stringResource(weightKindLabel(w.kind))} · ${stringResource(weightStageLabel(w.stage))}", style = MaterialTheme.typography.bodyMedium)
                             }
+                            TextButton(onClick = { editWeighing = w }) { Text(stringResource(R.string.edit)) }
                             TextButton(onClick = { viewModel.deleteWeighing(w.id) }) { Text(stringResource(R.string.delete)) }
                         }
                     }
@@ -265,6 +283,8 @@ fun AnimalDetailScreen(
                         }
                     })
                 }
+                animalCoprologySection(healthPlus.coprology, locale)
+                animalQuarantineSection(healthPlus.quarantines, locale)
             }
             5 -> LazyColumn(contentPadding = PaddingValues(16.dp)) {
                 item {
@@ -300,6 +320,7 @@ fun AnimalDetailScreen(
                         }
                     }
                 }
+                animalMediaSection(media, locale)
             }
             6 -> LazyColumn(contentPadding = PaddingValues(16.dp)) {
                 item { SectionTitle(stringResource(R.string.movements)) }
@@ -312,11 +333,21 @@ fun AnimalDetailScreen(
                 item { SectionTitle(stringResource(R.string.tab_history)) }
                 if (current.events.isEmpty()) item { EmptyText(stringResource(R.string.no_events)) }
                 items(current.events) { e -> InfoRow(Formatters.date(e.eventDate.atZone(ZoneId.systemDefault()).toLocalDate(), locale), e.title + (e.details?.let { " · $it" } ?: "")) }
+                animalExitSection(exits, animal.lifeStatus, locale)
             }
+            7 -> AnimalEconomicsTabContent(economics, locale)
+            8 -> AnimalProductionTabContent(production, locale)
         }
     }
 
     if (showWeighing) WeighingDialog(onSave = viewModel::addWeighing, onDismiss = { showWeighing = false })
+    editWeighing?.let { initial ->
+        EditWeighingDialog(
+            initial = initial,
+            onSave = viewModel::saveWeighing,
+            onDismiss = { editWeighing = null },
+        )
+    }
     if (showTransfer) TransferDialog(lots, names, animal.lotId, onSave = viewModel::transfer, onDismiss = { showTransfer = false })
     if (showName) NameDialog(onSave = viewModel::addName, onDismiss = { showName = false })
     if (showDelete) ConfirmDialog(stringResource(R.string.delete_animal), stringResource(R.string.delete_animal_message, animal.internalCode), { viewModel.deleteAnimal() }, { showDelete = false })
@@ -349,6 +380,40 @@ private fun WeighingDialog(onSave: (LocalDate, String, WeightKind, WeightStage) 
             }
         },
         confirmButton = { TextButton(onClick = { onSave(date, weight, kind, stage); onDismiss() }, enabled = weight.isNotBlank()) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/**
+ * LOT FICHE 360 — édition d'une pesée existante (parité G3 du module Croissance).
+ * Champs pré-remplis depuis la pesée ; mêmes gardes que l'ajout (date non future,
+ * poids fini > 0 côté ViewModel). createdAt préservé par GrowthRepository.saveWeighing.
+ */
+@Composable
+private fun EditWeighingDialog(
+    initial: Weighing,
+    onSave: (Weighing, LocalDate, String, WeightKind, WeightStage) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var weight by remember(initial.id) { mutableStateOf(initial.weightKg.toString()) }
+    var date by remember(initial.id) { mutableStateOf(initial.weighingDate) }
+    var kind by remember(initial.id) { mutableStateOf(initial.kind) }
+    var stage by remember(initial.id) { mutableStateOf(initial.stage) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(FlockR.string.flock_edit_weighing)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                DatePickerField(stringResource(R.string.label_date), date, { date = it }, allowFutureDates = false)
+                OutlinedTextField(weight, { weight = it }, label = { Text(stringResource(R.string.weight_kg)) }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(kind == WeightKind.MEASURED, { kind = WeightKind.MEASURED }, { Text(stringResource(R.string.kind_measured)) })
+                    FilterChip(kind == WeightKind.ESTIMATED, { kind = WeightKind.ESTIMATED }, { Text(stringResource(R.string.kind_estimated)) })
+                }
+                Column { WeightStage.entries.forEach { s -> FilterChip(stage == s, { stage = s }, { Text(stringResource(weightStageLabel(s))) }) } }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(initial, date, weight, kind, stage); onDismiss() }, enabled = weight.isNotBlank()) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT FICHE 360 : chaînes NEUVES de la fiche animal (français, défaut).
+     Les libellés existants (design system / flock_*) sont réutilisés, jamais dupliqués. -->
+<resources>
+    <string name="flock_tab_economics">Économie</string>
+    <string name="flock_tab_production">Production</string>
+    <string name="flock_econ_empty">Aucune transaction liée à cet animal.</string>
+    <string name="flock_econ_linked_hint">Liez des transactions à l\'animal depuis le module Économie.</string>
+    <string name="flock_econ_purchase">Coût d\'achat</string>
+    <string name="flock_econ_sale">Produit de vente</string>
+    <string name="flock_econ_sale_date">Date de vente</string>
+    <string name="flock_econ_first">Première transaction</string>
+    <string name="flock_econ_last">Dernière transaction</string>
+    <string name="flock_econ_count">Transactions</string>
+    <string name="flock_exit_section">Sortie du cheptel</string>
+    <string name="flock_exit_none">Aucune sortie enregistrée.</string>
+    <string name="flock_exit_date">Date de sortie :</string>
+    <string name="flock_media_section">Médias du journal Communication</string>
+    <string name="flock_media_empty">Aucun média lié dans le journal.</string>
+    <string name="flock_media_kind_photo">Photo</string>
+    <string name="flock_media_kind_video">Vidéo</string>
+    <string name="flock_media_kind_audio">Audio</string>
+    <string name="flock_media_kind_document">Document</string>
+    <string name="flock_edit_weighing">Modifier la pesée</string>
+    <string name="flock_wool_sold">Vendue</string>
+    <string name="flock_wool_not_sold">Non vendue</string>
+</resources>

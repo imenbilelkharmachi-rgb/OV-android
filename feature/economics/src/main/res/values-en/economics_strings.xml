@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- E3/E4 Economics: independent module strings (English).
-     E5: profitability, filters, partner ledger, animal/lot/payment linking. -->
+     E5: profitability, filters, partner ledger, animal/lot/payment linking.
+     E6: ledger and projection now point to the receivables/payables tracking. -->
 <resources>
     <string name="economics_tab_planning">Budget &amp; Cash</string>
     <string name="economics_budget_title">Monthly budget (current month)</string>
@@ -28,7 +29,7 @@
     <string name="economics_sale_delete">Delete expected sale</string>
     <string name="economics_sale_delete_message">Remove “%1$s” from planning? No recorded income is touched.</string>
     <string name="economics_projection_title">6-month projection</string>
-    <string name="economics_projection_hint">Estimate: entered cash + expected sales − monthly envelopes, starting next month.</string>
+    <string name="economics_projection_hint">Estimate: entered cash + expected sales + expected settlements (receivables − payables) − monthly envelopes, starting next month. Overdue settlements are applied to the first projected month.</string>
     <string name="economics_projection_insufficient">Enter available cash and at least one monthly envelope to project.</string>
     <string name="economics_projection_trough">Cash trough expected: %1$s</string>
     <string name="economics_col_month">Month</string>
@@ -96,8 +97,8 @@
     <string name="economics_transaction_animal">Linked animal (optional)</string>
     <string name="economics_transaction_lot">Linked lot (optional)</string>
     <string name="economics_transaction_payment">Payment method (optional)</string>
-    <!-- E5: partner ledger -->
-    <string name="economics_ledger_hint">Cumulative flows per partner (full history): income and expenses, not receivables — the app does not track payment due dates.</string>
+    <!-- E5: partner ledger (E6: pointer to receivables/payables tracking) -->
+    <string name="economics_ledger_hint">Cumulative flows per partner (full history): income and expenses. For receivables, payables and payment due dates, use the Receivables &amp; payables tab.</string>
     <string name="economics_ledger_net">Net flow</string>
     <string name="economics_ledger_count">%1$d operations · last: %2$s</string>
     <string name="economics_ledger_none">No recorded flow with this partner.</string>

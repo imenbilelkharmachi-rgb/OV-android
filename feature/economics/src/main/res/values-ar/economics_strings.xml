@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- E3/E4 Économie : chaînes indépendantes (arabe, RTL).
-     E5 : المردودية، المرشحات، تدفقات الشركاء، ربط الحيوان/الدفعة/الدفع. -->
+     E5 : المردودية، المرشحات، تدفقات الشركاء، ربط الحيوان/الدفعة/الدفع.
+     E6 : التدفقات والتوقع يشيران الآن إلى تتبع الديون والمستحقات. -->
 <resources>
     <string name="economics_tab_planning">الميزانية والسيولة</string>
     <string name="economics_budget_title">الميزانية الشهرية (الشهر الجاري)</string>
@@ -28,7 +29,7 @@
     <string name="economics_sale_delete">حذف البيع المتوقع</string>
     <string name="economics_sale_delete_message">حذف « %1$s » من التخطيط؟ لا تُمسّ أي مداخيل مسجّلة.</string>
     <string name="economics_projection_title">توقع على 6 أشهر</string>
-    <string name="economics_projection_hint">تقدير: السيولة المُدخلة + المبيعات المتوقعة − الأظرفة الشهرية، ابتداءً من الشهر التالي.</string>
+    <string name="economics_projection_hint">تقدير: السيولة المُدخلة + المبيعات المتوقعة + التسويات المنتظرة (مستحقات − ديون) − الأظرفة الشهرية، ابتداءً من الشهر التالي. التسويات المتأخرة تُطبّق على أول شهر متوقع.</string>
     <string name="economics_projection_insufficient">أدخل السيولة المتاحة وظرفًا شهريًا واحدًا على الأقل للتوقع.</string>
     <string name="economics_projection_trough">فراغ سيولة متوقع: %1$s</string>
     <string name="economics_col_month">الشهر</string>
@@ -96,8 +97,8 @@
     <string name="economics_transaction_animal">الحيوان المرتبط (اختياري)</string>
     <string name="economics_transaction_lot">الدفعة المرتبطة (اختيارية)</string>
     <string name="economics_transaction_payment">طريقة الدفع (اختياري)</string>
-    <!-- E5 : تدفقات الشركاء -->
-    <string name="economics_ledger_hint">تدفقات متراكمة حسب الشريك (كامل السجل): مداخيل ومصاريف، وليست ديونًا — التطبيق لا يتتبع آجال الدفع.</string>
+    <!-- E5 : تدفقات الشركاء (E6 : إحالة إلى تتبع المستحقات والديون) -->
+    <string name="economics_ledger_hint">تدفقات متراكمة حسب الشريك (كامل السجل): مداخيل ومصاريف. للمستحقات والديون وآجال الدفع، استعمل تبويب « المستحقات والديون ».</string>
     <string name="economics_ledger_net">صافي التدفقات</string>
     <string name="economics_ledger_count">%1$d عملية · الأخيرة: %2$s</string>
     <string name="economics_ledger_none">لا حركة مسجّلة مع هذا الشريك.</string>

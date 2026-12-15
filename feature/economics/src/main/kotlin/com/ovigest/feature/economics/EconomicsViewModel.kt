@@ -69,6 +69,8 @@ data class PlanningUiState(
     val prices: List<PriceEntryUi> = emptyList(),
     val priceStats: List<PriceStat> = emptyList(),
     val trend: List<MonthFlow> = emptyList(),
+    /** E6 — nombre de règlements attendus (créances/dettes non réglées) intégrés à la projection. */
+    val settlementFlowCount: Int = 0,
     val errorKey: String? = null,
 )
 
@@ -89,6 +91,28 @@ data class ProfitabilityUiState(
 )
 
 /**
+ * E6 — état du suivi des règlements (créances / dettes). [summary] null = pas encore
+ * calculé ; les KPI portent sur TOUT le suivi, [filteredRows] sur la liste filtrée.
+ * [transactionsById] : transactions référencées par un suivi (libellés liés ; une
+ * transaction supprimée logiquement en disparaît → l'UI l'indique honnêtement).
+ * [linkableTransactions] : transactions actives à partenaire, sans suivi, récentes (borné).
+ */
+data class SettlementsUiState(
+    val loading: Boolean = true,
+    val today: LocalDate = LocalDate.now(),
+    val currencyCode: String = "TND",
+    val rows: List<SettlementRow> = emptyList(),
+    val filteredRows: List<SettlementRow> = emptyList(),
+    val filter: SettlementFilter = SettlementFilter(),
+    val summary: SettlementSummary? = null,
+    val partners: List<Partner> = emptyList(),
+    val partnerNames: Map<String, String> = emptyMap(),
+    val transactionsById: Map<String, FinancialTransaction> = emptyMap(),
+    val linkableTransactions: List<FinancialTransaction> = emptyList(),
+    val errorKey: String? = null,
+)
+
+/**
  * Module Économie : transactions CRUD (upsert + suppression logique), partenaires gardés,
  * vente animal transactionnelle, agrégats par période et par catégorie.
  * Marge et marge % CALCULÉES par EconomicsMetrics (moteur pur testé) ; devise active des réglages.
@@ -105,6 +129,15 @@ data class ProfitabilityUiState(
  *  - filtres de liste (EconomicsFilters) sans toucher aux agrégats ;
  *  - liaison animal/lot + mode de paiement à la saisie (alimente les marges liées).
  * Aucune migration, aucune écriture supplémentaire, aucun autre module modifié.
+ *
+ * E6 (additif) : SUIVI DES RÈGLEMENTS — créances clients / dettes fournisseurs.
+ *  - flux `settlements` : moteur pur EconomicsSettlements (statuts, balance âgée, soldes
+ *    partenaires, filtres) sur des artefacts LOCAUX (EconomicsPreferences, même contrat
+ *    que budgets/ventes attendues : aucune transaction métier créée ni modifiée) ;
+ *  - la projection de trésorerie E3 intègre les règlements attendus (EconomicsPlanning,
+ *    paramètre additif — comportement historique préservé sans suivi) ;
+ *  - rentabilité E5 : part de l'alimentation dans les charges + revenu par tête
+ *    (EconomicsMetrics.feedCostSharePercent / revenuePerHead activés, lectures seules).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -191,6 +224,8 @@ class EconomicsViewModel @Inject constructor(
         val currency: String,
         val lotNames: Map<String, String>,
         val codes: Map<String, String>,
+        /** E6 — effectif vivant actuel (dénominateur du revenu par tête, convention indicative). */
+        val aliveHeads: Int,
     )
 
     // Ports LECTURE SEULE existants : pesées globales (gain + estimation /kg), tontes
@@ -205,17 +240,21 @@ class EconomicsViewModel @Inject constructor(
         settingsRepository.observePreferences(),
         flockRepository.observeLots(),
         flockRepository.observePedigreeLinks(),
-    ) { p, prefs, lots, links ->
-        ProfitRefs(p, prefs.currencyCode, lots.associate { it.id to it.name }, links.associate { it.id to it.code })
+        flockRepository.observeAnimals(AnimalFilter(lifeStatus = LifeStatus.ALIVE)),
+    ) { p, prefs, lots, links, animals ->
+        ProfitRefs(
+            p, prefs.currencyCode, lots.associate { it.id to it.name }, links.associate { it.id to it.code },
+            aliveHeads = animals.count { it.deletedAt == null },
+        )
     }
 
     val profitability: StateFlow<ProfitabilityUiState> = combine(
         transactions,
-        combine(expenses, expenseCats) { e, ec -> e to ec },
+        combine(income, expenses, expenseCats) { i, e, ec -> Triple(i, e, ec) },
         combine(allWeighings, allShearings) { w, s -> w to s },
         combine(milkInPeriod, deliveriesInPeriod) { m, d -> m to d },
         profitRefs,
-    ) { txs, expenseData, productionData, milkData, references ->
+    ) { txs, moneyData, productionData, milkData, references ->
         ProfitabilityUiState(
             loading = false,
             period = references.period,
@@ -224,13 +263,15 @@ class EconomicsViewModel @Inject constructor(
             lotNames = references.lotNames,
             summary = EconomicsAnalytics.profitability(
                 periodTransactions = txs,
-                expenses = expenseData.first,
-                expenseByCategory = expenseData.second,
+                expenses = moneyData.second,
+                expenseByCategory = moneyData.third,
                 weighings = productionData.first,
                 allShearings = productionData.second,
                 milkInPeriod = milkData.first,
                 deliveriesInPeriod = milkData.second,
                 range = DateRange(references.period.from, references.period.to),
+                income = moneyData.first,
+                aliveHeads = references.aliveHeads,
             ),
         )
     }.stateIn(
@@ -273,6 +314,9 @@ class EconomicsViewModel @Inject constructor(
                 PriceEntryUi(entry.id, it, entry.product, entry.unit, entry.price)
             }
         }.sortedByDescending { it.date }
+        // E6 : règlements attendus (créances/dettes non réglées) — même parsing défensif
+        // que le flux `settlements` (source unique EconomicsSettlements.rows).
+        val settlementFlows = EconomicsSettlements.scheduledFlows(EconomicsSettlements.rows(snap.settlements, today))
         val months = DashboardDomainMetrics.lastMonths(12, today)
         val incomeSeries = DashboardDomainMetrics.monthlySeries(
             txs.filter { it.type == TransactionType.INCOME }, months, { it.transactionDate }, { it.amount },
@@ -291,7 +335,9 @@ class EconomicsViewModel @Inject constructor(
             expectedSales = sales,
             projection = EconomicsPlanning.cashFlowProjection(
                 today, snap.cashOnHand, budgets, sales.map { it.date to it.amount },
+                scheduledSettlements = settlementFlows,
             ),
+            settlementFlowCount = settlementFlows.size,
             prices = prices,
             priceStats = EconomicsPlanning.priceStats(prices),
             trend = months.mapIndexed { i, m -> MonthFlow(m, incomeSeries[i].value, expenseSeries[i].value) },
@@ -422,4 +468,187 @@ class EconomicsViewModel @Inject constructor(
 
     /** Suppression LOGIQUE refusée par le repository si des transactions référencent le partenaire. */
     fun deletePartner(id: String) = launchResult { repository.deletePartner(id) }
+
+    // ==================== E6 : suivi des règlements (créances / dettes, additif) ====================
+
+    private val settlementsFilter = MutableStateFlow(SettlementFilter())
+    private val _settlementsError = MutableStateFlow<String?>(null)
+
+    private data class SettlementRefs(
+        val partners: List<Partner>,
+        val transactions: List<FinancialTransaction>,
+        val currency: String,
+        val filter: SettlementFilter,
+        val error: String?,
+    )
+
+    private val settlementsRefs = combine(
+        repository.observePartners(),
+        repository.observeTransactions(),
+        settingsRepository.observePreferences(),
+        combine(settlementsFilter, _settlementsError) { f, e -> f to e },
+    ) { partners, allTx, prefs, filterAndError ->
+        SettlementRefs(partners, allTx, prefs.currencyCode, filterAndError.first, filterAndError.second)
+    }
+
+    val settlements: StateFlow<SettlementsUiState> = combine(
+        preferences.snapshot,
+        settlementsRefs,
+    ) { snap, refs ->
+        // Date du jour dérivée de l'horloge à CHAQUE émission (pattern HealthViewModel H4) :
+        // les statuts (retard / à échoir) restent frais sans recréer le ViewModel.
+        val currentDay = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+        val rows = EconomicsSettlements.rows(snap.settlements, currentDay)
+        val linkedIds = rows.mapNotNull { it.transactionId }.toSet()
+        SettlementsUiState(
+            loading = false,
+            today = currentDay,
+            currencyCode = refs.currency,
+            rows = rows,
+            filteredRows = EconomicsSettlements.apply(rows, refs.filter),
+            filter = refs.filter,
+            summary = EconomicsSettlements.summarize(rows),
+            partners = refs.partners.filter { it.deletedAt == null },
+            partnerNames = refs.partners.associate { it.id to it.name },
+            transactionsById = refs.transactions.filter { it.id in linkedIds }.associateBy { it.id },
+            linkableTransactions = refs.transactions
+                .filter { it.deletedAt == null && it.partnerId != null && it.id !in linkedIds }
+                .sortedByDescending { it.transactionDate }
+                .take(LINKABLE_TRANSACTIONS_LIMIT),
+            errorKey = refs.error,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettlementsUiState(today = today))
+
+    fun clearSettlementsError() { _settlementsError.value = null }
+
+    /** Filtres combinables de la LISTE (les encours portent toujours sur tout le suivi). */
+    fun setSettlementFilter(newFilter: SettlementFilter) { settlementsFilter.value = newFilter }
+
+    fun resetSettlementFilter() { settlementsFilter.value = SettlementFilter() }
+
+    /** Traduction des résultats d'écriture gardés (atomiques côté DataStore). */
+    private fun handleSettlementResult(result: SettlementWriteResult, limitKey: String) {
+        val key = when (result) {
+            SettlementWriteResult.OK -> null
+            SettlementWriteResult.NOT_FOUND -> "error_not_found"
+            SettlementWriteResult.LIMIT -> limitKey
+            SettlementWriteResult.EXCEEDS -> "economics_error_payment_exceeds"
+            SettlementWriteResult.EXISTS -> "economics_error_settlement_exists"
+            SettlementWriteResult.TOTAL_BELOW_PAID -> "economics_error_total_below_paid"
+        }
+        if (key != null) _settlementsError.value = key
+    }
+
+    /**
+     * Création d'un suivi. Partenaire obligatoire et existant ; libellé obligatoire ;
+     * montant fini > 0 (parsing unique EconomicsPlanning.parsePositive) ; liaison
+     * transaction optionnelle mais UNIQUE et cohérente avec le partenaire (garde ViewModel
+     * + garde atomique DataStore). Aucune transaction n'est créée ni modifiée.
+     */
+    fun addSettlement(
+        direction: SettlementDirection, partnerId: String?, transactionId: String?,
+        label: String, amountText: String, dueDate: LocalDate, notes: String,
+    ) {
+        val current = settlements.value
+        if (partnerId == null || current.partners.none { it.id == partnerId }) {
+            _settlementsError.value = "economics_error_partner_required"; return
+        }
+        if (label.isBlank()) { _settlementsError.value = "economics_error_label"; return }
+        val amount = EconomicsPlanning.parsePositive(amountText)
+        if (amount == null) { _settlementsError.value = "economics_error_amount"; return }
+        if (transactionId != null) {
+            val tx = current.linkableTransactions.firstOrNull { it.id == transactionId }
+            if (tx == null || tx.partnerId != partnerId) { _settlementsError.value = "error_not_found"; return }
+            if (current.rows.any { it.transactionId == transactionId }) {
+                _settlementsError.value = "economics_error_settlement_exists"; return
+            }
+        }
+        viewModelScope.launch {
+            val createdDay = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+            handleSettlementResult(
+                preferences.addSettlement(
+                    SettlementEntry(
+                        id = newUuid(), direction = direction.name, partnerId = partnerId,
+                        transactionId = transactionId, label = label.trim(), totalAmount = amount,
+                        dueDateIso = dueDate.toString(), createdDateIso = createdDay.toString(),
+                        notes = notes.trim().ifBlank { null },
+                    ),
+                ),
+                limitKey = "economics_error_settlement_limit",
+            )
+        }
+    }
+
+    /**
+     * Édition d'un suivi : libellé, total, échéance, notes (sens/partenaire/liaison figés à
+     * la création — un changement de sens serait un autre suivi). Le total ne peut pas
+     * descendre sous les règlements déjà enregistrés (garde ViewModel + garde atomique).
+     */
+    fun updateSettlement(id: String, label: String, amountText: String, dueDate: LocalDate, notes: String) {
+        val row = settlements.value.rows.firstOrNull { it.id == id }
+        if (row == null) { _settlementsError.value = "error_not_found"; return }
+        if (label.isBlank()) { _settlementsError.value = "economics_error_label"; return }
+        val amount = EconomicsPlanning.parsePositive(amountText)
+        if (amount == null) { _settlementsError.value = "economics_error_amount"; return }
+        if (amount + EconomicsSettlements.EPS < row.paidAmount) {
+            _settlementsError.value = "economics_error_total_below_paid"; return
+        }
+        viewModelScope.launch {
+            handleSettlementResult(
+                preferences.updateSettlement(
+                    SettlementEntry(
+                        id = row.id, direction = row.direction.name, partnerId = row.partnerId,
+                        transactionId = row.transactionId, label = label.trim(), totalAmount = amount,
+                        dueDateIso = dueDate.toString(), createdDateIso = row.createdDate?.toString(),
+                        notes = notes.trim().ifBlank { null },
+                        payments = row.payments.map {
+                            SettlementPaymentEntry(it.id, it.date.toString(), it.amount, it.method, it.note)
+                        },
+                    ),
+                ),
+                limitKey = "economics_error_settlement_limit",
+            )
+        }
+    }
+
+    /**
+     * Règlement (encaissement / paiement) : fait daté ≤ aujourd'hui, montant fini > 0 et
+     * ≤ restant dû (validation pure EconomicsSettlements.validatePayment + garde atomique).
+     * Aucune transaction comptable n'est créée : la recette/dépense d'origine existe déjà.
+     */
+    fun recordPayment(settlementId: String, date: LocalDate, amountText: String, method: String, note: String) {
+        val current = settlements.value
+        val row = current.rows.firstOrNull { it.id == settlementId }
+        if (row == null) { _settlementsError.value = "error_not_found"; return }
+        val error = EconomicsSettlements.validatePayment(amountText, row.remainingAmount, date, current.today)
+        if (error != null) { _settlementsError.value = error; return }
+        val amount = EconomicsPlanning.parsePositive(amountText)!!
+        viewModelScope.launch {
+            handleSettlementResult(
+                preferences.addPayment(
+                    settlementId,
+                    SettlementPaymentEntry(
+                        id = newUuid(), dateIso = date.toString(), amount = amount,
+                        method = method.trim().ifBlank { null }, note = note.trim().ifBlank { null },
+                    ),
+                ),
+                limitKey = "economics_error_payment_limit",
+            )
+        }
+    }
+
+    /** Retrait d'un règlement (le restant dû est recalculé ; aucune transaction touchée). */
+    fun deletePayment(settlementId: String, paymentId: String) {
+        viewModelScope.launch { preferences.deletePayment(settlementId, paymentId) }
+    }
+
+    /** Suppression du suivi UNIQUEMENT : la transaction liée n'est jamais touchée. */
+    fun deleteSettlement(id: String) {
+        viewModelScope.launch { preferences.deleteSettlement(id) }
+    }
+
+    private companion object {
+        /** Bornage du sélecteur de liaison (transactions récentes éligibles, documenté UI). */
+        const val LINKABLE_TRANSACTIONS_LIMIT = 100
+    }
 }

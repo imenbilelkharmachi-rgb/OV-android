@@ -36,6 +36,8 @@ import java.util.Locale
  *    affichée comme telle (indicatif) ;
  *  - marges liées : recettes − dépenses des transactions référençant l'animal ou le lot,
  *    triées pires d'abord ; une marge négative est un résultat VALIDE (perte).
+ * E6 : part de l'alimentation dans les charges + revenu par tête (effectif vivant actuel,
+ * convention indicative) — EconomicsMetrics.feedCostSharePercent / revenuePerHead activés.
  * Pattern EconomicsPlanningTab : LazyColumn + ElevatedCard + InfoRow, RTL par miroir
  * automatique des alignements relatifs, aucune dépendance inter-features.
  */
@@ -67,10 +69,24 @@ internal fun EconomicsProfitabilityTab(state: ProfitabilityUiState, viewModel: E
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         InfoRow(stringResource(R.string.economics_profitability_feed_per_kg), money(summary.feedCostPerKgGain))
+                        // ---- E6 : KPI activés (moteurs gardés, dénominateur nul → « — ») ----
+                        InfoRow(
+                            stringResource(R.string.economics_profitability_feed_share),
+                            summary.feedCostSharePercent?.let { Formatters.number(it, locale, 1) + " %" },
+                        )
+                        InfoRow(
+                            stringResource(R.string.economics_profitability_revenue_per_head),
+                            money(summary.revenuePerHead),
+                        )
                     }
                 }
                 Text(
                     stringResource(R.string.economics_profitability_gain_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.economics_profitability_heads_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

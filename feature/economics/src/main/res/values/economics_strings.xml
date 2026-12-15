@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- E3/E4 Économie : chaînes INDÉPENDANTES du module (français). Additif.
-     E5 : rentabilité, filtres, ledger partenaires, liaison animal/lot/paiement. -->
+     E5 : rentabilité, filtres, ledger partenaires, liaison animal/lot/paiement.
+     E6 : ledger et projection renvoient désormais au suivi des créances/dettes. -->
 <resources>
     <string name="economics_tab_planning">Budget &amp; Trésorerie</string>
     <!-- Budget -->
@@ -30,7 +31,7 @@
     <string name="economics_sale_delete">Supprimer la vente attendue</string>
     <string name="economics_sale_delete_message">Supprimer « %1$s » de la planification ? Aucune recette enregistrée n’est touchée.</string>
     <string name="economics_projection_title">Projection sur 6 mois</string>
-    <string name="economics_projection_hint">Estimation : trésorerie saisie + ventes attendues − enveloppes mensuelles, à partir du mois suivant.</string>
+    <string name="economics_projection_hint">Estimation : trésorerie saisie + ventes attendues + règlements attendus (créances − dettes) − enveloppes mensuelles, à partir du mois suivant. Les règlements échus sont appliqués au premier mois projeté.</string>
     <string name="economics_projection_insufficient">Renseignez la trésorerie disponible et au moins une enveloppe mensuelle pour projeter.</string>
     <string name="economics_projection_trough">Creux de trésorerie prévu : %1$s</string>
     <string name="economics_col_month">Mois</string>
@@ -101,8 +102,8 @@
     <string name="economics_transaction_animal">Animal lié (optionnel)</string>
     <string name="economics_transaction_lot">Lot lié (optionnel)</string>
     <string name="economics_transaction_payment">Mode de paiement (optionnel)</string>
-    <!-- E5 : ledger partenaires -->
-    <string name="economics_ledger_hint">Flux cumulés par partenaire (historique complet) : recettes et dépenses, pas des créances — l’application ne suit pas les échéances de paiement.</string>
+    <!-- E5 : ledger partenaires (E6 : renvoi vers le suivi des créances/dettes) -->
+    <string name="economics_ledger_hint">Flux cumulés par partenaire (historique complet) : recettes et dépenses. Pour les créances, dettes et échéances de paiement, utilisez l’onglet Créances &amp; dettes.</string>
     <string name="economics_ledger_net">Solde des flux</string>
     <string name="economics_ledger_count">%1$d opérations · dernière : %2$s</string>
     <string name="economics_ledger_none">Aucun mouvement enregistré avec ce partenaire.</string>

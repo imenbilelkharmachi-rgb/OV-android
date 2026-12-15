@@ -34,9 +34,48 @@ data class MarketPriceEntry(
 )
 
 /**
+ * LOT E6 — règlement enregistré sur un suivi (fait saisi : date ≤ aujourd'hui, montant > 0).
+ * Artefact LOCAL de suivi : aucune transaction métier n'est créée (la vente/achat d'origine
+ * reste l'unique écriture comptable, l'encaissement est suivi ici sans double comptage).
+ */
+@Serializable
+data class SettlementPaymentEntry(
+    val id: String,
+    val dateIso: String,
+    val amount: Double,
+    val method: String? = null,
+    val note: String? = null,
+)
+
+/**
+ * LOT E6 — suivi de règlement attendu (créance client / dette fournisseur).
+ * [direction] porte un NOM d'enum SettlementDirection, résolu défensivement côté moteur
+ * (une valeur inconnue d'une version future est ignorée, jamais crash — pattern budgets).
+ * [transactionId] : liaison OPTIONNELLE à une transaction existante (lecture seule, la
+ * transaction n'est jamais modifiée) ; au plus UN suivi par transaction (garde atomique).
+ */
+@Serializable
+data class SettlementEntry(
+    val id: String,
+    val direction: String,
+    val partnerId: String,
+    val transactionId: String? = null,
+    val label: String,
+    val totalAmount: Double,
+    val dueDateIso: String,
+    val createdDateIso: String? = null,
+    val notes: String? = null,
+    val payments: List<SettlementPaymentEntry> = emptyList(),
+)
+
+/** Résultat d'une écriture de suivi (garde-fous ATOMIQUES dans la transaction DataStore). */
+enum class SettlementWriteResult { OK, NOT_FOUND, LIMIT, EXCEEDS, EXISTS, TOTAL_BELOW_PAID }
+
+/**
  * Instantané de planification. [budgetsByCategory] : nom d'enum TransactionCategory →
  * enveloppe mensuelle. Les noms sont résolus défensivement côté ViewModel (une catégorie
  * inconnue d'une version future est ignorée, jamais crash).
+ * E6 : [settlements] = suivis de règlements (créances/dettes), même contrat local.
  */
 @Serializable
 data class EconomicsPlanningSnapshot(
@@ -44,6 +83,7 @@ data class EconomicsPlanningSnapshot(
     val expectedSales: List<ExpectedSaleEntry> = emptyList(),
     val prices: List<MarketPriceEntry> = emptyList(),
     val cashOnHand: Double? = null,
+    val settlements: List<SettlementEntry> = emptyList(),
 )
 
 /**
@@ -51,6 +91,10 @@ data class EconomicsPlanningSnapshot(
  * Précédent exact : AdvicePreferences (core/advice). Un seul clé JSON = éditions atomiques.
  * Listes bornées (anti-gonflement du fichier). Aucune identité d'appareil, aucun montant
  * de transaction réelle : uniquement des artefacts de PLANIFICATION saisis par l'éleveur.
+ *
+ * E6 : les suivis de règlements sont bornés par REJET explicite (jamais de suppression
+ * silencieuse d'une créance ancienne, contrairement aux ventes attendues/prix qui sont
+ * des relevés remplaçables) : la limite est remontée à l'éleveur via une clé d'erreur.
  */
 @Singleton
 class EconomicsPreferences @Inject constructor(
@@ -99,18 +143,89 @@ class EconomicsPreferences @Inject constructor(
         s.copy(prices = s.prices.filterNot { it.id == id })
     }
 
+    // ==================== E6 : suivis de règlements (créances / dettes) ====================
+
+    /** Ajout gardé : limite de suivis, unicité de la liaison transaction (atomique). */
+    suspend fun addSettlement(entry: SettlementEntry): SettlementWriteResult = editWithResult { s ->
+        when {
+            s.settlements.size >= MAX_SETTLEMENTS -> s to SettlementWriteResult.LIMIT
+            entry.transactionId != null && s.settlements.any { it.transactionId == entry.transactionId } ->
+                s to SettlementWriteResult.EXISTS
+            s.settlements.any { it.id == entry.id } -> s to SettlementWriteResult.OK
+            else -> s.copy(settlements = s.settlements + entry) to SettlementWriteResult.OK
+        }
+    }
+
+    /** Édition gardée : le nouveau total ne peut pas descendre sous les règlements enregistrés. */
+    suspend fun updateSettlement(entry: SettlementEntry): SettlementWriteResult = editWithResult { s ->
+        val current = s.settlements.firstOrNull { it.id == entry.id }
+        when {
+            current == null -> s to SettlementWriteResult.NOT_FOUND
+            entry.totalAmount + EconomicsSettlements.EPS < current.payments.sumOf { it.amount } ->
+                s to SettlementWriteResult.TOTAL_BELOW_PAID
+            else -> s.copy(
+                settlements = s.settlements.map { if (it.id == entry.id) entry.copy(payments = current.payments) else it },
+            ) to SettlementWriteResult.OK
+        }
+    }
+
+    /** Retrait du suivi UNIQUEMENT : la transaction liée n'est jamais touchée. */
+    suspend fun deleteSettlement(id: String) = edit { s ->
+        s.copy(settlements = s.settlements.filterNot { it.id == id })
+    }
+
+    /** Règlement gardé : existence, limite par suivi, montant ≤ restant dû (atomique). */
+    suspend fun addPayment(settlementId: String, payment: SettlementPaymentEntry): SettlementWriteResult =
+        editWithResult { s ->
+            val current = s.settlements.firstOrNull { it.id == settlementId }
+            when {
+                current == null -> s to SettlementWriteResult.NOT_FOUND
+                current.payments.size >= MAX_PAYMENTS -> s to SettlementWriteResult.LIMIT
+                current.payments.any { it.id == payment.id } -> s to SettlementWriteResult.OK
+                payment.amount > current.totalAmount - current.payments.sumOf { it.amount } + EconomicsSettlements.EPS ->
+                    s to SettlementWriteResult.EXCEEDS
+                else -> s.copy(
+                    settlements = s.settlements.map {
+                        if (it.id == settlementId) it.copy(payments = it.payments + payment) else it
+                    },
+                ) to SettlementWriteResult.OK
+            }
+        }
+
+    suspend fun deletePayment(settlementId: String, paymentId: String) = edit { s ->
+        s.copy(
+            settlements = s.settlements.map { entry ->
+                if (entry.id == settlementId) entry.copy(payments = entry.payments.filterNot { it.id == paymentId }) else entry
+            },
+        )
+    }
+
     private suspend fun edit(transform: (EconomicsPlanningSnapshot) -> EconomicsPlanningSnapshot) {
+        editWithResult { s -> transform(s) to Unit }
+    }
+
+    /** Édition atomique avec résultat (les garde-fous sont évalués DANS la transaction). */
+    private suspend fun <T> editWithResult(
+        transform: (EconomicsPlanningSnapshot) -> Pair<EconomicsPlanningSnapshot, T>,
+    ): T {
+        var result: T? = null
         ds.edit { prefs ->
             val current = prefs[KEY]
                 ?.let { runCatching { json.decodeFromString(EconomicsPlanningSnapshot.serializer(), it) }.getOrNull() }
                 ?: EconomicsPlanningSnapshot()
-            prefs[KEY] = json.encodeToString(EconomicsPlanningSnapshot.serializer(), transform(current))
+            val (next, outcome) = transform(current)
+            prefs[KEY] = json.encodeToString(EconomicsPlanningSnapshot.serializer(), next)
+            result = outcome
         }
+        @Suppress("UNCHECKED_CAST")
+        return result as T
     }
 
     private companion object {
         val KEY = stringPreferencesKey("planning")
         const val MAX_SALES = 100
         const val MAX_PRICES = 240
+        const val MAX_SETTLEMENTS = 200
+        const val MAX_PAYMENTS = 60
     }
 }

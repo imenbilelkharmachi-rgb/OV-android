@@ -31,13 +31,16 @@ import java.util.Locale
  * E4 — donut de répartition des dépenses + tendance 12 mois dans la Synthèse (additif).
  * E5 — onglet Rentabilité (moteur EconomicsAnalytics activé), filtres/recherche de la liste
  * (EconomicsFilters activé), ledger par partenaire, liaison animal/lot + paiement à la saisie.
- * Les onglets historiques et leurs fonctions sont STRICTEMENT préservés.
+ * E6 — onglet Créances & dettes (suivi des règlements, balance âgée, projection enrichie) ;
+ * les encours par partenaire apparaissent aussi sur les cartes de l'onglet Partenaires.
+ * Les onglets historiques et leurs fonctions sont STRICTEMENT préservés (indices inchangés).
  */
 @Composable
 fun EconomicsScreen(viewModel: EconomicsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val planning by viewModel.planning.collectAsStateWithLifecycle()
     val profitability by viewModel.profitability.collectAsStateWithLifecycle()
+    val settlements by viewModel.settlements.collectAsStateWithLifecycle()
     // E4 : l'onglet survit à la rotation / au changement de langue (pattern ProductionScreen).
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val titles = listOf(
@@ -46,6 +49,7 @@ fun EconomicsScreen(viewModel: EconomicsViewModel = hiltViewModel()) {
         R.string.econ_tab_summary,
         EconR.string.economics_tab_profitability,
         EconR.string.economics_tab_planning,
+        EconR.string.economics_tab_settlements,
     )
     val effectiveTab = tab.coerceIn(0, titles.lastIndex)
     Column(Modifier.fillMaxSize()) {
@@ -60,10 +64,11 @@ fun EconomicsScreen(viewModel: EconomicsViewModel = hiltViewModel()) {
         }
         when (effectiveTab) {
             0 -> TransactionsTab(state, viewModel)
-            1 -> PartnersTab(state, viewModel)
+            1 -> PartnersTab(state, viewModel, settlements)
             2 -> SummaryTab(state, viewModel, planning)
             3 -> EconomicsProfitabilityTab(profitability, viewModel)
-            else -> EconomicsPlanningTab(planning, viewModel)
+            4 -> EconomicsPlanningTab(planning, viewModel)
+            else -> EconomicsSettlementsTab(settlements, viewModel)
         }
     }
 }
@@ -329,10 +334,10 @@ private fun SaleDialog(state: EconomicsUiState, onSave: (String, LocalDate, Stri
     if (picker) SelectorDialog(stringResource(R.string.label_animal), state.animals, animalId, true, { animalId = it }, { picker = false })
 }
 
-// ==================== Partenaires (inchangé + ledger E5) ====================
+// ==================== Partenaires (inchangé + ledger E5 + encours E6) ====================
 
 @Composable
-private fun PartnersTab(state: EconomicsUiState, viewModel: EconomicsViewModel) {
+private fun PartnersTab(state: EconomicsUiState, viewModel: EconomicsViewModel, settlements: SettlementsUiState) {
     var creating by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Partner?>(null) }
     var deleting by remember { mutableStateOf<Partner?>(null) }
@@ -340,7 +345,7 @@ private fun PartnersTab(state: EconomicsUiState, viewModel: EconomicsViewModel) 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.partner_add)) }
-            // E5 : caption honnête — flux cumulés, PAS des créances (pas de suivi d'échéances).
+            // E6 : caption honnête — flux cumulés ici ; créances/dettes dans l'onglet dédié.
             Text(
                 stringResource(EconR.string.economics_ledger_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -389,6 +394,19 @@ private fun PartnersTab(state: EconomicsUiState, viewModel: EconomicsViewModel) 
                             stringResource(EconR.string.economics_ledger_none),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    // ---- E6 : encours de règlements (créances/dettes non réglées) ----
+                    val balance = settlements.summary?.partnerBalances?.firstOrNull { it.partnerId == partner.id }
+                    if (balance != null && (balance.receivable > 0.0 || balance.payable > 0.0)) {
+                        Text(
+                            stringResource(
+                                EconR.string.economics_partner_outstanding,
+                                Formatters.money(balance.receivable, state.currencyCode, locale),
+                                Formatters.money(balance.payable, state.currencyCode, locale),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (balance.overdueCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

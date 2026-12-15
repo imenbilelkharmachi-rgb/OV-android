@@ -64,6 +64,8 @@ private data class BudgetDraft(val category: TransactionCategory?, val amountTex
  *    (badge Estimé, garde-fou : aucune projection sans saisie) ;
  * 3) carnet de prix marché (référence saisonnière personnelle — conseil econ_price_record).
  * Toutes les valeurs non saisies restent « — » ; rien n'est inventé.
+ * E6 : la projection intègre les règlements attendus (créances/dettes non réglées) — le
+ * nombre de règlements intégrés est affiché sous la projection (transparence du périmètre).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -197,6 +199,14 @@ internal fun EconomicsPlanningTab(state: PlanningUiState, viewModel: EconomicsVi
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // E6 : transparence du périmètre — règlements attendus intégrés à la projection.
+            if (state.settlementFlowCount > 0) {
+                Text(
+                    stringResource(R.string.economics_projection_settlements, state.settlementFlowCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             val projection = state.projection
             if (projection == null) {
                 EmptyText(stringResource(R.string.economics_projection_insufficient))

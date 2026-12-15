@@ -48,6 +48,10 @@ data class PriceEntryUi(val id: String, val date: LocalDate, val product: String
  * - un budget non saisi reste null (« — »), jamais une enveloppe supposée ;
  * - les ventes attendues sont des entrées de PLANIFICATION : aucune recette n'est créée ;
  * - un solde projeté négatif est un résultat VALIDE et affiché (creux de trésorerie).
+ *
+ * E6 : la projection intègre aussi les RÈGLEMENTS attendus (créances/dettes non réglées,
+ * EconomicsSettlements.scheduledFlows) — paramètre ADDITIF à défaut vide : le comportement
+ * historique (et ses tests) est strictement préservé quand aucun suivi n'est saisi.
  */
 internal object EconomicsPlanning {
 
@@ -95,27 +99,43 @@ internal object EconomicsPlanning {
      *   (l'UI affiche « données insuffisantes », jamais un solde inventé) ;
      * - horizon 6 mois à partir du mois SUIVANT (le mois courant, déjà entamé, est piloté
      *   par Budget vs réel) ;
-     * - chaque mois : solde += ventes attendues du mois − total des enveloppes.
+     * - chaque mois : solde += ventes attendues du mois + créances à encaisser du mois
+     *   − total des enveloppes − dettes à payer du mois.
      * Les ventes attendues sont optionnelles. Un solde négatif est un résultat valide.
+     *
+     * E6 — [scheduledSettlements] : flux signés (créance > 0, dette < 0) datés à l'échéance.
+     * Convention CONSERVATRICE documentée : un règlement échu ou daté du mois courant est
+     * appliqué au PREMIER mois projeté (l'argent en retard est attendu au plus tôt, jamais
+     * ignoré) ; au-delà de l'horizon, il est hors projection (comme les ventes attendues).
      */
     fun cashFlowProjection(
         today: LocalDate,
         cashOnHand: Double?,
         budgets: Map<TransactionCategory, Double>,
         expectedSales: List<Pair<LocalDate, Double>>,
+        scheduledSettlements: List<Pair<LocalDate, Double>> = emptyList(),
     ): List<CashMonth>? {
         if (cashOnHand == null || cashOnHand < 0.0) return null
         val monthlyExpense = budgets.values.sum()
         if (budgets.isEmpty() || monthlyExpense <= 0.0) return null
         var balance = cashOnHand
         val start = YearMonth.from(today).plusMonths(1)
+        val startDay = start.atDay(1)
+        val flows = scheduledSettlements.map { (date, amount) ->
+            (if (date.isBefore(startDay)) startDay else date) to amount
+        }
         return (0 until PROJECTION_MONTHS).map { offset ->
             val month = start.plusMonths(offset.toLong())
-            val income = expectedSales
+            val salesIncome = expectedSales
                 .filter { YearMonth.from(it.first) == month }
                 .sumOf { it.second }
-            balance += income - monthlyExpense
-            CashMonth(month, income, monthlyExpense, balance)
+            val monthFlows = flows.filter { YearMonth.from(it.first) == month }
+            val settlementIncome = monthFlows.filter { it.second > 0.0 }.sumOf { it.second }
+            val settlementExpense = monthFlows.filter { it.second < 0.0 }.sumOf { -it.second }
+            val income = salesIncome + settlementIncome
+            val expense = monthlyExpense + settlementExpense
+            balance += income - expense
+            CashMonth(month, income, expense, balance)
         }
     }
 

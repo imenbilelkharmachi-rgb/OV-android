@@ -23,7 +23,7 @@ import java.time.temporal.ChronoUnit
  * - supprimés logiques exclus partout (tombstones = sync, jamais les statistiques) ;
  * - dénominateur nul / gain nul ou négatif → null → « — » à l'affichage ;
  * - le ledger partenaire mesure des FLUX (recettes/dépenses), pas des créances :
- *   l'app ne suit pas les échéances de paiement, aucun « solde dû » n'est inventé ;
+ *   le suivi des échéances de paiement vit dans EconomicsSettlements (E6, artefacts locaux) ;
  * - prix réalisés laine/lait : CALCULÉS depuis des ventes réellement liées (saleTransactionId /
  *   transactionId) — jamais depuis des ventes supposées ;
  * - prix /kg des ventes d'animaux : ESTIMÉ via la pesée la plus proche ≤ 30 jours
@@ -31,6 +31,9 @@ import java.time.temporal.ChronoUnit
  *
  * Activation du moteur : EconomicsMetrics.feedCostPerKgGain et breakEvenPricePerKg
  * (fonctions testées jusque-là sans appelant UI) sont désormais consommées ici.
+ * E6 : EconomicsMetrics.feedCostSharePercent et revenuePerHead (dernières fonctions sans
+ * appelant UI) sont activées via les paramètres additifs [income] / [aliveHeads] de
+ * profitability — défauts neutres : les appels historiques restent source-compatibles.
  *
  * LOT C5 — partnerLedgers DÉLÈGUE à PartnerFlows (core/zootech) : le calcul des flux
  * partenaires devient une source unique partagée avec le module Communication
@@ -99,6 +102,10 @@ data class ProfitabilitySummary(
     val saleEstimates: List<SalePriceEstimate>,
     val animalMargins: List<LinkedMargin>,
     val lotMargins: List<LinkedMargin>,
+    /** E6 — part de l'alimentation dans les charges de la période (%) ; null si charges nulles. */
+    val feedCostSharePercent: Double? = null,
+    /** E6 — revenus de la période ÷ effectif vivant actuel (convention indicative) ; null si effectif nul. */
+    val revenuePerHead: Double? = null,
 )
 
 internal object EconomicsAnalytics {
@@ -252,6 +259,8 @@ internal object EconomicsAnalytics {
      * Assemblage E2. Les planchers réutilisent EconomicsMetrics.breakEvenPricePerKg
      * (division gardée, testée) ; l'unité métier (kg ou L) est portée par l'UI.
      * Gain nul/négatif → plancher vif et coût/kg non calculables (null), jamais un prix inventé.
+     * E6 : [income] (recettes de la période) et [aliveHeads] (effectif vivant actuel)
+     * activent part de l'alimentation et revenu par tête ; dénominateur nul → null (« — »).
      */
     fun profitability(
         periodTransactions: List<FinancialTransaction>,
@@ -262,6 +271,8 @@ internal object EconomicsAnalytics {
         milkInPeriod: List<MilkRecord>,
         deliveriesInPeriod: List<MilkDelivery>,
         range: DateRange,
+        income: Double = 0.0,
+        aliveHeads: Int = 0,
     ): ProfitabilitySummary {
         val feedCost = expenseByCategory.firstOrNull { it.category == TransactionCategory.FEED }?.total ?: 0.0
         val gain = herdLiveGainKg(weighings, range)
@@ -284,6 +295,8 @@ internal object EconomicsAnalytics {
             saleEstimates = estimatedSalePrices(periodTransactions, weighings),
             animalMargins = animalMargins(periodTransactions),
             lotMargins = lotMargins(periodTransactions),
+            feedCostSharePercent = EconomicsMetrics.feedCostSharePercent(feedCost, expenses).valueOrNull(),
+            revenuePerHead = EconomicsMetrics.revenuePerHead(income, aliveHeads).valueOrNull(),
         )
     }
 }

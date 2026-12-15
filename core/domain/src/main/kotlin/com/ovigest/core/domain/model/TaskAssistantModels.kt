@@ -158,6 +158,62 @@ data class TaskStockRef(val id: String, val name: String, val quantityKg: Double
 data class TaskCampaignRef(val id: String, val name: String, val start: LocalDate, val end: LocalDate?)
 data class TaskWeighingRef(val animalId: String?, val date: LocalDate, val weightKg: Double)
 
+// ---- LOT TA-INTELLIGENCE (additif) : signaux santé / reproduction / infrastructures ----
+// Projections LECTURE SEULE supplémentaires, dérivées des mêmes sources que les modules
+// d'origine (aucune donnée dupliquée, aucun tombstone : l'adaptateur filtre). Elles
+// alimentent le moteur de suggestions intelligent. Aucune n'est persistée ni synchronisée.
+
+/**
+ * Rappel vaccinal d'un animal VIVANT (dernière dose par couple animal/vaccin).
+ * [nextDueDate] est non nul : une dose sans rappel programmé ne produit pas de projection.
+ */
+data class TaskVaccinationRef(
+    val id: String,
+    val animalId: String,
+    val animalCode: String,
+    val vaccineId: String,
+    val vaccineName: String,
+    val nextDueDate: LocalDate,
+)
+
+/**
+ * Délai d'attente sanitaire encore actif pour un animal VIVANT (viande et/ou lait).
+ * Au moins une des deux dates est non nulle ; null = pas d'attente pour cette filière.
+ */
+data class TaskWithdrawalRef(
+    val id: String,
+    val animalId: String,
+    val animalCode: String,
+    val medicationId: String?,
+    val medicationName: String,
+    val meatUntil: LocalDate?,
+    val milkUntil: LocalDate?,
+)
+
+/** Quarantaine ACTIVE d'un animal VIVANT. [plannedEndDate] null = libération non planifiée. */
+data class TaskQuarantineRef(
+    val id: String,
+    val animalId: String,
+    val animalCode: String,
+    val startDate: LocalDate,
+    val plannedEndDate: LocalDate?,
+)
+
+/** Agnelage CONFIRMÉ (diagnostic de gestation positif) d'une brebis VIVANTE, date prévisionnelle connue. */
+data class TaskKindlingRef(
+    val id: String,
+    val animalId: String,
+    val animalCode: String,
+    val expectedDate: LocalDate,
+)
+
+/** Tâche de maintenance PLANIFIÉE (module Infrastructures), non supprimée. */
+data class TaskMaintenanceRef(
+    val id: String,
+    val title: String,
+    val dueDate: LocalDate,
+)
+
 /** Types d'entités publiés dans le changelog de synchronisation. */
 object TaskEntityTypes {
     const val WORKER = "ta_worker"

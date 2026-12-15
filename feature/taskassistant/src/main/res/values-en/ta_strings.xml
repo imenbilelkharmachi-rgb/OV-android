@@ -191,6 +191,19 @@
     <string name="ta_cat_reports_register">Sanitary register</string>
     <string name="ta_cat_reports_register_s1">Update register</string>
     <string name="ta_cat_reports_register_s2">Export PDF</string>
+    <!-- LOT TA-INTELLIGENCE : nouvelles tâches -->
+    <string name="ta_cat_health_withdrawal_end">Withdrawal period end</string>
+    <string name="ta_cat_health_withdrawal_end_s1">Check withdrawal end dates</string>
+    <string name="ta_cat_health_withdrawal_end_s2">Inspect the animal or the milk</string>
+    <string name="ta_cat_health_withdrawal_end_s3">Authorize sale or collection</string>
+    <string name="ta_cat_health_quarantine_release">Quarantine release</string>
+    <string name="ta_cat_health_quarantine_release_s1">Examine the animal</string>
+    <string name="ta_cat_health_quarantine_release_s2">Record the release in Health</string>
+    <string name="ta_cat_health_quarantine_release_s3">Clean and disinfect the pen</string>
+    <string name="ta_cat_infra_maintenance">Planned maintenance</string>
+    <string name="ta_cat_infra_maintenance_s1">Carry out the work</string>
+    <string name="ta_cat_infra_maintenance_s2">Close the task in Infrastructure</string>
+    <string name="ta_cat_infra_maintenance_s3">Record the cost if any expense</string>
 
     <string name="ta_sug_stock_title">Low stock</string>
     <string name="ta_sug_stock_body">%1$s: %2$s kg left (threshold %3$s kg).</string>
@@ -200,6 +213,21 @@
     <string name="ta_sug_weigh_body">Last weighing %1$d days ago: a follow-up weighing is recommended.</string>
     <string name="ta_sug_lambing_title">Lambing soon</string>
     <string name="ta_sug_lambing_body">%1$s: estimated lambing in %2$d days.</string>
+    <!-- LOT TA-INTELLIGENCE : nouveaux signaux -->
+    <string name="ta_sug_booster_title">Vaccine booster</string>
+    <string name="ta_sug_booster_body_overdue">%1$s: %2$d animal(s) overdue for booster (up to %3$d d).</string>
+    <string name="ta_sug_booster_body_soon">%1$s: %2$d animal(s) to boost in %3$d d.</string>
+    <string name="ta_sug_withdrawal_title">Withdrawal period end</string>
+    <string name="ta_sug_withdrawal_body_today">%1$s: withdrawal lifted today for %2$d animal(s) (meat or milk).</string>
+    <string name="ta_sug_withdrawal_body_soon">%1$s: withdrawal ends in %3$d d for %2$d animal(s) (meat or milk).</string>
+    <string name="ta_sug_quarantine_title">Quarantine release</string>
+    <string name="ta_sug_quarantine_body_overdue">%1$d quarantine(s) to release (up to %2$d d overdue).</string>
+    <string name="ta_sug_quarantine_body_soon">%1$d quarantine(s) to release in %2$d d.</string>
+    <string name="ta_sug_kindling_title">Confirmed lambings</string>
+    <string name="ta_sug_kindling_body">%1$d confirmed lambing(s), first in %2$d d: prepare the lambing pens.</string>
+    <string name="ta_sug_maintenance_title">Planned maintenance</string>
+    <string name="ta_sug_maintenance_body_overdue">%1$s: %2$d d overdue (close it in Infrastructure).</string>
+    <string name="ta_sug_maintenance_body_soon">%1$s: due in %2$d d (close it in Infrastructure).</string>
 
     <string name="ta_notif_channel_name">Task reminders</string>
     <string name="ta_notif_channel_desc">Notifications for due farm tasks.</string>

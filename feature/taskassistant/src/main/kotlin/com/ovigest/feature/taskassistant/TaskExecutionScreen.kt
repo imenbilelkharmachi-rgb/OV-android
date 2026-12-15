@@ -47,6 +47,7 @@ import java.time.ZoneOffset
  *  - démarrage (IN_PROGRESS), complétion, report, réouverture.
  *
  * LOT INTEROP+ — export de l'échéance vers l'agenda système (ACTION_INSERT, sans permission).
+ * LOT TA-INTELLIGENCE — contexte factuel du plan (codes, médicament, échéances) affiché sous la date.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,6 +102,17 @@ fun TaskExecutionScreen(
             TaskStatusBadge(current.status, overdue = current.isOverdue(state.today))
         }
         Text(stringResource(R.string.ta_due_date, dateText(current.dueDate)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+
+        // LOT TA-INTELLIGENCE — contexte factuel du plan (codes animaux, médicament, échéances),
+        // nettoyé du marqueur interne de déduplication. Affiché pour TOUT plan porteur de notes.
+        TaskSuggestionEngine.contextFrom(plan?.notes)?.let { context ->
+            Text(
+                context,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
 
         // LOT INTEROP+ — export de l'échéance vers l'agenda système (ACTION_INSERT, aucune
         // permission calendrier : l'éleveur valide l'événement « journée entière » pré-rempli).

@@ -191,6 +191,19 @@
     <string name="ta_cat_reports_register">السجل الصحي</string>
     <string name="ta_cat_reports_register_s1">تحديث السجل</string>
     <string name="ta_cat_reports_register_s2">تصدير PDF</string>
+    <!-- LOT TA-INTELLIGENCE : nouvelles tâches -->
+    <string name="ta_cat_health_withdrawal_end">نهاية فترة الانتظار الصحي</string>
+    <string name="ta_cat_health_withdrawal_end_s1">التحقق من تواريخ نهاية الانتظار</string>
+    <string name="ta_cat_health_withdrawal_end_s2">فحص الحيوان أو الحليب</string>
+    <string name="ta_cat_health_withdrawal_end_s3">السماح بالبيع أو الجمع</string>
+    <string name="ta_cat_health_quarantine_release">إنهاء الحجر الصحي</string>
+    <string name="ta_cat_health_quarantine_release_s1">فحص الحيوان</string>
+    <string name="ta_cat_health_quarantine_release_s2">تسجيل الإنهاء في وحدة الصحة</string>
+    <string name="ta_cat_health_quarantine_release_s3">تنظيف وتعقيم الحظيرة</string>
+    <string name="ta_cat_infra_maintenance">صيانة مخططة</string>
+    <string name="ta_cat_infra_maintenance_s1">تنفيذ العمل</string>
+    <string name="ta_cat_infra_maintenance_s2">إغلاق المهمة في وحدة البنية التحتية</string>
+    <string name="ta_cat_infra_maintenance_s3">تسجيل التكلفة عند وجود مصروف</string>
 
     <string name="ta_sug_stock_title">مخزون منخفض</string>
     <string name="ta_sug_stock_body">%1$s: %2$s كغ متبقية (العتبة %3$s كغ).</string>
@@ -200,6 +213,21 @@
     <string name="ta_sug_weigh_body">آخر وزن منذ %1$d يومًا: يُنصح بوزن متابعة.</string>
     <string name="ta_sug_lambing_title">ولادات وشيكة</string>
     <string name="ta_sug_lambing_body">%1$s: ولادة مقدرة بعد %2$d يومًا.</string>
+    <!-- LOT TA-INTELLIGENCE : nouveaux signaux -->
+    <string name="ta_sug_booster_title">جرعة لقاح معززة</string>
+    <string name="ta_sug_booster_body_overdue">%1$s: %2$d حيوان متأخر عن الجرعة المعززة (حتى %3$d يومًا).</string>
+    <string name="ta_sug_booster_body_soon">%1$s: %2$d حيوان يحتاج جرعة معززة بعد %3$d يومًا.</string>
+    <string name="ta_sug_withdrawal_title">نهاية فترة الانتظار الصحي</string>
+    <string name="ta_sug_withdrawal_body_today">%1$s: يُرفع الانتظار اليوم عن %2$d حيوان (لحم أو حليب).</string>
+    <string name="ta_sug_withdrawal_body_soon">%1$s: ينتهي الانتظار بعد %3$d يومًا عن %2$d حيوان (لحم أو حليب).</string>
+    <string name="ta_sug_quarantine_title">إنهاء الحجر الصحي</string>
+    <string name="ta_sug_quarantine_body_overdue">%1$d حالة حجر صحي لإنهائها (متأخرة حتى %2$d يومًا).</string>
+    <string name="ta_sug_quarantine_body_soon">%1$d حالة حجر صحي لإنهائها بعد %2$d يومًا.</string>
+    <string name="ta_sug_kindling_title">ولادات مؤكدة</string>
+    <string name="ta_sug_kindling_body">%1$d ولادة مؤكدة، أولاها بعد %2$d يومًا: جهّز حظائر الولادات.</string>
+    <string name="ta_sug_maintenance_title">صيانة مخططة</string>
+    <string name="ta_sug_maintenance_body_overdue">%1$s: متأخرة %2$d يومًا (تُغلق في وحدة البنية التحتية).</string>
+    <string name="ta_sug_maintenance_body_soon">%1$s: مستحقة بعد %2$d يومًا (تُغلق في وحدة البنية التحتية).</string>
 
     <string name="ta_notif_channel_name">تذكيرات المهام</string>
     <string name="ta_notif_channel_desc">إشعارات مهام المزرعة المستحقة.</string>

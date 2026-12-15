@@ -201,6 +201,19 @@
     <string name="ta_cat_reports_register">Registre sanitaire</string>
     <string name="ta_cat_reports_register_s1">Mettre à jour le registre</string>
     <string name="ta_cat_reports_register_s2">Exporter le PDF</string>
+    <!-- LOT TA-INTELLIGENCE : nouvelles tâches -->
+    <string name="ta_cat_health_withdrawal_end">Fin d\'attente sanitaire</string>
+    <string name="ta_cat_health_withdrawal_end_s1">Vérifier les dates de fin d\'attente</string>
+    <string name="ta_cat_health_withdrawal_end_s2">Contrôler l\'animal ou le lait</string>
+    <string name="ta_cat_health_withdrawal_end_s3">Autoriser la vente ou la collecte</string>
+    <string name="ta_cat_health_quarantine_release">Libération de quarantaine</string>
+    <string name="ta_cat_health_quarantine_release_s1">Examiner l\'animal</string>
+    <string name="ta_cat_health_quarantine_release_s2">Enregistrer la libération dans Santé</string>
+    <string name="ta_cat_health_quarantine_release_s3">Nettoyer et désinfecter la case</string>
+    <string name="ta_cat_infra_maintenance">Maintenance planifiée</string>
+    <string name="ta_cat_infra_maintenance_s1">Réaliser l\'intervention</string>
+    <string name="ta_cat_infra_maintenance_s2">Clôturer la tâche dans Infrastructures</string>
+    <string name="ta_cat_infra_maintenance_s3">Enregistrer le coût si dépense</string>
 
     <!-- ===== Suggestions (TaskSuggestionEngine) ===== -->
     <string name="ta_sug_stock_title">Stock faible</string>
@@ -211,6 +224,21 @@
     <string name="ta_sug_weigh_body">Dernière pesée il y a %1$d jours : une pesée de suivi est recommandée.</string>
     <string name="ta_sug_lambing_title">Agnelage imminent</string>
     <string name="ta_sug_lambing_body">%1$s : agnelage estimé dans %2$d jours.</string>
+    <!-- LOT TA-INTELLIGENCE : nouveaux signaux -->
+    <string name="ta_sug_booster_title">Rappel vaccinal</string>
+    <string name="ta_sug_booster_body_overdue">%1$s : %2$d animal(aux) en retard de rappel (jusqu\'à %3$d j).</string>
+    <string name="ta_sug_booster_body_soon">%1$s : %2$d animal(aux) à rappeler dans %3$d j.</string>
+    <string name="ta_sug_withdrawal_title">Fin d\'attente sanitaire</string>
+    <string name="ta_sug_withdrawal_body_today">%1$s : attente levée aujourd\'hui pour %2$d animal(aux) (viande ou lait).</string>
+    <string name="ta_sug_withdrawal_body_soon">%1$s : fin d\'attente dans %3$d j pour %2$d animal(aux) (viande ou lait).</string>
+    <string name="ta_sug_quarantine_title">Libération de quarantaine</string>
+    <string name="ta_sug_quarantine_body_overdue">%1$d quarantaine(s) à libérer (retard jusqu\'à %2$d j).</string>
+    <string name="ta_sug_quarantine_body_soon">%1$d quarantaine(s) à libérer dans %2$d j.</string>
+    <string name="ta_sug_kindling_title">Agnelages confirmés</string>
+    <string name="ta_sug_kindling_body">%1$d agnelage(s) confirmé(s), premier dans %2$d j : préparez les cases d\'agnelage.</string>
+    <string name="ta_sug_maintenance_title">Maintenance planifiée</string>
+    <string name="ta_sug_maintenance_body_overdue">%1$s : en retard de %2$d j (à clôturer dans Infrastructures).</string>
+    <string name="ta_sug_maintenance_body_soon">%1$s : échéance dans %2$d j (à clôturer dans Infrastructures).</string>
 
     <!-- ===== Notifications (TaskNotifications / Worker) ===== -->
     <string name="ta_notif_channel_name">Rappels de tâches</string>

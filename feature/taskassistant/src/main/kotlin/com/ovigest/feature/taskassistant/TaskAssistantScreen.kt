@@ -62,6 +62,8 @@ import kotlin.math.roundToInt
  *  - agenda avec retards + navigation par jour ; titres/échéances/assignés résolus ;
  *  - carte Rappels (activation + heure + permission POST_NOTIFICATIONS à l'exécution) ;
  *  - charge de travail du personnel ; suggestions formatées ; confirmations partagées.
+ *
+ * LOT TA-INTELLIGENCE : chaque suggestion affiche sa priorité dérivée (badge) en plus du domaine.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -335,7 +337,10 @@ private fun SuggestionsTab(suggestions: List<TaskSuggestion>, onPlan: (TaskSugge
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Column(Modifier.padding(12.dp)) {
                     Text(stringResource(s.titleRes), style = MaterialTheme.typography.titleSmall)
-                    TaskDomainBadge(s.domain)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TaskDomainBadge(s.domain)
+                        AssistChipLabel(stringResource(priorityLabelRes(s.priority)))
+                    }
                     Text(stringResource(s.bodyRes, *suggestionArgs(s.args)), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.ta_suggested_due, dateText(s.date)), style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { onPlan(s) }) { Text(stringResource(R.string.ta_plan_it)) }

@@ -8,6 +8,7 @@ import com.ovigest.core.domain.model.TaskRecurrence
 
 /**
  * Catalogue prédéfini EN CODE (pattern AdviceCatalog) : jamais dupliqué en base.
+ * LOT TA-INTELLIGENCE : 3 entrées addtives (fin d'attente, libération quarantaine, maintenance).
  * Les clés sont un contrat de synchronisation inter-appareils : ne jamais les renommer.
  * Trimestriel/semestriel = EveryNMonths(3|6, …). Les tâches transverses (sauvegarde,
  * sync, rapports) relèvent de TaskDomain.GENERAL (l'enum n'a pas de valeurs dédiées).
@@ -40,6 +41,10 @@ object TaskCatalog {
             R.string.ta_cat_health_vaccine, R.string.ta_cat_health_vaccine_s1, R.string.ta_cat_health_vaccine_s2, R.string.ta_cat_health_vaccine_s3),
         entry("health_deworm", TaskDomain.HEALTH, TaskRecurrence.EveryNMonths(months = 3, anchorMonth = 1, day = 15), TaskPriority.HIGH, 45, 5,
             R.string.ta_cat_health_deworm, R.string.ta_cat_health_deworm_s1, R.string.ta_cat_health_deworm_s2, R.string.ta_cat_health_deworm_s3),
+        entry("health_withdrawal_end", TaskDomain.HEALTH, TaskRecurrence.Once(0L), TaskPriority.HIGH, 20, 0,
+            R.string.ta_cat_health_withdrawal_end, R.string.ta_cat_health_withdrawal_end_s1, R.string.ta_cat_health_withdrawal_end_s2, R.string.ta_cat_health_withdrawal_end_s3),
+        entry("health_quarantine_release", TaskDomain.HEALTH, TaskRecurrence.Once(0L), TaskPriority.HIGH, 30, 1,
+            R.string.ta_cat_health_quarantine_release, R.string.ta_cat_health_quarantine_release_s1, R.string.ta_cat_health_quarantine_release_s2, R.string.ta_cat_health_quarantine_release_s3),
         entry("nutrition_stock", TaskDomain.NUTRITION, TaskRecurrence.Monthly(1), TaskPriority.NORMAL, 30, 3,
             R.string.ta_cat_nutrition_stock, R.string.ta_cat_nutrition_stock_s1, R.string.ta_cat_nutrition_stock_s2),
         entry("nutrition_ration", TaskDomain.NUTRITION, TaskRecurrence.Weekly(setOf(4)), TaskPriority.NORMAL, 25, 1,
@@ -56,6 +61,8 @@ object TaskCatalog {
             R.string.ta_cat_growth_scale, R.string.ta_cat_scale_s1, R.string.ta_cat_scale_s2, R.string.ta_cat_scale_s3),
         entry("infra_clean", TaskDomain.INFRASTRUCTURE, TaskRecurrence.EveryNMonths(months = 3, anchorMonth = 1, day = 5), TaskPriority.NORMAL, 90, 5,
             R.string.ta_cat_infra_clean, R.string.ta_cat_infra_clean_s1, R.string.ta_cat_infra_clean_s2),
+        entry("infra_maintenance", TaskDomain.INFRASTRUCTURE, TaskRecurrence.Once(0L), TaskPriority.NORMAL, 45, 3,
+            R.string.ta_cat_infra_maintenance, R.string.ta_cat_infra_maintenance_s1, R.string.ta_cat_infra_maintenance_s2, R.string.ta_cat_infra_maintenance_s3),
         entry("economics_review", TaskDomain.ECONOMICS, TaskRecurrence.Monthly(28), TaskPriority.NORMAL, 30, 3,
             R.string.ta_cat_economics_review, R.string.ta_cat_economics_review_s1, R.string.ta_cat_economics_review_s2),
         entry("backup_restoretest", TaskDomain.GENERAL, TaskRecurrence.EveryNMonths(months = 6, anchorMonth = 1, day = 20), TaskPriority.HIGH, 30, 7,

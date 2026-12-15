@@ -12,13 +12,18 @@ import com.ovigest.core.domain.model.TaskAnchorContext
 import com.ovigest.core.domain.model.TaskAnimalRef
 import com.ovigest.core.domain.model.TaskCampaignRef
 import com.ovigest.core.domain.model.TaskDomain
+import com.ovigest.core.domain.model.TaskKindlingRef
+import com.ovigest.core.domain.model.TaskMaintenanceRef
 import com.ovigest.core.domain.model.TaskOccurrence
 import com.ovigest.core.domain.model.TaskPlan
+import com.ovigest.core.domain.model.TaskQuarantineRef
 import com.ovigest.core.domain.model.TaskRecurrence
 import com.ovigest.core.domain.model.TaskStatus
 import com.ovigest.core.domain.model.TaskStockRef
 import com.ovigest.core.domain.model.TaskTemplate
+import com.ovigest.core.domain.model.TaskVaccinationRef
 import com.ovigest.core.domain.model.TaskWeighingRef
+import com.ovigest.core.domain.model.TaskWithdrawalRef
 import com.ovigest.core.domain.model.TaskWorker
 import com.ovigest.core.domain.model.WorkerRole
 import com.ovigest.core.domain.repository.SettingsRepository
@@ -54,6 +59,9 @@ import javax.inject.Inject
  *    de OvigestApplication reste l'UNIQUE point de planification WorkManager.
  *  - EXÉCUTION : observeOccurrence(id) exposé → indépendant de la fenêtre de l'agenda.
  *  - DÉPENSE : coût positif EXIGÉ si enregistrement demandé ; échec financier = complétion annulée.
+ *
+ * LOT TA-INTELLIGENCE : cinq signaux santé/reproduction/infra supplémentaires, déduplication
+ * des suggestions depuis l'agenda chargé, contexte factuel reporté dans les notes du plan créé.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -90,13 +98,37 @@ class TaskAssistantViewModel @Inject constructor(
         .map { it.minusDays(OVERDUE_WINDOW) to it.plusDays(HORIZON.toLong()) }
         .distinctUntilChanged()
 
-    private val signalsFlow = combine(
+    private val legacySignalsFlow = combine(
         signals.animals(),
         signals.campaigns(),
         signals.stocks(),
         signals.weighings(),
     ) { animals, campaigns, stocks, weighings ->
-        SignalSnapshot(animals, campaigns, stocks, weighings)
+        LegacySignals(animals, campaigns, stocks, weighings)
+    }
+
+    private val healthSignalsFlow = combine(
+        signals.vaccinations(),
+        signals.withdrawals(),
+        signals.quarantines(),
+        signals.kindlings(),
+        signals.maintenance(),
+    ) { vaccinations, withdrawals, quarantines, kindlings, maintenance ->
+        HealthSignals(vaccinations, withdrawals, quarantines, kindlings, maintenance)
+    }
+
+    private val signalsFlow = combine(legacySignalsFlow, healthSignalsFlow) { legacy, health ->
+        SignalSnapshot(
+            animals = legacy.animals,
+            campaigns = legacy.campaigns,
+            stocks = legacy.stocks,
+            weighings = legacy.weighings,
+            vaccinations = health.vaccinations,
+            withdrawals = health.withdrawals,
+            quarantines = health.quarantines,
+            kindlings = health.kindlings,
+            maintenance = health.maintenance,
+        )
     }
 
     private val baseFlow = combine(
@@ -116,11 +148,41 @@ class TaskAssistantViewModel @Inject constructor(
         selectedDay,
     ) { base, snap, currency, reminders, day ->
         val now = today()
+        // LOT TA-INTELLIGENCE — déduplication depuis l'agenda RÉELLEMENT chargé :
+        //  - ids exacts : plans actifs à occurrence ouverte créés depuis une suggestion (marqueur) ;
+        //  - routines : clés de catalogue à occurrence ouverte PROCHE (<= 14 j) → masquent les
+        //    suggestions génériques équivalentes (pesée, préparation d'agnelage de campagne).
+        val openPlanIds = base.occurrences.asSequence().filter { it.isOpen }.map { it.planId }.toSet()
+        val nearOpenPlanIds = base.occurrences.asSequence()
+            .filter { it.isOpen && !it.dueDate.isAfter(now.plusDays(ROUTINE_COVER_DAYS)) }
+            .map { it.planId }.toSet()
+        val activePlans = base.plans.filter { it.active }
+        val coveredSuggestionIds = activePlans.asSequence()
+            .filter { it.id in openPlanIds }
+            .mapNotNull { TaskSuggestionEngine.suggestionIdFrom(it.notes) }
+            .toSet()
+        val coveredRoutineKeys = activePlans.asSequence()
+            .filter { it.id in nearOpenPlanIds }
+            .mapNotNull { it.catalogKey }
+            .toSet()
         base.copy(
             today = now,
             selectedDay = day,
             currencyCode = currency,
-            suggestions = TaskSuggestionEngine.suggest(now, snap.animals, snap.campaigns, snap.stocks, snap.weighings),
+            suggestions = TaskSuggestionEngine.suggest(
+                today = now,
+                animals = snap.animals,
+                campaigns = snap.campaigns,
+                stocks = snap.stocks,
+                weighings = snap.weighings,
+                vaccinations = snap.vaccinations,
+                withdrawals = snap.withdrawals,
+                quarantines = snap.quarantines,
+                kindlings = snap.kindlings,
+                maintenance = snap.maintenance,
+                coveredSuggestionIds = coveredSuggestionIds,
+                coveredRoutineKeys = coveredRoutineKeys,
+            ),
             reminders = reminders,
             anchors = TaskRecurrenceEngine.anchorsFrom(now, snap.campaigns),
         )
@@ -165,6 +227,12 @@ class TaskAssistantViewModel @Inject constructor(
     }
 
     fun planFromSuggestion(suggestion: TaskSuggestion) = launchResult {
+        // Contexte factuel (codes, noms, dates) + marqueur interne de déduplication en dernière ligne.
+        val notes = buildString {
+            suggestion.planNotes?.let { append(it) }
+            if (isNotEmpty()) append('\n')
+            append(TaskSuggestionEngine.markerFor(suggestion.id))
+        }
         repository.savePlan(
             newPlan(
                 domain = suggestion.domain,
@@ -173,7 +241,7 @@ class TaskAssistantViewModel @Inject constructor(
                 catalogKey = suggestion.catalogKey,
                 templateId = null,
                 graceDays = TaskCatalog.byKey(suggestion.catalogKey)?.graceDays ?: 0,
-            ),
+            ).copy(notes = notes),
         )
     }
 
@@ -266,15 +334,38 @@ class TaskAssistantViewModel @Inject constructor(
         }
     }
 
-    private data class SignalSnapshot(
+    private data class LegacySignals(
         val animals: List<TaskAnimalRef>,
         val campaigns: List<TaskCampaignRef>,
         val stocks: List<TaskStockRef>,
         val weighings: List<TaskWeighingRef>,
     )
 
+    private data class HealthSignals(
+        val vaccinations: List<TaskVaccinationRef>,
+        val withdrawals: List<TaskWithdrawalRef>,
+        val quarantines: List<TaskQuarantineRef>,
+        val kindlings: List<TaskKindlingRef>,
+        val maintenance: List<TaskMaintenanceRef>,
+    )
+
+    private data class SignalSnapshot(
+        val animals: List<TaskAnimalRef>,
+        val campaigns: List<TaskCampaignRef>,
+        val stocks: List<TaskStockRef>,
+        val weighings: List<TaskWeighingRef>,
+        val vaccinations: List<TaskVaccinationRef>,
+        val withdrawals: List<TaskWithdrawalRef>,
+        val quarantines: List<TaskQuarantineRef>,
+        val kindlings: List<TaskKindlingRef>,
+        val maintenance: List<TaskMaintenanceRef>,
+    )
+
     companion object {
         const val HORIZON = 90
         const val OVERDUE_WINDOW = 60L
+
+        /** LOT TA-INTELLIGENCE : une routine couvre une suggestion générique si son occurrence ouverte est à <= 14 j. */
+        const val ROUTINE_COVER_DAYS = 14L
     }
 }

@@ -47,6 +47,14 @@ interface ReproductionDao {
     @Query("SELECT * FROM pregnancy_checks WHERE animalId = :animalId AND deletedAt IS NULL ORDER BY checkDate DESC")
     fun observePregnancyChecks(animalId: String): Flow<List<PregnancyCheckEntity>>
 
+    /**
+     * LOT R4 (additif) : diagnostics actifs sur une période bornée (audit béliers exact).
+     * Sans filtre sur expectedKindlingDate : les diagnostics sans date prévisionnelle
+     * comptent aussi (pattern HealthDao.observeTreatmentsBetween, LOT H5).
+     */
+    @Query("SELECT * FROM pregnancy_checks WHERE deletedAt IS NULL AND checkDate BETWEEN :from AND :to ORDER BY checkDate DESC")
+    fun observePregnancyChecksBetween(from: LocalDate, to: LocalDate): Flow<List<PregnancyCheckEntity>>
+
     /** Prochains agnelages : diagnostics positifs dont la date prévisionnelle est dans la fenêtre. */
     @Query(
         """

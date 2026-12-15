@@ -128,6 +128,10 @@ class ReproductionRepositoryImpl @Inject constructor(
     override fun observePregnancyChecks(animalId: String): Flow<List<PregnancyCheck>> =
         dao.observePregnancyChecks(animalId).map { it.map(PregnancyCheckEntity::toDomain) }
 
+    /** LOT R4 — lecture bornée exacte (audit de fertilité des béliers, bilan de campagne). */
+    override fun observePregnancyChecksBetween(from: LocalDate, to: LocalDate): Flow<List<PregnancyCheck>> =
+        dao.observePregnancyChecksBetween(from, to).map { it.map(PregnancyCheckEntity::toDomain) }
+
     override fun observeUpcomingKindlings(from: LocalDate, to: LocalDate): Flow<List<PregnancyCheck>> =
         dao.observeUpcomingKindlings(from, to).map { it.map(PregnancyCheckEntity::toDomain) }
 

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT R4 Reproduction: mating pilot (English). Additive, no duplicates. -->
+<resources>
+    <string name="repro_tab_rams">Rams</string>
+    <string name="repro_rams_pick_campaign">Audited campaign</string>
+    <string name="repro_rams_scope_all">Last 12 months</string>
+    <string name="repro_rams_window">Window: %1$s → %2$s</string>
+    <string name="repro_rams_hint">Fertility is computed only on ewes at term (last mating ≥ 160 d). Confirmation among checked ewes. Kindlings attributed by explicit link, declared paternity or a single candidate ram; non-return is an 18–24 d proxy, not a diagnosis. “Review” flags are indicative, never an automatic culling decision.</string>
+    <string name="repro_rams_empty">No mating with an identified ram in this window.</string>
+    <string name="repro_ram_served">Ewes exposed</string>
+    <string name="repro_ram_matings">Matings</string>
+    <string name="repro_ram_last">Last mating</string>
+    <string name="repro_ram_confirmed">Confirmed pregnant / checked</string>
+    <string name="repro_ram_mature">Ewes at term</string>
+    <string name="repro_ram_fertility">Fertility (term reached)</string>
+    <string name="repro_ram_lambed">Ewes lambed (attributed)</string>
+    <string name="repro_ram_born">Lambs born alive (attributed)</string>
+    <string name="repro_ram_stillborn">Stillborn (attributed)</string>
+    <string name="repro_ram_prolificacy">Attributed prolificacy</string>
+    <string name="repro_ram_nonreturn">Non-return (18–24 d proxy)</string>
+    <string name="repro_ram_review">Review</string>
+    <string name="repro_ram_review_fertility">Low fertility at term (&lt; 70%): examine the ram before the next mating season (legs, testicles, body condition).</string>
+    <string name="repro_ram_review_nonreturn">Low non-return (&lt; 50%): confirm by ultrasound before concluding.</string>
+    <string name="repro_ram_ambiguous">Kindlings not attributable (several candidate rams): %1$d</string>
+    <string name="repro_ram_not_alive">Ram no longer in the flock (history kept)</string>
+    <string name="repro_report_title">Campaign report</string>
+    <string name="repro_report_fertility">Campaign fertility</string>
+    <string name="repro_report_born">Lambs born alive</string>
+    <string name="repro_report_stillborn">Stillborn</string>
+    <string name="repro_report_prolificacy">Prolificacy</string>
+    <string name="repro_report_actual_window">Actual kindlings</string>
+    <string name="repro_report_waves">Expected kindling waves (per week)</string>
+    <string name="repro_report_wave_row">Week of %1$s: %2$d expected (%3$d confirmed)</string>
+    <string name="repro_report_waves_empty">No upcoming kindling for this campaign.</string>
+    <string name="repro_reminders_title">Checks to remind</string>
+    <string name="repro_reminders_empty">No pending check.</string>
+    <string name="repro_reminder_create">Create reminder</string>
+    <string name="repro_reminder_active">Reminder active</string>
+    <string name="repro_reminder_created">Reminder created: it shows in alerts and resolves once the action is recorded.</string>
+    <string name="repro_reminder_kindling">Kindling reminder</string>
+    <string name="repro_reminder_return">Return-to-heat reminder</string>
+    <string name="repro_warn_postpartum">Recent kindling (less than 6 weeks): let the uterus recover before re-breeding.</string>
+    <string name="repro_mating_expected_auto">If left empty: ≈ %1$s (breed gestation, computed on save).</string>
+    <string name="alert_repro_check">Pregnancy check due</string>
+    <string name="alert_repro_return">Return to heat to watch</string>
+    <string name="alert_repro_kindling">Expected kindling</string>
+</resources>

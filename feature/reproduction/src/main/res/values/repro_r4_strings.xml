@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT R4 Reproduction : pilotage de la lutte (français). Additif, aucun doublon. -->
+<resources>
+    <string name="repro_tab_rams">Béliers</string>
+    <string name="repro_rams_pick_campaign">Campagne auditée</string>
+    <string name="repro_rams_scope_all">12 derniers mois</string>
+    <string name="repro_rams_window">Fenêtre : %1$s → %2$s</string>
+    <string name="repro_rams_hint">Fertilité calculée sur les seules brebis à terme (dernière saillie ≥ 160 j). Confirmation parmi les brebis diagnostiquées. Agnelages attribués par lien explicite, paternité déclarée ou bélier unique candidat ; non-retour = proxy 18–24 j, pas un diagnostic. Signaux « à examiner » indicatifs, jamais une réforme automatique.</string>
+    <string name="repro_rams_empty">Aucune saillie avec bélier identifié sur cette fenêtre.</string>
+    <string name="repro_ram_served">Brebis mises en lutte</string>
+    <string name="repro_ram_matings">Saillies</string>
+    <string name="repro_ram_last">Dernière saillie</string>
+    <string name="repro_ram_confirmed">Gestantes confirmées / diagnostiquées</string>
+    <string name="repro_ram_mature">Brebis à terme</string>
+    <string name="repro_ram_fertility">Fertilité (terme atteint)</string>
+    <string name="repro_ram_lambed">Brebis agnelées (attribuées)</string>
+    <string name="repro_ram_born">Agneaux nés vivants (attribués)</string>
+    <string name="repro_ram_stillborn">Mort-nés (attribués)</string>
+    <string name="repro_ram_prolificacy">Prolificité attribuée</string>
+    <string name="repro_ram_nonreturn">Non-retour (proxy 18–24 j)</string>
+    <string name="repro_ram_review">À examiner</string>
+    <string name="repro_ram_review_fertility">Fertilité basse à terme (&lt; 70 %) : examinez le bélier avant la prochaine lutte (aplombs, testicules, état corporel).</string>
+    <string name="repro_ram_review_nonreturn">Non-retour bas (&lt; 50 %) : confirmez par échographie avant de conclure.</string>
+    <string name="repro_ram_ambiguous">Agnelages non attribuables (plusieurs béliers candidats) : %1$d</string>
+    <string name="repro_ram_not_alive">Bélier sorti du cheptel (historique conservé)</string>
+    <string name="repro_report_title">Bilan de campagne</string>
+    <string name="repro_report_fertility">Fertilité de la campagne</string>
+    <string name="repro_report_born">Agneaux nés vivants</string>
+    <string name="repro_report_stillborn">Mort-nés</string>
+    <string name="repro_report_prolificacy">Prolificité</string>
+    <string name="repro_report_actual_window">Agnelages réels</string>
+    <string name="repro_report_waves">Vagues d’agnelage prévues (par semaine)</string>
+    <string name="repro_report_wave_row">Semaine du %1$s : %2$d prévus (%3$d confirmés)</string>
+    <string name="repro_report_waves_empty">Aucun agnelage à venir pour cette campagne.</string>
+    <string name="repro_reminders_title">Diagnostics à rappeler</string>
+    <string name="repro_reminders_empty">Aucun diagnostic en attente.</string>
+    <string name="repro_reminder_create">Créer un rappel</string>
+    <string name="repro_reminder_active">Rappel actif</string>
+    <string name="repro_reminder_created">Rappel créé : il apparaît dans les alertes et se résout dès l’acte enregistré.</string>
+    <string name="repro_reminder_kindling">Rappel agnelage</string>
+    <string name="repro_reminder_return">Rappel retour en chaleurs</string>
+    <string name="repro_warn_postpartum">Agnelage récent (moins de 6 semaines) : laissez l’utérus récupérer avant la remise en lutte.</string>
+    <string name="repro_mating_expected_auto">Sans saisie : ≈ %1$s (gestation de la race, calculée à l’enregistrement).</string>
+    <string name="alert_repro_check">Diagnostic de gestation à faire</string>
+    <string name="alert_repro_return">Retour en chaleurs à surveiller</string>
+    <string name="alert_repro_kindling">Agnelage prévu</string>
+</resources>

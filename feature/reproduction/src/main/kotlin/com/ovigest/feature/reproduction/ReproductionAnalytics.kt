@@ -35,7 +35,9 @@ import kotlin.math.abs
  *   heat_detect) ;
  * - diagnostic fiable dès 30–35 j (écho) : reproduction.preg_diag ;
  * - âge minimal ~7 mois (210 j) : genetics.ewe_lamb_breeding (65 % PV adulte, ordre de
- *   grandeur conservateur pour races locales).
+ *   grandeur conservateur pour races locales) ;
+ * - LOT R4 — repos post-partum 42 j : reproduction.uterine_involution (involution
+ *   complète en 3–4 semaines, Pugh & Baird 2012) + marge conservatrice.
  */
 internal object ReproductionAnalytics {
 
@@ -46,6 +48,13 @@ internal object ReproductionAnalytics {
     const val MIN_BREEDING_AGE_DAYS = 210L
     const val DUPLICATE_WINDOW_DAYS = 14L
     const val FORECAST_HORIZON_DAYS = 120L
+
+    /**
+     * LOT R4 — repos post-partum INDICATIF avant remise en lutte : involution utérine
+     * complète en 3–4 semaines (reproduction.uterine_involution, Pugh & Baird 2012) +
+     * marge conservatrice → 42 j (6 semaines). Avertissement NON bloquant, jamais une décision.
+     */
+    const val POSTPARTUM_REST_DAYS = 42L
 
     private fun days(from: LocalDate, to: LocalDate): Long = ChronoUnit.DAYS.between(from, to)
 
@@ -420,7 +429,7 @@ internal object ReproductionAnalytics {
 
     enum class MatingWarningKind {
         EWE_ALREADY_PREGNANT, MATING_BEFORE_BIRTH, TOO_YOUNG, DUPLICATE_CYCLE,
-        INBREEDING_RISK, UNKNOWN_PEDIGREE,
+        INBREEDING_RISK, UNKNOWN_PEDIGREE, POSTPARTUM_REST,
     }
 
     data class MatingWarning(val kind: MatingWarningKind, val detail: String? = null)
@@ -457,6 +466,15 @@ internal object ReproductionAnalytics {
                 }
             ) {
                 result += MatingWarning(MatingWarningKind.DUPLICATE_CYCLE)
+            }
+            // LOT R4 — repos post-partum : agnelage récent (< 42 j) avant la saillie saisie.
+            val lastKindling = kindlings
+                .filter { it.deletedAt == null && it.motherId == ewe.id }
+                .maxByOrNull { it.kindlingDate }
+            if (lastKindling != null && !matingDate.isBefore(lastKindling.kindlingDate) &&
+                days(lastKindling.kindlingDate, matingDate) < POSTPARTUM_REST_DAYS
+            ) {
+                result += MatingWarning(MatingWarningKind.POSTPARTUM_REST)
             }
         }
         if (ewe != null && ram != null) {

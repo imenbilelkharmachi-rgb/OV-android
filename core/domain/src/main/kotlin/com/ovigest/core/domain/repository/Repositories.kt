@@ -49,6 +49,13 @@ interface ReproductionRepository {
     suspend fun deleteMating(id: String): AppResult<Unit>
     suspend fun addPregnancyCheck(check: PregnancyCheck): AppResult<PregnancyCheck>
     fun observePregnancyChecks(animalId: String): Flow<List<PregnancyCheck>>
+    /**
+     * LOT R4 (additif, aucune signature existante modifiée) : diagnostics actifs sur une
+     * période bornée — audit de fertilité des béliers EXACT (pattern
+     * HealthRepository.observeTreatmentsBetween). Inclut les diagnostics sans date
+     * prévisionnelle (contrairement à observeUpcomingKindlings).
+     */
+    fun observePregnancyChecksBetween(from: LocalDate, to: LocalDate): Flow<List<PregnancyCheck>>
     fun observeUpcomingKindlings(from: LocalDate, to: LocalDate): Flow<List<PregnancyCheck>>
     suspend fun recordKindling(draft: KindlingDraft): AppResult<KindlingResult>
     fun observeKindlings(): Flow<List<Kindling>>
@@ -107,14 +114,14 @@ interface HealthRepository {
     suspend fun deleteVaccination(id: String): AppResult<Unit>
     fun observeVaccinations(animalId: String): Flow<List<Vaccination>>
     fun observeVaccinationsDue(until: LocalDate): Flow<List<Vaccination>>
-    suspend fun addCoprology(test: CoprologyTest): AppResult<CoprologyTest>
     fun observeCoprology(animalId: String): Flow<List<CoprologyTest>>
+    suspend fun addCoprology(test: CoprologyTest): AppResult<CoprologyTest>
     fun observeRecentCoprology(limit: Int = 50): Flow<List<CoprologyTest>>
+    fun observeQuarantines(): Flow<List<Quarantine>>
+    fun observeActiveQuarantines(): Flow<List<Quarantine>>
     suspend fun addQuarantine(quarantine: Quarantine): AppResult<Quarantine>
     /** Libération : actualEndDate renseigné par défaut, alerte résolue, événement journalisé. */
     suspend fun updateQuarantine(quarantine: Quarantine): AppResult<Quarantine>
-    fun observeActiveQuarantines(): Flow<List<Quarantine>>
-    fun observeQuarantines(): Flow<List<Quarantine>>
 
     // ---- LOT H5 (additif, aucune signature existante modifiée) ----
 

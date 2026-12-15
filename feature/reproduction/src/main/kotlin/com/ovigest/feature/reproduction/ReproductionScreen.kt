@@ -64,11 +64,17 @@ import java.util.Locale
  * édition, avertissements), gestations (historique complet par brebis, re-contrôle,
  * saillie liée explicite), chaleurs (prédiction + retour suspecté), campagnes (avancement).
  * Toutes les valeurs proviennent de l'état réactif ; un dénominateur nul reste « — ».
+ *
+ * LOT R4 (additif) — onglet Béliers (audit de fertilité), bilans de campagne + vagues
+ * d'agnelage, rappels persistants dédupliqués (diagnostic / retour / agnelage), aperçu
+ * de la date prévisionnelle calculée par la race, garde-fou post-partum. Les composables
+ * R4 vivent dans ReproductionPilotTabs.kt ; aucun calcul n'est fait dans l'UI.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReproductionScreen(viewModel: ReproductionViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val pilot by viewModel.pilot.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var picker by remember { mutableStateOf<ReproPicker?>(null) }
     val today = remember { LocalDate.now() }
@@ -81,6 +87,7 @@ fun ReproductionScreen(viewModel: ReproductionViewModel = hiltViewModel()) {
                 DesignR.string.repro_tab_gestation,
                 DesignR.string.repro_tab_heats,
                 DesignR.string.repro_tab_campaigns,
+                R.string.repro_tab_rams,
             ).forEachIndexed { index, title ->
                 Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(title), maxLines = 1) })
             }
@@ -89,12 +96,26 @@ fun ReproductionScreen(viewModel: ReproductionViewModel = hiltViewModel()) {
         LaunchedEffect(state.errorKey) {
             if (state.errorKey != null) { delay(4000); viewModel.clearError() }
         }
+        state.messageKey?.let { key ->
+            reproMessageOrNull(key)?.let { message ->
+                Text(
+                    message,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+        }
+        LaunchedEffect(state.messageKey) {
+            if (state.messageKey != null) { delay(4000); viewModel.clearMessage() }
+        }
         when (tab) {
-            0 -> OverviewTab(state, viewModel, today) { picker = it }
+            0 -> OverviewTab(state, pilot, viewModel, today) { picker = it }
             1 -> MatingsTab(state, viewModel) { picker = it }
-            2 -> GestationsTab(state, viewModel) { picker = it }
-            3 -> HeatsTab(state, viewModel) { picker = it }
-            else -> CampaignsTab(state, viewModel) { picker = it }
+            2 -> GestationsTab(state, pilot, viewModel) { picker = it }
+            3 -> HeatsTab(state, pilot, viewModel) { picker = it }
+            4 -> CampaignsTab(state, pilot, viewModel) { picker = it }
+            else -> RamsTab(pilot, viewModel)
         }
     }
 
@@ -121,6 +142,7 @@ fun ReproductionScreen(viewModel: ReproductionViewModel = hiltViewModel()) {
 @Composable
 private fun OverviewTab(
     state: ReproductionUiState,
+    pilot: ReproPilotUiState,
     viewModel: ReproductionViewModel,
     today: LocalDate,
     onPicker: (ReproPicker) -> Unit,
@@ -147,6 +169,7 @@ private fun OverviewTab(
             SectionTitle(stringResource(R.string.repro_agenda_title))
             ReproAgendaCard(state.agenda, state.codes, today)
         }
+        item { ReproCheckRemindersCard(state, pilot, viewModel) }
     }
 }
 
@@ -237,9 +260,15 @@ private fun MatingDialog(
     var notes by remember { mutableStateOf(existing?.notes.orEmpty()) }
     var picker by remember { mutableStateOf<String?>(null) }
     var warnings by remember { mutableStateOf<List<ReproductionAnalytics.MatingWarning>>(emptyList()) }
+    var suggested by remember { mutableStateOf<LocalDate?>(null) }
+    val locale = Locale.getDefault()
 
     LaunchedEffect(eweId, ramId, date, existing?.id) {
         warnings = viewModel.matingWarnings(eweId, ramId, date, existing?.id)
+    }
+    // LOT R4 — aperçu de la date que le repository calculera (gestation de la race).
+    LaunchedEffect(eweId, date) {
+        suggested = viewModel.suggestedExpectedKindlingDate(eweId, date)
     }
 
     AlertDialog(
@@ -271,6 +300,15 @@ private fun MatingDialog(
                 DatePickerField(stringResource(R.string.repro_mating_expected_override), expected, { expected = it })
                 if (expected != null) {
                     TextButton(onClick = { expected = null }) { Text(stringResource(DesignR.string.choice_none)) }
+                }
+                if (expected == null) {
+                    suggested?.let { auto ->
+                        Text(
+                            stringResource(R.string.repro_mating_expected_auto, Formatters.date(auto, locale)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 OutlinedTextField(
                     notes, { notes = it },
@@ -326,6 +364,7 @@ private fun MatingWarnings(warnings: List<ReproductionAnalytics.MatingWarning>) 
                 ),
             )
             ReproductionAnalytics.MatingWarningKind.UNKNOWN_PEDIGREE -> stringResource(R.string.repro_warn_unknown)
+            ReproductionAnalytics.MatingWarningKind.POSTPARTUM_REST -> stringResource(R.string.repro_warn_postpartum)
         }
         Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
     }
@@ -336,6 +375,7 @@ private fun MatingWarnings(warnings: List<ReproductionAnalytics.MatingWarning>) 
 @Composable
 private fun GestationsTab(
     state: ReproductionUiState,
+    pilot: ReproPilotUiState,
     viewModel: ReproductionViewModel,
     onPicker: (ReproPicker) -> Unit,
 ) {
@@ -384,15 +424,24 @@ private fun GestationsTab(
         if (state.forecasts.isEmpty()) item { EmptyText(stringResource(DesignR.string.upcoming_empty)) }
         items(state.forecasts, key = { "f-${it.eweId}" }) { forecast ->
             ElevatedCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp)) {
-                    Text(state.codes[forecast.eweId] ?: "—", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Text(Formatters.date(forecast.date, locale), style = MaterialTheme.typography.bodyMedium)
-                    AssistChip(
-                        onClick = {},
-                        label = {
-                            Text(stringResource(if (forecast.confirmed) R.string.repro_confirmed else R.string.repro_estimated))
-                        },
-                    )
+                Column(Modifier.padding(16.dp)) {
+                    Row {
+                        Text(state.codes[forecast.eweId] ?: "—", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        Text(Formatters.date(forecast.date, locale), style = MaterialTheme.typography.bodyMedium)
+                        AssistChip(
+                            onClick = {},
+                            label = {
+                                Text(stringResource(if (forecast.confirmed) R.string.repro_confirmed else R.string.repro_estimated))
+                            },
+                        )
+                    }
+                    ReproReminderButton(
+                        active = reproReminderKey(
+                            ReproductionViewModel.SOURCE_REPRO_KINDLING,
+                            forecast.checkId ?: forecast.matingId ?: forecast.eweId,
+                        ) in pilot.reminderKeys,
+                        label = stringResource(R.string.repro_reminder_kindling),
+                    ) { viewModel.createKindlingReminder(forecast) }
                 }
             }
         }
@@ -543,6 +592,7 @@ private fun CheckDialog(
 @Composable
 private fun HeatsTab(
     state: ReproductionUiState,
+    pilot: ReproPilotUiState,
     viewModel: ReproductionViewModel,
     onPicker: (ReproPicker) -> Unit,
 ) {
@@ -576,6 +626,10 @@ private fun HeatsTab(
                                 Text(stringResource(R.string.repro_heat_return), color = MaterialTheme.colorScheme.error)
                             },
                         )
+                        ReproReminderButton(
+                            active = reproReminderKey(ReproductionViewModel.SOURCE_REPRO_RETURN, insight.eweId) in pilot.reminderKeys,
+                            label = stringResource(R.string.repro_reminder_return),
+                        ) { viewModel.createReturnReminder(insight) }
                     }
                 }
             }
@@ -639,6 +693,7 @@ private fun HeatDialog(
 @Composable
 private fun CampaignsTab(
     state: ReproductionUiState,
+    pilot: ReproPilotUiState,
     viewModel: ReproductionViewModel,
     onPicker: (ReproPicker) -> Unit,
 ) {
@@ -674,6 +729,9 @@ private fun CampaignsTab(
                             progress,
                             state.lots.firstOrNull { it.id == campaign.lotId }?.name,
                         )
+                    }
+                    pilot.reports.firstOrNull { it.campaignId == campaign.id }?.let { report ->
+                        ReproCampaignReportCard(report)
                     }
                     TextButton(onClick = { editing = campaign }) { Text(stringResource(DesignR.string.edit)) }
                 }

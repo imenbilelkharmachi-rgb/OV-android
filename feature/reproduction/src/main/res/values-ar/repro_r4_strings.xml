@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT R4 Reproduction : pilotage de la lutte (arabe, RTL). Additif, aucun doublon. -->
+<resources>
+    <string name="repro_tab_rams">الكباش</string>
+    <string name="repro_rams_pick_campaign">الحملة المدققة</string>
+    <string name="repro_rams_scope_all">آخر 12 شهرًا</string>
+    <string name="repro_rams_window">النافذة: %1$s ← %2$s</string>
+    <string name="repro_rams_hint">تُحسب الخصوبة على النعاج البالغة الأجل فقط (آخر تلقيح ≥ 160 يومًا). التأكيد ضمن النعاج المشخّصة. تُنسب الولادات برابط صريح أو أبوة معلنة أو كبش مرشح وحيد؛ عدم العودة مؤشر 18–24 يومًا وليس تشخيصًا. إشارات «للفحص» إرشادية وليست قرار استبعاد تلقائيًا.</string>
+    <string name="repro_rams_empty">لا تلقيح بكبش معرّف في هذه النافذة.</string>
+    <string name="repro_ram_served">نعاج ملقحة</string>
+    <string name="repro_ram_matings">التلقيحات</string>
+    <string name="repro_ram_last">آخر تلقيح</string>
+    <string name="repro_ram_confirmed">حوامل مؤكّدة / مشخّصة</string>
+    <string name="repro_ram_mature">نعاج بالغة الأجل</string>
+    <string name="repro_ram_fertility">الخصوبة (الأجل بلغ)</string>
+    <string name="repro_ram_lambed">نعاج والدة (منسوبة)</string>
+    <string name="repro_ram_born">حملان مولودة حية (منسوبة)</string>
+    <string name="repro_ram_stillborn">مولودة ميتة (منسوبة)</string>
+    <string name="repro_ram_prolificacy">الغزارة المنسوبة</string>
+    <string name="repro_ram_nonreturn">عدم العودة (مؤشر 18–24 يومًا)</string>
+    <string name="repro_ram_review">للفحص</string>
+    <string name="repro_ram_review_fertility">خصوبة منخفضة عند الأجل (&lt; 70٪): افحص الكبش قبل موسم التلقيح القادم (القوائم، الخصيتان، الحالة الجسمية).</string>
+    <string name="repro_ram_review_nonreturn">عدم عودة منخفض (&lt; 50٪): أكّد بالأمواج فوق الصوتية قبل الاستنتاج.</string>
+    <string name="repro_ram_ambiguous">ولادات غير قابلة للنسب (عدة كباش مرشحة): %1$d</string>
+    <string name="repro_ram_not_alive">كبش خرج من القطيع (التاريخ محفوظ)</string>
+    <string name="repro_report_title">حصيلة الحملة</string>
+    <string name="repro_report_fertility">خصوبة الحملة</string>
+    <string name="repro_report_born">حملان مولودة حية</string>
+    <string name="repro_report_stillborn">مولودة ميتة</string>
+    <string name="repro_report_prolificacy">الغزارة</string>
+    <string name="repro_report_actual_window">الولادات الفعلية</string>
+    <string name="repro_report_waves">موجات الولادة المتوقعة (أسبوعيًا)</string>
+    <string name="repro_report_wave_row">أسبوع %1$s: %2$d متوقعة (%3$d مؤكّدة)</string>
+    <string name="repro_report_waves_empty">لا ولادة قادمة لهذه الحملة.</string>
+    <string name="repro_reminders_title">تشخيصات للتذكير</string>
+    <string name="repro_reminders_empty">لا تشخيص معلّق.</string>
+    <string name="repro_reminder_create">إنشاء تذكير</string>
+    <string name="repro_reminder_active">تذكير نشط</string>
+    <string name="repro_reminder_created">أُنشئ التذكير: يظهر في التنبيهات ويُحلّ تلقائيًا عند تسجيل الإجراء.</string>
+    <string name="repro_reminder_kindling">تذكير الولادة</string>
+    <string name="repro_reminder_return">تذكير عودة الشبق</string>
+    <string name="repro_warn_postpartum">ولادة حديثة (أقل من 6 أسابيع): اترك الرحم يتعافى قبل إعادة التلقيح.</string>
+    <string name="repro_mating_expected_auto">بدون إدخال: ≈ %1$s (مدة حمل السلالة، تُحسب عند الحفظ).</string>
+    <string name="alert_repro_check">تشخيص حمل مطلوب</string>
+    <string name="alert_repro_return">عودة شبق للمراقبة</string>
+    <string name="alert_repro_kindling">ولادة متوقعة</string>
+</resources>

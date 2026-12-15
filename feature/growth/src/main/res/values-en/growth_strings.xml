@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT G1/G2/G3 Growth: independent module strings (English). -->
+<!-- LOT G1/G2/G3/G4 Growth & Body condition: independent module strings (English). -->
 <resources>
     <string name="growth_tab_targets">Targets</string>
     <string name="growth_lot_select">Select a lot to drive weighing, sorting and sale.</string>
@@ -63,4 +63,64 @@
     <string name="growth_target_edit">Edit target</string>
     <string name="growth_target_delete">Delete target</string>
     <string name="growth_target_delete_message">Logically delete target %1$d d · %2$s kg? It remains syncable.</string>
+    <!-- LOT G4: Body condition (BCS) -->
+    <string name="growth_tab_bcs">Body condition</string>
+    <string name="growth_bcs_title">Body condition score (BCS)</string>
+    <string name="growth_bcs_hint">0–5 scale by loin palpation (quarter point recommended). Score at every handling: mating, ultrasound, weaning. BCS drives feeding better than weight alone.</string>
+    <string name="growth_bcs_select">Select an animal or a lot to score and steer body condition.</string>
+    <string name="growth_bcs_herd">Flock overview</string>
+    <string name="growth_bcs_scored">Animals scored</string>
+    <string name="growth_bcs_mean">Mean BCS</string>
+    <string name="growth_bcs_median">Median BCS</string>
+    <string name="growth_bcs_below">Too thin</string>
+    <string name="growth_bcs_in_band">Within target</string>
+    <string name="growth_bcs_above">Too fat</string>
+    <string name="growth_bcs_stale">No recent score (&gt; 60 d)</string>
+    <string name="growth_bcs_latest">Latest BCS</string>
+    <string name="growth_bcs_delta">Trend</string>
+    <string name="growth_bcs_target">Stage target</string>
+    <string name="growth_bcs_target_none">No documented target for this stage.</string>
+    <string name="growth_bcs_band_value">%1$s – %2$s</string>
+    <string name="growth_bcs_deviation">Deviation from target: %1$s pt</string>
+    <string name="growth_bcs_score_value">BCS: %1$s / 5</string>
+    <string name="growth_bcs_score_label">BCS (0–5)</string>
+    <string name="growth_bcs_add">Add a score</string>
+    <string name="growth_bcs_edit">Edit score</string>
+    <string name="growth_bcs_delete">Delete score</string>
+    <string name="growth_bcs_delete_message">Logically delete this score? Data remains syncable (tombstone).</string>
+    <string name="growth_bcs_history">Score history</string>
+    <string name="growth_bcs_empty_history">No score for this animal. Add a first BCS.</string>
+    <string name="growth_bcs_saved">Score recorded.</string>
+    <string name="growth_bcs_session_title">Lot scoring</string>
+    <string name="growth_bcs_session_hint">Common date, one BCS per animal. Blank field = skipped. A score already recorded today is shown; saving adds a new row.</string>
+    <string name="growth_bcs_session_save">Save session</string>
+    <string name="growth_bcs_session_saved">%1$d scores recorded.</string>
+    <string name="growth_bcs_session_existing">already: %1$s</string>
+    <string name="growth_bcs_lot_summary">Lot summary</string>
+    <string name="growth_bcs_lot_detail">Lot detail</string>
+    <string name="growth_bcs_col_score">BCS</string>
+    <string name="growth_bcs_col_status">Status</string>
+    <string name="growth_bcs_col_delta">Δ</string>
+    <string name="growth_bcs_thin_hint">BCS below the stage target: raise energy density (flushing / catch-up), check parasitism. Correct by condition groups.</string>
+    <string name="growth_bcs_fat_hint">BCS above the target: reduce concentrate (difficult lambing risk, waste). Correct by condition groups.</string>
+    <string name="growth_bcs_stale_hint">Old score: renew the BCS at the next handling.</string>
+    <string name="growth_error_bcs_invalid">Invalid BCS: enter a number between 0 and 5.</string>
+    <string name="growth_error_bcs_session_empty">Enter at least one score.</string>
+    <string name="growth_error_bcs_session_invalid">Invalid BCS: fix the flagged rows (number between 0 and 5).</string>
+    <string name="growth_error_bcs_no_animal">Select an animal.</string>
+    <string name="error_bcs_range">Body condition score must be between 0 and 5.</string>
+    <string name="bcs_stage_ram">Ram (fit, not fat)</string>
+    <string name="bcs_stage_ram_growing">Young growing ram</string>
+    <string name="bcs_stage_open">Open ewe (weaning → flushing)</string>
+    <string name="bcs_stage_mid_gestation">Mid-gestation</string>
+    <string name="bcs_stage_late_gestation">Late gestation (≤ 42 d)</string>
+    <string name="bcs_stage_lactation">Lactating ewe</string>
+    <string name="bcs_stage_dry">Dry ewe</string>
+    <string name="bcs_stage_resting">Maintenance / resting</string>
+    <string name="bcs_stage_growing">Young growing / fattening</string>
+    <string name="bcs_stage_unknown">Undocumented stage</string>
+    <string name="bcs_status_below">Too thin</string>
+    <string name="bcs_status_in_band">Within target</string>
+    <string name="bcs_status_above">Too fat</string>
+    <string name="bcs_status_unknown">Not assessed</string>
 </resources>

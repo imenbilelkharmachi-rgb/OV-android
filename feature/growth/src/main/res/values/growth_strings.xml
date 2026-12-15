@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT G1/G2/G3 Croissance : chaînes INDÉPENDANTES du module (français). -->
+<!-- LOT G1/G2/G3/G4 Croissance & État corporel : chaînes INDÉPENDANTES du module (français). -->
 <resources>
     <string name="growth_tab_targets">Objectifs</string>
     <!-- Lot -->
@@ -71,4 +71,64 @@
     <string name="growth_target_edit">Modifier l’objectif</string>
     <string name="growth_target_delete">Supprimer l’objectif</string>
     <string name="growth_target_delete_message">Supprimer logiquement l’objectif %1$d j · %2$s kg ? Il reste synchronisable.</string>
+    <!-- LOT G4 : État corporel (NEC) -->
+    <string name="growth_tab_bcs">État corporel</string>
+    <string name="growth_bcs_title">Note d’état corporel (NEC)</string>
+    <string name="growth_bcs_hint">Échelle 0–5 par palpation lombaire (quart de point recommandé). Notez à chaque manipulation : lutte, échographie, sevrage. La NEC pilote l’alimentation mieux que le poids seul.</string>
+    <string name="growth_bcs_select">Sélectionnez un animal ou un lot pour noter et piloter l’état corporel.</string>
+    <string name="growth_bcs_herd">Vue d’ensemble du troupeau</string>
+    <string name="growth_bcs_scored">Animaux notés</string>
+    <string name="growth_bcs_mean">NEC moyenne</string>
+    <string name="growth_bcs_median">NEC médiane</string>
+    <string name="growth_bcs_below">Trop maigres</string>
+    <string name="growth_bcs_in_band">Dans la cible</string>
+    <string name="growth_bcs_above">Trop grasses</string>
+    <string name="growth_bcs_stale">Sans note récente (&gt; 60 j)</string>
+    <string name="growth_bcs_latest">Dernière NEC</string>
+    <string name="growth_bcs_delta">Évolution</string>
+    <string name="growth_bcs_target">Cible du stade</string>
+    <string name="growth_bcs_target_none">Pas de cible documentée pour ce stade.</string>
+    <string name="growth_bcs_band_value">%1$s – %2$s</string>
+    <string name="growth_bcs_deviation">Écart à la cible : %1$s pt</string>
+    <string name="growth_bcs_score_value">NEC : %1$s / 5</string>
+    <string name="growth_bcs_score_label">NEC (0–5)</string>
+    <string name="growth_bcs_add">Ajouter une note</string>
+    <string name="growth_bcs_edit">Modifier la note</string>
+    <string name="growth_bcs_delete">Supprimer la note</string>
+    <string name="growth_bcs_delete_message">Supprimer logiquement cette note ? La donnée reste synchronisable (tombstone).</string>
+    <string name="growth_bcs_history">Historique des notes</string>
+    <string name="growth_bcs_empty_history">Aucune note pour cet animal. Ajoutez une première NEC.</string>
+    <string name="growth_bcs_saved">Note enregistrée.</string>
+    <string name="growth_bcs_session_title">Notation du lot</string>
+    <string name="growth_bcs_session_hint">Date commune, une NEC par animal. Champ vide = ignoré. Une note déjà saisie ce jour est affichée ; enregistrer ajoute une nouvelle ligne.</string>
+    <string name="growth_bcs_session_save">Enregistrer la session</string>
+    <string name="growth_bcs_session_saved">%1$d notes enregistrées.</string>
+    <string name="growth_bcs_session_existing">déjà : %1$s</string>
+    <string name="growth_bcs_lot_summary">Synthèse du lot</string>
+    <string name="growth_bcs_lot_detail">Détail du lot</string>
+    <string name="growth_bcs_col_score">NEC</string>
+    <string name="growth_bcs_col_status">État</string>
+    <string name="growth_bcs_col_delta">Δ</string>
+    <string name="growth_bcs_thin_hint">NEC sous la cible du stade : augmentez la densité énergétique (flushing / rattrapage), contrôlez le parasitisme. Corrigez par groupes de niveau.</string>
+    <string name="growth_bcs_fat_hint">NEC au-dessus de la cible : réduisez la concentration (risque d’agnelage difficile, gaspillage). Corrigez par groupes de niveau.</string>
+    <string name="growth_bcs_stale_hint">Note ancienne : renewelez la NEC à la prochaine manipulation.</string>
+    <string name="growth_error_bcs_invalid">NEC invalide : saisissez un nombre entre 0 et 5.</string>
+    <string name="growth_error_bcs_session_empty">Saisissez au moins une note.</string>
+    <string name="growth_error_bcs_session_invalid">NEC invalides : corrigez les lignes signalées (nombre entre 0 et 5).</string>
+    <string name="growth_error_bcs_no_animal">Sélectionnez un animal.</string>
+    <string name="error_bcs_range">La note d’état corporel doit être comprise entre 0 et 5.</string>
+    <string name="bcs_stage_ram">Bélier (bon état, pas gras)</string>
+    <string name="bcs_stage_ram_growing">Jeune bélier en croissance</string>
+    <string name="bcs_stage_open">Brebis vide (sevrage → flushing)</string>
+    <string name="bcs_stage_mid_gestation">Mi-gestation</string>
+    <string name="bcs_stage_late_gestation">Fin de gestation (≤ 42 j)</string>
+    <string name="bcs_stage_lactation">Brebis allaitante</string>
+    <string name="bcs_stage_dry">Brebis tarie</string>
+    <string name="bcs_stage_resting">Entretien / repos</string>
+    <string name="bcs_stage_growing">Jeune en croissance / engraissement</string>
+    <string name="bcs_stage_unknown">Stade non documenté</string>
+    <string name="bcs_status_below">Trop maigre</string>
+    <string name="bcs_status_in_band">Dans la cible</string>
+    <string name="bcs_status_above">Trop gras</string>
+    <string name="bcs_status_unknown">Non évalué</string>
 </resources>

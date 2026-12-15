@@ -23,6 +23,8 @@ import kotlinx.serialization.json.longOrNull
  * LOT RESSOURCES : `resource` → `resources` (liens/vidéos/lieux/notes ; aucun binaire,
  * les fichiers voyagent déjà par `attachment`).
  * LOT SORTIES : `animal_exit` → `animal_exits` (SyncApplier applique génériquement par registre).
+ * LOT G4 : `body_condition_score` → `body_condition_scores` (NEC ; SyncApplier applique
+ * génériquement par registre, colonnes REAL/TEXT/INTEGER déjà couvertes par PayloadCodec).
  * Un type inconnu est ignoré (skip), jamais appliqué.
  */
 object SyncEntityRegistry {
@@ -42,6 +44,7 @@ object SyncEntityRegistry {
         EntityTypes.HEAT to "heat_observations",
         EntityTypes.WEIGHING to "weighings",
         EntityTypes.GROWTH_TARGET to "growth_targets",
+        EntityTypes.BODY_CONDITION_SCORE to "body_condition_scores",
         EntityTypes.HEALTH_RECORD to "health_records",
         EntityTypes.TREATMENT to "treatments",
         EntityTypes.MEDICATION to "medications",

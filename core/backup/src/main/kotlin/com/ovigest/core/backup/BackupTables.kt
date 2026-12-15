@@ -31,13 +31,15 @@ enum class BackupDomain {
  * Les fichiers binaires associés restent portés par `attachments` (déjà dans SUPPORT).
  * LOT SORTIES — `animal_exits` (FK RESTRICT vers animals) rejoint ORDERED après
  * `animal_lot_history` et le domaine FLOCK (restauration sélective du cheptel).
+ * LOT G4 — `body_condition_scores` (FK RESTRICT vers animals et lots) rejoint ORDERED après
+ * `growth_targets` et le domaine GROWTH (restauration sélective croissance + état corporel).
  */
 object BackupTables {
     val ORDERED: List<String> = listOf(
         "breeds", "locations", "lots", "partners", "medications", "vaccines",
         "feedstuffs", "rations", "animals", "animal_names", "animal_lot_history", "animal_exits",
         "mating_campaigns", "matings", "pregnancy_checks", "kindlings", "lambs",
-        "heat_observations", "weighings", "growth_targets", "health_records",
+        "heat_observations", "weighings", "growth_targets", "body_condition_scores", "health_records",
         "treatments", "vaccinations", "coprology_tests", "quarantines",
         "feed_stocks", "feed_stock_movements", "ration_ingredients", "feed_distributions",
         "shearing_records", "milk_records", "transactions", "milk_deliveries",
@@ -50,7 +52,7 @@ object BackupTables {
     val DOMAINS: Map<BackupDomain, List<String>> = mapOf(
         BackupDomain.FLOCK to listOf("breeds", "locations", "lots", "animals", "animal_names", "animal_lot_history", "animal_exits"),
         BackupDomain.REPRODUCTION to listOf("mating_campaigns", "matings", "pregnancy_checks", "kindlings", "lambs", "heat_observations"),
-        BackupDomain.GROWTH to listOf("weighings", "growth_targets"),
+        BackupDomain.GROWTH to listOf("weighings", "growth_targets", "body_condition_scores"),
         BackupDomain.HEALTH to listOf("health_records", "medications", "treatments", "vaccines", "vaccinations", "coprology_tests", "quarantines"),
         BackupDomain.NUTRITION to listOf("feedstuffs", "feed_stocks", "feed_stock_movements", "rations", "ration_ingredients", "feed_distributions"),
         BackupDomain.PRODUCTION to listOf("shearing_records", "milk_records", "milk_deliveries"),

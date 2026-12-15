@@ -52,4 +52,8 @@ abstract class RepositoryModule {
 
     // LOT SORTIES Cheptel — membre du module (jamais au niveau fichier), une seule copie.
     @Binds @Singleton abstract fun animalExit(impl: AnimalExitRepositoryImpl): AnimalExitRepository
+
+    // LOT G4 — notes d'état corporel (NEC). Contrat séparé de GrowthRepository : aucune
+    // signature existante modifiée, membre du module (jamais au niveau fichier), une seule copie.
+    @Binds @Singleton abstract fun bodyCondition(impl: BodyConditionRepositoryImpl): BodyConditionRepository
 }

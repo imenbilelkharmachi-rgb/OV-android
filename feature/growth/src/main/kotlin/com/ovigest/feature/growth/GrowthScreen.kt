@@ -57,19 +57,20 @@ import java.time.LocalDate
 import java.util.Locale
 
 /**
- * LOT G1/G2/G3 — module Croissance : trois onglets (Animal, Lot, Objectifs).
- * L'onglet Animal conserve TOUTES les fonctions historiques (sélecteur, synthèse, courbe,
- * ajout/suppression de pesée) et ajoute : notes, avertissement doublon-jour, confirmation
- * de suppression, édition (G3), encart objectif + GMQ requis (G2), overlay courbe (G2).
+ * LOT G1/G2/G3/G4 — module Croissance & État corporel : quatre onglets (Animal, Lot,
+ * État corporel, Objectifs). L'onglet Animal conserve TOUTES les fonctions historiques
+ * (sélecteur, synthèse, courbe, ajout/suppression de pesée) et ajoute : notes, avertissement
+ * doublon-jour, confirmation de suppression, édition (G3), encart objectif + GMQ requis (G2),
+ * overlay courbe (G2). L'onglet État corporel (G4) ajoute la NEC sans toucher aux trois autres.
  */
 @Composable
 fun GrowthScreen(viewModel: GrowthViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val effectiveTab = tab.coerceIn(0, 2)
+    val effectiveTab = tab.coerceIn(0, 3)
     Column(Modifier.fillMaxSize()) {
         ScrollableTabRow(selectedTabIndex = effectiveTab) {
-            listOf(DesignR.string.label_animal, DesignR.string.lot, R.string.growth_tab_targets)
+            listOf(DesignR.string.label_animal, DesignR.string.lot, R.string.growth_tab_bcs, R.string.growth_tab_targets)
                 .forEachIndexed { index, title ->
                     Tab(
                         selected = effectiveTab == index,
@@ -95,8 +96,9 @@ fun GrowthScreen(viewModel: GrowthViewModel = hiltViewModel()) {
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         when (effectiveTab) {
-            0 -> GrowthAnimalTab(state, viewModel, onOpenTargets = { tab = 2 })
+            0 -> GrowthAnimalTab(state, viewModel, onOpenTargets = { tab = 3 })
             1 -> GrowthLotTab(state, viewModel)
+            2 -> BodyConditionTab(state, viewModel)
             else -> GrowthTargetsTab(state, viewModel)
         }
     }

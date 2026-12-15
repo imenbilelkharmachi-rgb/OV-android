@@ -11,6 +11,7 @@ import com.ovigest.core.database.OvigestDatabase
 import com.ovigest.core.database.dao.TaskDao
 import com.ovigest.core.database.identity.DeviceIdProviderImpl
 import com.ovigest.core.database.migration.MIGRATION_8_9
+import com.ovigest.core.database.migration.MIGRATION_9_10
 import com.ovigest.core.database.migration.Migrations
 import com.ovigest.core.database.seed.SeedData
 import dagger.Binds
@@ -40,9 +41,10 @@ object DatabaseModule {
     @Provides @Singleton
     fun provideDatabase(@ApplicationContext context: Context): OvigestDatabase =
         Room.databaseBuilder(context, OvigestDatabase::class.java, OvigestDatabase.NAME)
-            // LOT SORTIES : MIGRATION_8_9 vit dans Migration8To9.kt (même convention que
-            // Migration4To5.kt) ; enregistrée aux côtés du registre historique Migrations.ALL.
-            .addMigrations(*Migrations.ALL, MIGRATION_8_9)
+            // LOT SORTIES : MIGRATION_8_9 vit dans Migration8To9.kt ; LOT G4 : MIGRATION_9_10
+            // vit dans Migration9To10.kt (même convention que Migration4To5.kt) ; enregistrées
+            // aux côtés du registre historique Migrations.ALL.
+            .addMigrations(*Migrations.ALL, MIGRATION_8_9, MIGRATION_9_10)
             .addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     SeedData.seed(db)
@@ -54,6 +56,7 @@ object DatabaseModule {
     @Provides fun provideFlockDao(db: OvigestDatabase) = db.flockDao()
     @Provides fun provideReproductionDao(db: OvigestDatabase) = db.reproductionDao()
     @Provides fun provideGrowthDao(db: OvigestDatabase) = db.growthDao()
+    @Provides fun provideBodyConditionScoreDao(db: OvigestDatabase) = db.bodyConditionScoreDao()
     @Provides fun provideHealthDao(db: OvigestDatabase) = db.healthDao()
     @Provides fun provideNutritionDao(db: OvigestDatabase) = db.nutritionDao()
     @Provides fun provideProductionDao(db: OvigestDatabase) = db.productionDao()

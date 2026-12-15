@@ -23,6 +23,8 @@ import com.ovigest.core.database.entity.*
  * Migration additive testée (Migration7To8Test).
  * version 9 (LOT SORTIES Cheptel) : + animal_exits (mortalité, réforme, perte datées/causées).
  * Migration additive (Migration8To9.kt), aucune table existante modifiée.
+ * version 10 (LOT G4 — Croissance & État corporel) : + body_condition_scores (NEC 0–5 par animal).
+ * Migration additive (Migration9To10.kt), aucune table existante modifiée.
  * Toute évolution de schéma = Migration explicite + test (jamais de fallback destructif).
  *
  * CORRECTIF DB‑1 : la version du schéma est une SOURCE UNIQUE ([SCHEMA_VERSION]).
@@ -37,7 +39,7 @@ import com.ovigest.core.database.entity.*
         EquipmentEntity::class, MaintenanceTaskEntity::class,
         MatingCampaignEntity::class, MatingEntity::class, PregnancyCheckEntity::class,
         KindlingEntity::class, LambEntity::class, HeatObservationEntity::class,
-        WeighingEntity::class, GrowthTargetEntity::class,
+        WeighingEntity::class, GrowthTargetEntity::class, BodyConditionScoreEntity::class,
         HealthRecordEntity::class, TreatmentEntity::class, MedicationEntity::class,
         VaccinationEntity::class, VaccineEntity::class, CoprologyTestEntity::class, QuarantineEntity::class,
         FeedstuffEntity::class, FeedStockEntity::class, FeedStockMovementEntity::class,
@@ -60,6 +62,7 @@ abstract class OvigestDatabase : RoomDatabase() {
     abstract fun flockDao(): FlockDao
     abstract fun reproductionDao(): ReproductionDao
     abstract fun growthDao(): GrowthDao
+    abstract fun bodyConditionScoreDao(): BodyConditionScoreDao
     abstract fun healthDao(): HealthDao
     abstract fun nutritionDao(): NutritionDao
     abstract fun productionDao(): ProductionDao
@@ -78,6 +81,6 @@ abstract class OvigestDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "ovigest.db"
-        const val SCHEMA_VERSION = 9
+        const val SCHEMA_VERSION = 10
     }
 }

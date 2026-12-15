@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT G1/G2/G3 Croissance : chaînes indépendantes (arabe, RTL). -->
+<!-- LOT G1/G2/G3/G4 Croissance & État corporel : chaînes indépendantes (arabe, RTL). -->
 <resources>
     <string name="growth_tab_targets">الأهداف</string>
     <string name="growth_lot_select">اختر مجموعة لقيادة الوزن والفرز والبيع.</string>
@@ -63,4 +63,64 @@
     <string name="growth_target_edit">تعديل الهدف</string>
     <string name="growth_target_delete">حذف الهدف</string>
     <string name="growth_target_delete_message">حذف منطقي للهدف %1$d ي · %2$s كغ؟ يبقى قابلًا للمزامنة.</string>
+    <!-- LOT G4 : الحالة الجسمية (NEC) -->
+    <string name="growth_tab_bcs">الحالة الجسمية</string>
+    <string name="growth_bcs_title">درجة الحالة الجسمية (NEC)</string>
+    <string name="growth_bcs_hint">سلّم 0–5 بالجسّ القطني (يُنصح بربع نقطة). دوّن عند كل تعامل: التلقيح، التصوير بالموجات، الفطام. الحالة الجسمية تقود التغذية أفضل من الوزن وحده.</string>
+    <string name="growth_bcs_select">اختر حيوانًا أو مجموعة للتدوين وقيادة الحالة الجسمية.</string>
+    <string name="growth_bcs_herd">نظرة عامة على القطيع</string>
+    <string name="growth_bcs_scored">حيوانات مدوّنة</string>
+    <string name="growth_bcs_mean">متوسط الدرجة</string>
+    <string name="growth_bcs_median">وسيط الدرجة</string>
+    <string name="growth_bcs_below">هزيلة جدًا</string>
+    <string name="growth_bcs_in_band">ضمن الهدف</string>
+    <string name="growth_bcs_above">سمينة جدًا</string>
+    <string name="growth_bcs_stale">بلا تدوين حديث (&gt; 60 ي)</string>
+    <string name="growth_bcs_latest">آخر درجة</string>
+    <string name="growth_bcs_delta">التطوّر</string>
+    <string name="growth_bcs_target">هدف المرحلة</string>
+    <string name="growth_bcs_target_none">لا هدف موثّق لهذه المرحلة.</string>
+    <string name="growth_bcs_band_value">%1$s – %2$s</string>
+    <string name="growth_bcs_deviation">الفارق عن الهدف: %1$s نقطة</string>
+    <string name="growth_bcs_score_value">الدرجة: %1$s / 5</string>
+    <string name="growth_bcs_score_label">الدرجة (0–5)</string>
+    <string name="growth_bcs_add">إضافة درجة</string>
+    <string name="growth_bcs_edit">تعديل الدرجة</string>
+    <string name="growth_bcs_delete">حذف الدرجة</string>
+    <string name="growth_bcs_delete_message">حذف منطقي لهذه الدرجة؟ تبقى البيانات قابلة للمزامنة.</string>
+    <string name="growth_bcs_history">سجل الدرجات</string>
+    <string name="growth_bcs_empty_history">لا درجة لهذا الحيوان. أضف أول درجة.</string>
+    <string name="growth_bcs_saved">تم تسجيل الدرجة.</string>
+    <string name="growth_bcs_session_title">تدوين المجموعة</string>
+    <string name="growth_bcs_session_hint">تاريخ موحّد، درجة واحدة لكل حيوان. حقل فارغ = يُتجاهل. الدرجة المسجّلة اليوم معروضة؛ الحفظ يضيف سطرًا جديدًا.</string>
+    <string name="growth_bcs_session_save">حفظ الجلسة</string>
+    <string name="growth_bcs_session_saved">تم تسجيل %1$d درجات.</string>
+    <string name="growth_bcs_session_existing">مسجّل: %1$s</string>
+    <string name="growth_bcs_lot_summary">خلاصة المجموعة</string>
+    <string name="growth_bcs_lot_detail">تفصيل المجموعة</string>
+    <string name="growth_bcs_col_score">الدرجة</string>
+    <string name="growth_bcs_col_status">الحالة</string>
+    <string name="growth_bcs_col_delta">Δ</string>
+    <string name="growth_bcs_thin_hint">درجة تحت هدف المرحلة: ارفع كثافة الطاقة (التغذية التحضيرية / التدارك)، افحص الطفيليات. صحّح حسب مجموعات المستوى.</string>
+    <string name="growth_bcs_fat_hint">درجة فوق الهدف: خفّض المركّز (خطر ولادة صعبة، هدر). صحّح حسب مجموعات المستوى.</string>
+    <string name="growth_bcs_stale_hint">درجة قديمة: جدّد التدوين عند التعامل القادم.</string>
+    <string name="growth_error_bcs_invalid">درجة غير صالحة: أدخل عددًا بين 0 و5.</string>
+    <string name="growth_error_bcs_session_empty">أدخل درجة واحدة على الأقل.</string>
+    <string name="growth_error_bcs_session_invalid">درجات غير صالحة: صحّح الأسطر المشار إليها (عدد بين 0 و5).</string>
+    <string name="growth_error_bcs_no_animal">اختر حيوانًا.</string>
+    <string name="error_bcs_range">يجب أن تكون درجة الحالة الجسمية بين 0 و5.</string>
+    <string name="bcs_stage_ram">كبش (حالة جيدة، غير سمين)</string>
+    <string name="bcs_stage_ram_growing">كبش صغير في النمو</string>
+    <string name="bcs_stage_open">نعجة فارغة (الفطام ← التغذية التحضيرية)</string>
+    <string name="bcs_stage_mid_gestation">منتصف الحمل</string>
+    <string name="bcs_stage_late_gestation">آخر الحمل (≤ 42 ي)</string>
+    <string name="bcs_stage_lactation">نعجة مرضعة</string>
+    <string name="bcs_stage_dry">نعجة جافة</string>
+    <string name="bcs_stage_resting">صيانة / راحة</string>
+    <string name="bcs_stage_growing">صغير في النمو / التسمين</string>
+    <string name="bcs_stage_unknown">مرحلة غير موثّقة</string>
+    <string name="bcs_status_below">هزيلة جدًا</string>
+    <string name="bcs_status_in_band">ضمن الهدف</string>
+    <string name="bcs_status_above">سمينة جدًا</string>
+    <string name="bcs_status_unknown">غير مُقيّمة</string>
 </resources>

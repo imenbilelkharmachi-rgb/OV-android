@@ -19,6 +19,11 @@ internal fun GrowthError(errorKey: String?) {
         "growth_error_session_invalid" -> ModuleError(R.string.growth_error_session_invalid)
         "growth_error_no_lot" -> ModuleError(R.string.growth_error_no_lot)
         "growth_error_target_duplicate" -> ModuleError(R.string.growth_error_target_duplicate)
+        "growth_error_bcs_invalid" -> ModuleError(R.string.growth_error_bcs_invalid)
+        "growth_error_bcs_session_empty" -> ModuleError(R.string.growth_error_bcs_session_empty)
+        "growth_error_bcs_session_invalid" -> ModuleError(R.string.growth_error_bcs_session_invalid)
+        "growth_error_bcs_no_animal" -> ModuleError(R.string.growth_error_bcs_no_animal)
+        "error_bcs_range" -> ModuleError(R.string.error_bcs_range)
         else -> ErrorText(errorKey)
     }
 }
@@ -36,5 +41,7 @@ private fun ModuleError(@StringRes res: Int) {
 @Composable
 internal fun growthMessage(key: String, args: List<Any>): String = when (key) {
     "growth_session_saved" -> stringResource(R.string.growth_session_saved, args.getOrElse(0) { 0 })
+    "growth_bcs_saved" -> stringResource(R.string.growth_bcs_saved)
+    "growth_bcs_session_saved" -> stringResource(R.string.growth_bcs_session_saved, args.getOrElse(0) { 0 })
     else -> key
 }

@@ -7,6 +7,7 @@ import com.ovigest.core.common.id.newUuid
 import com.ovigest.core.common.result.AppResult
 import com.ovigest.core.common.time.AppClock
 import com.ovigest.core.domain.model.Animal
+import com.ovigest.core.domain.model.BodyConditionScore
 import com.ovigest.core.domain.model.Breed
 import com.ovigest.core.domain.model.FeedDistribution
 import com.ovigest.core.domain.model.FeedStock
@@ -14,17 +15,23 @@ import com.ovigest.core.domain.model.Feedstuff
 import com.ovigest.core.domain.model.GrowthTarget
 import com.ovigest.core.domain.model.LifeStatus
 import com.ovigest.core.domain.model.Lot
+import com.ovigest.core.domain.model.PregnancyCheck
 import com.ovigest.core.domain.model.Sex
 import com.ovigest.core.domain.model.Weighing
 import com.ovigest.core.domain.model.WeightKind
 import com.ovigest.core.domain.model.WeightStage
 import com.ovigest.core.domain.repository.AnimalFilter
+import com.ovigest.core.domain.repository.BodyConditionRepository
 import com.ovigest.core.domain.repository.BreedRepository
 import com.ovigest.core.domain.repository.DashboardDomainRepository
 import com.ovigest.core.domain.repository.FlockRepository
 import com.ovigest.core.domain.repository.GrowthRepository
 import com.ovigest.core.domain.repository.NutritionRepository
+import com.ovigest.core.domain.repository.ReproductionRepository
 import com.ovigest.core.domain.usecase.AddWeighingUseCase
+import com.ovigest.core.zootech.BcsAnimalSnapshot
+import com.ovigest.core.zootech.BcsGroupSummary
+import com.ovigest.core.zootech.BodyConditionMetrics
 import com.ovigest.core.zootech.GrowthMetrics
 import com.ovigest.core.zootech.GrowthSummary
 import com.ovigest.core.zootech.ValueKind
@@ -79,6 +86,14 @@ data class GrowthUiState(
     val sessionKind: WeightKind = WeightKind.MEASURED,
     val sessionExisting: Map<String, Double> = emptyMap(),
     val sessionVersion: Int = 0,
+    // ---- LOT G4 : état corporel (NEC) ----
+    val bcsHerd: BcsGroupSummary? = null,
+    val bcsAnimalSnapshot: BcsAnimalSnapshot? = null,
+    val bcsAnimalHistory: List<BodyConditionScore> = emptyList(),
+    val bcsLotSummary: BcsGroupSummary? = null,
+    val bcsSessionDate: LocalDate = LocalDate.now(),
+    val bcsSessionExisting: Map<String, Double> = emptyMap(),
+    val bcsSessionVersion: Int = 0,
     // ---- Retour utilisateur ----
     val busy: Boolean = false,
     val errorKey: String? = null,
@@ -89,7 +104,8 @@ data class GrowthUiState(
 /**
  * LOT G1/G2/G3 — ViewModel Croissance.
  *
- * 1. Trois onglets : Animal (historique conservé), Lot (session + pilotage), Objectifs (CRUD).
+ * 1. Quatre onglets : Animal (historique conservé), Lot (session + pilotage), État corporel
+ *    (G4), Objectifs (CRUD).
  * 2. Sélections animal/lot persistées via SavedStateHandle (survit à la mort du process).
  * 3. Pesées lues via DashboardDomainRepository.observeAllWeighings (lecture existante,
  *    sans limite, même source que le tableau de bord) puis filtrées : une seule source,
@@ -97,6 +113,15 @@ data class GrowthUiState(
  * 4. Session de lot : une écriture transactionnelle PAR animal via AddWeighingUseCase
  *    (changelog + tombstone individuels) ; échec partiel honnête et relançable (pattern saveSession).
  * 5. Éditions (G3) via GrowthRepository.saveWeighing / saveTarget / deleteTarget.
+ *
+ * LOT G4 (additif, aucune signature existante modifiée) :
+ *  - NEC lues via BodyConditionRepository.observeAllScores (UNE seule lecture, même pattern
+ *    que les pesées) puis filtrées en mémoire : troupeau, animal sélectionné, lot sélectionné ;
+ *  - cibles par stade via le moteur pur BodyConditionMetrics ; fin de gestation dérivée des
+ *    diagnostics positifs réels (observeUpcomingKindlings, fenêtre ≤ 42 j, même convention
+ *    que le calculateur de besoins Nutrition) ;
+ *  - saisie individuelle + session de lot (une écriture transactionnelle PAR animal, échec
+ *    partiel honnête et relançable), édition et suppression logique via BodyConditionRepository.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -104,6 +129,8 @@ class GrowthViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val growthRepository: GrowthRepository,
     private val flockRepository: FlockRepository,
+    private val bodyConditionRepository: BodyConditionRepository,
+    private val reproductionRepository: ReproductionRepository,
     breedRepository: BreedRepository,
     nutritionRepository: NutritionRepository,
     domainRepository: DashboardDomainRepository,
@@ -111,9 +138,10 @@ class GrowthViewModel @Inject constructor(
     private val clock: AppClock,
 ) : ViewModel() {
 
+    private val initToday = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
     private val selectedAnimal = savedStateHandle.getStateFlow<String?>(KEY_ANIMAL, null)
     private val selectedLot = savedStateHandle.getStateFlow<String?>(KEY_LOT, null)
-    private val sessionDate = MutableStateFlow(LocalDate.ofInstant(clock.now(), ZoneId.systemDefault()))
+    private val sessionDate = MutableStateFlow(initToday)
     private val sessionStage = MutableStateFlow(WeightStage.GROWTH)
     private val sessionKind = MutableStateFlow(WeightKind.MEASURED)
 
@@ -123,8 +151,10 @@ class GrowthViewModel @Inject constructor(
         val messageKey: String? = null,
         val messageArgs: List<Any> = emptyList(),
         val sessionVersion: Int = 0,
+        val bcsSessionDate: LocalDate,
+        val bcsSessionVersion: Int = 0,
     )
-    private val local = MutableStateFlow(Local())
+    private val local = MutableStateFlow(Local(bcsSessionDate = initToday))
 
     private val lotAnimals = selectedLot.flatMapLatest { id ->
         if (id == null) flowOf(emptyList())
@@ -132,6 +162,13 @@ class GrowthViewModel @Inject constructor(
     }
     private val allWeighings = domainRepository.observeAllWeighings()
     private val allTargets = growthRepository.observeAllTargets()
+
+    // ---- LOT G4 : NEC (une seule lecture) + fin de gestation (diagnostics positifs réels) ----
+    private val allBcsScores = bodyConditionRepository.observeAllScores()
+    // Bornes fixées à l'initialisation (pattern ProductionViewModel) : une borne ANCIENNE est
+    // conservatrice (elle inclut plus de diagnostics, jamais moins) ; le filtre ≤ 42 j est
+    // réappliqué à CHAQUE émission avec le jour courant (fraîcheur du stade).
+    private val upcomingKindlings = reproductionRepository.observeUpcomingKindlings(initToday, initToday.plusDays(LATE_GESTATION_DAYS))
 
     private data class Refs(
         val animals: List<Animal>,
@@ -143,6 +180,8 @@ class GrowthViewModel @Inject constructor(
         val weighings: List<Weighing>,
         val targets: List<GrowthTarget>,
         val lotAnimals: List<Animal>,
+        val bcsScores: List<BodyConditionScore>,
+        val upcoming: List<PregnancyCheck>,
     )
     private data class NutritionData(
         val distributions: List<FeedDistribution>,
@@ -166,8 +205,8 @@ class GrowthViewModel @Inject constructor(
         ) { animals, links, lots, breeds ->
             Refs(animals, links.associate { it.id to it.code }, lots, breeds)
         },
-        combine(allWeighings, allTargets, lotAnimals) { weighings, targets, members ->
-            GrowthData(weighings, targets, members)
+        combine(allWeighings, allTargets, lotAnimals, allBcsScores, upcomingKindlings) { weighings, targets, members, bcs, upcoming ->
+            GrowthData(weighings, targets, members, bcs, upcoming)
         },
         combine(
             nutritionRepository.observeDistributions(),
@@ -222,6 +261,30 @@ class GrowthViewModel @Inject constructor(
                 nutrition.feedstuffs,
             ) else null
 
+        // ---- LOT G4 : état corporel (NEC) ----
+        val aliveAnimals = refs.animals.filter { it.deletedAt == null && it.lifeStatus == LifeStatus.ALIVE }
+        val lateGestationIds = data.upcoming
+            .filter { check ->
+                check.deletedAt == null &&
+                    check.expectedKindlingDate != null &&
+                    !check.expectedKindlingDate!!.isBefore(today) &&
+                    !check.expectedKindlingDate!!.isAfter(today.plusDays(LATE_GESTATION_DAYS))
+            }
+            .mapNotNull { it.animalId }
+            .toSet()
+        val bcsHerd = BodyConditionMetrics.summarize(aliveAnimals, data.bcsScores, today, lateGestationIds)
+        val animalBcs = data.bcsScores.filter { it.animalId == selection.animalId }
+        val bcsAnimalSnapshot = animal?.let {
+            BodyConditionMetrics.animalSnapshot(it, animalBcs, today, it.id in lateGestationIds)
+        }
+        val bcsAnimalHistory = animalBcs
+            .filter { it.deletedAt == null }
+            .sortedWith(compareByDescending<BodyConditionScore> { it.scoreDate }.thenByDescending { it.createdAt }.thenByDescending { it.id })
+        val lotBcs = data.bcsScores.filter { it.animalId in memberIds }
+        val bcsLotSummary = if (selection.lotId != null)
+            BodyConditionMetrics.summarize(data.lotAnimals, lotBcs, today, lateGestationIds) else null
+        val bcsSessionExisting = BodyConditionLogic.recordedByAnimal(lotBcs, loc.bcsSessionDate)
+
         GrowthUiState(
             today = today,
             animals = refs.animals, codes = refs.codes, breeds = refs.breeds, lots = refs.lots,
@@ -249,6 +312,13 @@ class GrowthViewModel @Inject constructor(
             sessionKind = selection.sessionKind,
             sessionExisting = GrowthSessionLogic.recordedByAnimal(lotWeighings, selection.sessionDate),
             sessionVersion = loc.sessionVersion,
+            bcsHerd = bcsHerd,
+            bcsAnimalSnapshot = bcsAnimalSnapshot,
+            bcsAnimalHistory = bcsAnimalHistory,
+            bcsLotSummary = bcsLotSummary,
+            bcsSessionDate = loc.bcsSessionDate,
+            bcsSessionExisting = bcsSessionExisting,
+            bcsSessionVersion = loc.bcsSessionVersion,
             busy = loc.busy, errorKey = loc.errorKey,
             messageKey = loc.messageKey, messageArgs = loc.messageArgs,
         )
@@ -260,6 +330,7 @@ class GrowthViewModel @Inject constructor(
     fun setSessionDate(date: LocalDate) { sessionDate.value = date }
     fun setSessionStage(stage: WeightStage) { sessionStage.value = stage }
     fun setSessionKind(kind: WeightKind) { sessionKind.value = kind }
+    fun setBcsSessionDate(date: LocalDate) { local.update { it.copy(bcsSessionDate = date) } }
     fun clearError() { local.update { it.copy(errorKey = null) } }
     fun clearMessage() { local.update { it.copy(messageKey = null, messageArgs = emptyList()) } }
 
@@ -379,8 +450,112 @@ class GrowthViewModel @Inject constructor(
         }
     }
 
+    // ==================== LOT G4 : état corporel (NEC) ====================
+
+    /** Écriture NEC avec message de succès (même garde d'erreur que launchResult). */
+    private fun launchBcsResult(messageKey: String, block: suspend () -> AppResult<*>) {
+        viewModelScope.launch {
+            when (val result = block()) {
+                is AppResult.Failure -> fail(result.error.messageKey)
+                is AppResult.Success -> local.update { it.copy(messageKey = messageKey, messageArgs = emptyList()) }
+            }
+        }
+    }
+
+    /** Note individuelle sur l'animal sélectionné (lot de l'animal tracé si renseigné). */
+    fun addBcs(date: LocalDate, scoreText: String, notes: String) {
+        val animalId = selectedAnimal.value
+        if (animalId == null) { fail("growth_error_bcs_no_animal"); return }
+        val today = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+        if (date.isAfter(today)) { fail("error_date_future"); return }
+        val score = BodyConditionLogic.parseScore(scoreText)
+        if (score == null) { fail("growth_error_bcs_invalid"); return }
+        launchBcsResult("growth_bcs_saved") {
+            val now = clock.now()
+            val animal = flockRepository.getAnimal(animalId)
+            bodyConditionRepository.addScore(
+                BodyConditionScore(
+                    id = newUuid(), animalId = animalId, lotId = animal?.lotId,
+                    scoreDate = date, score = score, notes = notes.trim().ifBlank { null },
+                    createdAt = now, updatedAt = now, deletedAt = null,
+                ),
+            )
+        }
+    }
+
+    /** G4 — édition : upsert (createdAt préservé côté repository, changelog UPDATE). */
+    fun saveBcs(existing: BodyConditionScore, date: LocalDate, scoreText: String, notes: String) {
+        val today = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+        if (date.isAfter(today)) { fail("error_date_future"); return }
+        val score = BodyConditionLogic.parseScore(scoreText)
+        if (score == null) { fail("growth_error_bcs_invalid"); return }
+        launchBcsResult("growth_bcs_saved") {
+            bodyConditionRepository.saveScore(
+                existing.copy(scoreDate = date, score = score, notes = notes.trim().ifBlank { null }),
+            )
+        }
+    }
+
+    fun deleteBcs(id: String) = launchResult { bodyConditionRepository.deleteScore(id) }
+
+    /**
+     * Session de notation du lot : une écriture transactionnelle PAR animal (gardes + changelog
+     * + événement côté repository). Échec partiel honnête et relançable (pattern saveSession) :
+     * les notes enregistrées restent valides, le message affiche le compte réel.
+     */
+    fun saveBcsSession(inputs: Map<String, String>) {
+        if (local.value.busy) return
+        val lotId = selectedLot.value
+        if (lotId == null) { fail("growth_error_no_lot"); return }
+        val date = local.value.bcsSessionDate
+        val today = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+        if (date.isAfter(today)) { fail("error_date_future"); return }
+        val draft = BodyConditionLogic.buildDraft(inputs)
+        if (draft.invalidAnimalIds.isNotEmpty()) { fail("growth_error_bcs_session_invalid"); return }
+        if (draft.scoresByAnimal.isEmpty()) { fail("growth_error_bcs_session_empty"); return }
+        viewModelScope.launch {
+            local.update { it.copy(busy = true, errorKey = null, messageKey = null) }
+            var saved = 0
+            try {
+                draft.scoresByAnimal.forEach { (animalId, score) ->
+                    val now = clock.now()
+                    val result = bodyConditionRepository.addScore(
+                        BodyConditionScore(
+                            id = newUuid(), animalId = animalId, lotId = lotId,
+                            scoreDate = date, score = score, notes = null,
+                            createdAt = now, updatedAt = now, deletedAt = null,
+                        ),
+                    )
+                    if (result is AppResult.Failure) {
+                        local.update {
+                            it.copy(
+                                errorKey = result.error.messageKey,
+                                messageKey = "growth_bcs_session_saved",
+                                messageArgs = listOf(saved),
+                            )
+                        }
+                        return@launch
+                    }
+                    saved++
+                }
+                local.update {
+                    it.copy(
+                        messageKey = "growth_bcs_session_saved",
+                        messageArgs = listOf(saved),
+                        bcsSessionVersion = it.bcsSessionVersion + 1,
+                    )
+                }
+            } finally {
+                local.update { it.copy(busy = false) }
+            }
+        }
+    }
+
     private companion object {
         const val KEY_ANIMAL = "growth_selected_animal"
         const val KEY_LOT = "growth_selected_lot"
+
+        /** Fin de gestation = 6 dernières semaines avant mise bas (même convention que Nutrition). */
+        const val LATE_GESTATION_DAYS = 42L
     }
 }

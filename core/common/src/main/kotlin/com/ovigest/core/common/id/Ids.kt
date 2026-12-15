@@ -37,6 +37,14 @@ object EntityTypes {
     const val HEAT = "heat"
     const val WEIGHING = "weighing"
     const val GROWTH_TARGET = "growth_target"
+
+    /**
+     * LOT G4 — note d'état corporel (NEC). Identifiant STABLE (contrat sync) : mappé vers la
+     * table `body_condition_scores` par SyncEntityRegistry et rattaché au domaine GROWTH de
+     * BackupTables. Les pesées restent portées par WEIGHING : aucune duplication fonctionnelle.
+     */
+    const val BODY_CONDITION_SCORE = "body_condition_score"
+
     const val HEALTH_RECORD = "health_record"
     const val TREATMENT = "treatment"
     const val MEDICATION = "medication"

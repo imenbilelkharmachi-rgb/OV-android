@@ -3,6 +3,8 @@ package com.ovigest.feature.lambing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,6 +58,9 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * Détail d'un agnelage : compteurs, bilan néonatal (lot 2), bilan de portée (lot 3),
  * agneaux avec badges de soins, sevrage individuel ou de portée, édition des soins, mortalité.
+ * LOT L5 — le dialogue de décès propose des causes SUGGÉRÉES (référentiel du module
+ * Conseils) pour normaliser la saisie et alimenter le Pareto des pertes ; le champ
+ * texte libre est conservé à l'identique (aucune cause imposée).
  */
 @Composable
 fun LambingDetailScreen(viewModel: LambingDetailViewModel = hiltViewModel()) {
@@ -367,16 +372,44 @@ private fun WeanDialog(onSave: (LocalDate, String) -> Unit, onDismiss: () -> Uni
     )
 }
 
+/**
+ * LOT L5 — décès : causes SUGGÉRÉES (référentiel conseils lambing.neonatal_mortality :
+ * faim, hypothermie, dystocie, infection, prédation, écrasement, abandon). Un toucher
+ * pré-remplit le champ ; le texte libre reste entièrement modifiable (aucune cause imposée).
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DeathDialog(onSave: (LocalDate, String?) -> Unit, onDismiss: () -> Unit) {
     var date by remember { mutableStateOf(LocalDate.now()) }
     var cause by remember { mutableStateOf("") }
+    val suggestions = listOf(
+        stringResource(LambingR.string.lambing_cause_starvation),
+        stringResource(LambingR.string.lambing_cause_hypothermia),
+        stringResource(LambingR.string.lambing_cause_dystocia),
+        stringResource(LambingR.string.lambing_cause_infection),
+        stringResource(LambingR.string.lambing_cause_predation),
+        stringResource(LambingR.string.lambing_cause_crushing),
+        stringResource(LambingR.string.lambing_cause_abandon),
+    )
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.lamb_death)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 DatePickerField(stringResource(R.string.label_date), date, { date = it }, allowFutureDates = false)
+                Text(
+                    stringResource(LambingR.string.lambing_cause_suggestions),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    suggestions.forEach { label ->
+                        AssistChip(onClick = { cause = label }, label = { Text(label) })
+                    }
+                }
                 OutlinedTextField(cause, { cause = it }, label = { Text(stringResource(R.string.death_cause)) }, singleLine = true)
             }
         },

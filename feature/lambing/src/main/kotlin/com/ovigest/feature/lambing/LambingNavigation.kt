@@ -9,9 +9,22 @@ import kotlinx.serialization.Serializable
 @Serializable data object LambingRecordRoute
 @Serializable data class LambingDetailRoute(val kindlingId: String)
 
-fun NavGraphBuilder.lambingScreen(onKindlingClick: (String) -> Unit, onRecord: () -> Unit) {
+/**
+ * LOT L5 — [onOpenAnimal] : ouverture de la fiche animal (Cheptel) depuis l'onglet
+ * Brebis. Callback découplé : le module ne connaît aucune route d'un autre module,
+ * l'app fait la correspondance (pattern dashboard / flockScreen).
+ */
+fun NavGraphBuilder.lambingScreen(
+    onKindlingClick: (String) -> Unit,
+    onRecord: () -> Unit,
+    onOpenAnimal: (String) -> Unit,
+) {
     composable<LambingRoute> {
-        LambingListScreen(onKindlingClick = onKindlingClick, onRecord = onRecord)
+        LambingListScreen(
+            onKindlingClick = onKindlingClick,
+            onRecord = onRecord,
+            onOpenAnimal = onOpenAnimal,
+        )
     }
 }
 

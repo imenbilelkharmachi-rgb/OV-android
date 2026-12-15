@@ -26,12 +26,16 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,15 +54,60 @@ import com.ovigest.feature.lambing.R as LambingR
 import java.util.Locale
 
 /**
- * Liste des mises bas — LOT 3 : filtres, indicateurs de la sélection, performance par bélier.
- * Les cartes restent cliquables (détail) et le FAB de saisie est conservé à l'identique.
+ * Écran du module Agnelages.
+ * LOT 3 (conservé À L'IDENTIQUE dans l'onglet « Agnelages ») : filtres, indicateurs de la
+ * sélection, performance par bélier, cartes cliquables, FAB de saisie.
+ * LOT L5 (additif) : trois onglets de pilotage — Brebis (performance maternelle + fiche
+ * animal), Sevrage (échéancier + sevrage groupé multi-portées), Pertes (causes + difficulté).
+ * L'onglet survit à la rotation / au changement de langue (pattern EconomicsScreen).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LambingListScreen(
     onKindlingClick: (String) -> Unit,
     onRecord: () -> Unit,
+    onOpenAnimal: (String) -> Unit,
     viewModel: LambingListViewModel = hiltViewModel(),
+    pilotViewModel: LambingPilotViewModel = hiltViewModel(),
+) {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val titles = listOf(
+        R.string.kindlings,
+        LambingR.string.lambing_tab_ewes,
+        LambingR.string.lambing_tab_weaning,
+        LambingR.string.lambing_tab_losses,
+    )
+    val effectiveTab = tab.coerceIn(0, titles.lastIndex)
+    val pilotState by pilotViewModel.state.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize()) {
+        ScrollableTabRow(selectedTabIndex = effectiveTab) {
+            titles.forEachIndexed { index, title ->
+                Tab(
+                    selected = effectiveTab == index,
+                    onClick = { tab = index },
+                    text = { Text(stringResource(title), maxLines = 1) },
+                )
+            }
+        }
+        when (effectiveTab) {
+            0 -> KindlingsTab(onKindlingClick, onRecord, viewModel)
+            1 -> LambingMothersTab(pilotState, pilotViewModel, onOpenAnimal)
+            2 -> LambingWeaningTab(pilotState, pilotViewModel, onKindlingClick)
+            else -> LambingLossesTab(pilotState, pilotViewModel)
+        }
+    }
+}
+
+/**
+ * Onglet historique — LOT 3 STRICTEMENT inchangé : filtres, indicateurs de la sélection,
+ * performance par bélier. Les cartes restent cliquables (détail) et le FAB de saisie est
+ * conservé à l'identique.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun KindlingsTab(
+    onKindlingClick: (String) -> Unit,
+    onRecord: () -> Unit,
+    viewModel: LambingListViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val locale = Locale.getDefault()

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT L5 : pilotage des agnelages (français). Fichier ADDITIF, chaînes indépendantes. -->
+<resources>
+    <!-- Onglets -->
+    <string name="lambing_tab_ewes">Brebis</string>
+    <string name="lambing_tab_weaning">Sevrage</string>
+    <string name="lambing_tab_losses">Pertes</string>
+    <!-- Onglet Brebis -->
+    <string name="lambing_mothers_hint">Performance maternelle sur la période choisie : prolificité, sevrage et poids réellement pesés. Le taux de sevrage ne porte que sur les portées ayant atteint l’âge cible.</string>
+    <string name="lambing_mothers_empty">Aucun agnelage sur cette période : aucune performance maternelle calculable.</string>
+    <string name="lambing_sort_weaned">Sevrés</string>
+    <string name="lambing_sort_kg">Kg sevrés</string>
+    <string name="lambing_sort_prolificacy">Prolificité</string>
+    <string name="lambing_weaning_rate">Taux de sevrage</string>
+    <string name="lambing_weaning_rate_cohort">%1$d portée(s) à l’âge</string>
+    <string name="lambing_total_weaned_kg">Kg d’agneaux sevrés (pesés)</string>
+    <string name="lambing_kg_per_kindling">Kg sevrés par agnelage</string>
+    <string name="lambing_mean_interval">Intervalle moyen entre agnelages</string>
+    <string name="lambing_last_kindling">Dernier agnelage</string>
+    <string name="lambing_open_fiche">Ouvrir la fiche animal</string>
+    <string name="lambing_ewe_left">Sortie du troupeau</string>
+    <string name="lambing_review_badge">À examiner</string>
+    <string name="lambing_review_hint">Repère indicatif « à examiner » : brebis vivante avec au moins 2 agnelages et (taux de sevrage &lt; 50 % sur les portées à l’âge ou prolificité &lt; 1,0). Ce n’est jamais une décision de réforme automatique.</string>
+    <!-- Onglet Sevrage -->
+    <string name="lambing_weaning_settings">Âge cible de sevrage</string>
+    <string name="lambing_weaning_age_label">Âge cible (jours)</string>
+    <string name="lambing_weaning_age_hint">Défaut 90 j (conduite pastorale, repères INRA/NRC du module Conseils). Adaptez à votre système (55–90 j selon l’alimentation). Champ vide = retour au défaut. Sevrer aussi sur le poids : ≈ 2,8 × le poids de naissance et ≥ 200 g/j de concentré consommé.</string>
+    <string name="lambing_weaning_age_default">Âge par défaut</string>
+    <string name="lambing_weaning_summary">Échéancier de sevrage</string>
+    <string name="lambing_count_overdue">À sevrer (âge atteint)</string>
+    <string name="lambing_count_soon">Bientôt (≤ 14 j)</string>
+    <string name="lambing_count_growing">En croissance</string>
+    <string name="lambing_count_total">Agneaux en cours</string>
+    <string name="lambing_weaning_hint">Agneaux vivants non sevrés, regroupés par portée. Le poids cible affiché est un repère indicatif (≈ 2,8 × naissance), jamais une mesure.</string>
+    <string name="lambing_select_due">Sélectionner à sevrer</string>
+    <string name="lambing_clear_selection">Tout désélectionner</string>
+    <string name="lambing_weaning_empty">Aucun agneau vivant à sevrer : tout est sevré ou décédé.</string>
+    <string name="lambing_open_kindling">Détail</string>
+    <string name="lambing_target_date">Cible :</string>
+    <string name="lambing_status_overdue">À sevrer</string>
+    <string name="lambing_status_soon">Bientôt</string>
+    <string name="lambing_status_growing">En croissance</string>
+    <string name="lambing_indicative_weight">Poids cible indicatif : %1$s kg</string>
+    <string name="lambing_wean_selection">Sevrer la sélection (%1$d)</string>
+    <string name="lambing_batch_confirm">Sevrer %1$d agneau(x) à la date du %2$s ? Le poids est optionnel : laissez vide si l’agneau n’a pas été pesé. Les agneaux déjà sevrés ou décédés sont ignorés.</string>
+    <string name="lambing_batch_weaned">%1$d agneau(x) sevré(s).</string>
+    <string name="lambing_error_no_selection">Sélectionnez au moins un agneau à sevrer.</string>
+    <string name="lambing_error_age_invalid">Âge cible invalide : entier entre 14 et 240 jours (ou vide pour le défaut).</string>
+    <!-- Onglet Pertes -->
+    <string name="lambing_losses_hint">Pertes de la cohorte née sur la période. Décès néonatal = 0–7 jours après la mise bas ; au-delà = décès tardif. Mort-nés et momifiés comptés à part.</string>
+    <string name="lambing_losses_empty">Aucune perte ni naissance sur cette période.</string>
+    <string name="lambing_late_deaths">Décès tardifs (&gt; 7 j)</string>
+    <string name="lambing_total_deaths">Décès totaux (agneaux nés vivants)</string>
+    <string name="lambing_causes_title">Causes de décès</string>
+    <string name="lambing_causes_empty">Aucun décès enregistré sur cette période.</string>
+    <string name="lambing_causes_hint">Renseignez la cause à chaque décès (causes suggérées dans le détail d’agnelage) : trois décès du même motif = audit colostrum, chaleur et surveillance.</string>
+    <string name="lambing_cause_unknown">Non renseignée</string>
+    <string name="lambing_cause_neonatal">dont 0–7 j : %1$d</string>
+    <string name="lambing_ease_title">Par difficulté d’agnelage</string>
+    <!-- Causes suggérées (dialogue de décès, référentiel conseils) -->
+    <string name="lambing_cause_suggestions">Causes fréquentes (touchez pour pré-remplir, modifiable) :</string>
+    <string name="lambing_cause_starvation">Faim / hypoglycémie</string>
+    <string name="lambing_cause_hypothermia">Hypothermie</string>
+    <string name="lambing_cause_dystocia">Dystocie</string>
+    <string name="lambing_cause_infection">Infection</string>
+    <string name="lambing_cause_predation">Prédation</string>
+    <string name="lambing_cause_crushing">Écrasement</string>
+    <string name="lambing_cause_abandon">Abandon</string>
+</resources>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT L5: lambing steering (English). ADDITIVE file, independent strings. -->
+<resources>
+    <string name="lambing_tab_ewes">Ewes</string>
+    <string name="lambing_tab_weaning">Weaning</string>
+    <string name="lambing_tab_losses">Losses</string>
+    <string name="lambing_mothers_hint">Maternal performance over the selected period: prolificacy, weaning and actually weighed weights. The weaning rate only covers litters that reached the target age.</string>
+    <string name="lambing_mothers_empty">No kindling in this period: no maternal performance computable.</string>
+    <string name="lambing_sort_weaned">Weaned</string>
+    <string name="lambing_sort_kg">Weaned kg</string>
+    <string name="lambing_sort_prolificacy">Prolificacy</string>
+    <string name="lambing_weaning_rate">Weaning rate</string>
+    <string name="lambing_weaning_rate_cohort">%1$d litter(s) of age</string>
+    <string name="lambing_total_weaned_kg">Kg of weaned lambs (weighed)</string>
+    <string name="lambing_kg_per_kindling">Weaned kg per kindling</string>
+    <string name="lambing_mean_interval">Mean lambing interval</string>
+    <string name="lambing_last_kindling">Last kindling</string>
+    <string name="lambing_open_fiche">Open animal record</string>
+    <string name="lambing_ewe_left">Left the flock</string>
+    <string name="lambing_review_badge">Review</string>
+    <string name="lambing_review_hint">Indicative “review” flag: live ewe with at least 2 kindlings and (weaning rate &lt; 50% on litters of age or prolificacy &lt; 1.0). Never an automatic culling decision.</string>
+    <string name="lambing_weaning_settings">Target weaning age</string>
+    <string name="lambing_weaning_age_label">Target age (days)</string>
+    <string name="lambing_weaning_age_hint">Default 90 d (pastoral management, INRA/NRC references from the Advice module). Adapt to your system (55–90 d depending on feeding). Empty field = back to default. Also wean on weight: ≈ 2.8 × birth weight and ≥ 200 g/d of concentrate eaten.</string>
+    <string name="lambing_weaning_age_default">Default age</string>
+    <string name="lambing_weaning_summary">Weaning schedule</string>
+    <string name="lambing_count_overdue">To wean (age reached)</string>
+    <string name="lambing_count_soon">Soon (≤ 14 d)</string>
+    <string name="lambing_count_growing">Growing</string>
+    <string name="lambing_count_total">Lambs in progress</string>
+    <string name="lambing_weaning_hint">Live unweaned lambs, grouped by litter. The displayed target weight is an indicative reference (≈ 2.8 × birth), never a measurement.</string>
+    <string name="lambing_select_due">Select due lambs</string>
+    <string name="lambing_clear_selection">Clear selection</string>
+    <string name="lambing_weaning_empty">No live lamb to wean: everything is weaned or deceased.</string>
+    <string name="lambing_open_kindling">Detail</string>
+    <string name="lambing_target_date">Target:</string>
+    <string name="lambing_status_overdue">To wean</string>
+    <string name="lambing_status_soon">Soon</string>
+    <string name="lambing_status_growing">Growing</string>
+    <string name="lambing_indicative_weight">Indicative target weight: %1$s kg</string>
+    <string name="lambing_wean_selection">Wean selection (%1$d)</string>
+    <string name="lambing_batch_confirm">Wean %1$d lamb(s) on %2$s? Weight is optional: leave empty if the lamb was not weighed. Already weaned or deceased lambs are ignored.</string>
+    <string name="lambing_batch_weaned">%1$d lamb(s) weaned.</string>
+    <string name="lambing_error_no_selection">Select at least one lamb to wean.</string>
+    <string name="lambing_error_age_invalid">Invalid target age: whole number between 14 and 240 days (or empty for default).</string>
+    <string name="lambing_losses_hint">Losses of the cohort born in the period. Neonatal death = 0–7 days after kindling; beyond = late death. Stillborn and mummified counted separately.</string>
+    <string name="lambing_losses_empty">No loss or birth in this period.</string>
+    <string name="lambing_late_deaths">Late deaths (&gt; 7 d)</string>
+    <string name="lambing_total_deaths">Total deaths (lambs born alive)</string>
+    <string name="lambing_causes_title">Death causes</string>
+    <string name="lambing_causes_empty">No death recorded in this period.</string>
+    <string name="lambing_causes_hint">Record the cause at every death (suggested causes in the kindling detail): three deaths from the same cause = audit colostrum, warmth and monitoring.</string>
+    <string name="lambing_cause_unknown">Not recorded</string>
+    <string name="lambing_cause_neonatal">of which 0–7 d: %1$d</string>
+    <string name="lambing_ease_title">By lambing difficulty</string>
+    <string name="lambing_cause_suggestions">Common causes (tap to pre-fill, editable):</string>
+    <string name="lambing_cause_starvation">Starvation / hypoglycemia</string>
+    <string name="lambing_cause_hypothermia">Hypothermia</string>
+    <string name="lambing_cause_dystocia">Dystocia</string>
+    <string name="lambing_cause_infection">Infection</string>
+    <string name="lambing_cause_predation">Predation</string>
+    <string name="lambing_cause_crushing">Crushing</string>
+    <string name="lambing_cause_abandon">Abandonment</string>
+</resources>

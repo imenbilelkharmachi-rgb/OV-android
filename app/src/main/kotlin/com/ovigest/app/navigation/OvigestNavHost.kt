@@ -100,6 +100,9 @@ data object MoreRoute
  *
  * LOT CHEPTEL+ — animalDetailScreen reçoit onOpenAnimal : ouverture de la fiche d'un
  * descendant depuis l'onglet Généalogie (même route AnimalDetailRoute, launchSingleTop).
+ *
+ * LOT L5 AGNELAGE — lambingScreen reçoit onOpenAnimal : ouverture de la fiche animal
+ * depuis l'onglet Brebis (performance maternelle), même route AnimalDetailRoute.
  */
 @Composable
 fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
@@ -193,6 +196,9 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
             },
             onRecord = {
                 navController.navigate(LambingRecordRoute) { launchSingleTop = true }
+            },
+            onOpenAnimal = { animalId ->
+                navController.navigate(AnimalDetailRoute(animalId)) { launchSingleTop = true }
             },
         )
         lambingDetailScreen()

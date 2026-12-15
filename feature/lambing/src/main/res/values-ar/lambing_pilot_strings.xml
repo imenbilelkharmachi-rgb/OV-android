@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT L5 : pilotage des agnelages (arabe, RTL). Fichier ADDITIF. -->
+<resources>
+    <string name="lambing_tab_ewes">النعاج</string>
+    <string name="lambing_tab_weaning">الفطام</string>
+    <string name="lambing_tab_losses">الخسائر</string>
+    <string name="lambing_mothers_hint">أداء الأمهات خلال الفترة المختارة: الخصوبة والفطام والأوزان الموزونة فعليًا. معدل الفطام يشمل فقط البطون التي بلغت العمر المستهدف.</string>
+    <string name="lambing_mothers_empty">لا توجد ولادة في هذه الفترة: لا يمكن حساب أداء الأمهات.</string>
+    <string name="lambing_sort_weaned">مفطومون</string>
+    <string name="lambing_sort_kg">كغ مفطومة</string>
+    <string name="lambing_sort_prolificacy">الخصوبة</string>
+    <string name="lambing_weaning_rate">معدل الفطام</string>
+    <string name="lambing_weaning_rate_cohort">%1$d بطن بلغت العمر</string>
+    <string name="lambing_total_weaned_kg">كغ الحملان المفطومة (موزونة)</string>
+    <string name="lambing_kg_per_kindling">كغ مفطومة لكل ولادة</string>
+    <string name="lambing_mean_interval">متوسط الفاصل بين الولادات</string>
+    <string name="lambing_last_kindling">آخر ولادة</string>
+    <string name="lambing_open_fiche">فتح بطاقة الحيوان</string>
+    <string name="lambing_ewe_left">خرجت من القطيع</string>
+    <string name="lambing_review_badge">للفحص</string>
+    <string name="lambing_review_hint">مؤشر إرشادي «للفحص»: نعجة حية لها ولادتان على الأقل و(معدل فطام &lt; 50٪ للبطون البالغة العمر أو خصوبة &lt; 1.0). ليس قرار استبعاد تلقائيًا أبدًا.</string>
+    <string name="lambing_weaning_settings">العمر المستهدف للفطام</string>
+    <string name="lambing_weaning_age_label">العمر المستهدف (أيام)</string>
+    <string name="lambing_weaning_age_hint">الافتراضي 90 يومًا (إدارة رعوية، مراجع INRA/NRC من وحدة النصائح). كيّفه حسب نظامك (55–90 يومًا حسب التغذية). حقل فارغ = العودة للافتراضي. افطم أيضًا حسب الوزن: ≈ 2.8 × وزن الميلاد و≥ 200 غ/يوم من العلف المركز.</string>
+    <string name="lambing_weaning_age_default">العمر الافتراضي</string>
+    <string name="lambing_weaning_summary">جدول الفطام</string>
+    <string name="lambing_count_overdue">للفطام (بلغ العمر)</string>
+    <string name="lambing_count_soon">قريبًا (≤ 14 ي)</string>
+    <string name="lambing_count_growing">في النمو</string>
+    <string name="lambing_count_total">حملان قيد المتابعة</string>
+    <string name="lambing_weaning_hint">حملان أحياء غير مفطومة، مجمّعة حسب البطن. الوزن المستهدف المعروض مرجع إرشادي (≈ 2.8 × الميلاد) وليس قياسًا.</string>
+    <string name="lambing_select_due">تحديد المستحق للفطام</string>
+    <string name="lambing_clear_selection">إلغاء التحديد</string>
+    <string name="lambing_weaning_empty">لا يوجد حمل حي للفطام: الكل مفطوم أو نافق.</string>
+    <string name="lambing_open_kindling">التفاصيل</string>
+    <string name="lambing_target_date">الهدف:</string>
+    <string name="lambing_status_overdue">للفطام</string>
+    <string name="lambing_status_soon">قريبًا</string>
+    <string name="lambing_status_growing">في النمو</string>
+    <string name="lambing_indicative_weight">الوزن المستهدف الإرشادي: %1$s كغ</string>
+    <string name="lambing_wean_selection">فطام المحدد (%1$d)</string>
+    <string name="lambing_batch_confirm">فطام %1$d حمل بتاريخ %2$s؟ الوزن اختياري: اتركه فارغًا إن لم يُوزن الحمل. يتم تجاهل الحملان المفطومة أو النافقة.</string>
+    <string name="lambing_batch_weaned">تم فطام %1$d حمل.</string>
+    <string name="lambing_error_no_selection">حدد حملًا واحدًا على الأقل للفطام.</string>
+    <string name="lambing_error_age_invalid">عمر مستهدف غير صالح: عدد صحيح بين 14 و240 يومًا (أو فارغ للافتراضي).</string>
+    <string name="lambing_losses_hint">خسائر الفوج المولود خلال الفترة. النفوق الوليدي = 0–7 أيام بعد الولادة؛ وما بعده نفوق متأخر. المواليد الموتى والمومياوات تُحسب منفصلة.</string>
+    <string name="lambing_losses_empty">لا خسائر ولا ولادات في هذه الفترة.</string>
+    <string name="lambing_late_deaths">نفوق متأخر (&gt; 7 ي)</string>
+    <string name="lambing_total_deaths">إجمالي النفوق (حملان مولودة حية)</string>
+    <string name="lambing_causes_title">أسباب النفوق</string>
+    <string name="lambing_causes_empty">لا نفوق مسجل في هذه الفترة.</string>
+    <string name="lambing_causes_hint">سجّل السبب عند كل نفوق (أسباب مقترحة في تفاصيل الولادة): ثلاثة نفوق بنفس السبب = تدقيق اللبأ والتدفئة والمراقبة.</string>
+    <string name="lambing_cause_unknown">غير مسجل</string>
+    <string name="lambing_cause_neonatal">منها 0–7 ي: %1$d</string>
+    <string name="lambing_ease_title">حسب صعوبة الولادة</string>
+    <string name="lambing_cause_suggestions">أسباب شائعة (المس للتعبئة، قابل للتعديل):</string>
+    <string name="lambing_cause_starvation">جوع / نقص سكر</string>
+    <string name="lambing_cause_hypothermia">انخفاض الحرارة</string>
+    <string name="lambing_cause_dystocia">عسر الولادة</string>
+    <string name="lambing_cause_infection">عدوى</string>
+    <string name="lambing_cause_predation">افتراس</string>
+    <string name="lambing_cause_crushing">سحق</string>
+    <string name="lambing_cause_abandon">هجر</string>
+</resources>

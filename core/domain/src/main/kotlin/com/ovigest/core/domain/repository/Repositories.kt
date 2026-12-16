@@ -313,6 +313,13 @@ interface InfrastructureRepository {
 
 interface AttachmentRepository {
     fun observeForOwner(ownerType: String, ownerId: String): Flow<List<Attachment>>
+    /**
+     * LOT RESSOURCES+ (additif) : TOUTES les pièces jointes actives, tous propriétaires
+     * confondus (exploitation, animaux, lots, emplacements, plans). La bibliothèque
+     * globale les affiche enfin toutes — auparavant seuls les fichiers FARM/FARM
+     * étaient visibles hors vue filtrée. Tombstones exclus (jamais les statistiques).
+     */
+    fun observeAll(): Flow<List<Attachment>>
     suspend fun getById(id: String): Attachment?
     suspend fun saveAttachment(attachment: Attachment): AppResult<Attachment>
     suspend fun deleteAttachment(id: String): AppResult<Unit>

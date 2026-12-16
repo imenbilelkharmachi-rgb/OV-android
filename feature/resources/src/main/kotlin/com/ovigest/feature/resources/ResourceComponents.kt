@@ -10,9 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -76,7 +82,60 @@ fun ownerTypeLabel(type: String): Int = when (type) {
     else -> R.string.resources_owner
 }
 
-/** Carte d'une ressource (lien / vidéo / lieu / note). URL et coordonnées affichées en LTR. */
+/** LOT RESSOURCES+ — libellé du tri sélectionné. */
+@StringRes
+fun sortLabel(sort: ResourceSort): Int = when (sort) {
+    ResourceSort.RECENT -> R.string.resources_sort_recent
+    ResourceSort.OLDEST -> R.string.resources_sort_oldest
+    ResourceSort.TITLE -> R.string.resources_sort_title
+    ResourceSort.KIND -> R.string.resources_sort_kind
+}
+
+/** LOT RESSOURCES+ — taille de fichier localisée (Ko/Mo ; remplace le « Ko » codé en dur). */
+@Composable
+fun storageSizeText(bytes: Long): String {
+    val locale = Locale.getDefault()
+    return if (bytes >= 1024L * 1024L) {
+        stringResource(R.string.resources_file_size_mb, Formatters.number(bytes / (1024.0 * 1024.0), locale, 1))
+    } else {
+        stringResource(R.string.resources_file_size_kb, Formatters.number(bytes / 1024.0, locale, 0))
+    }
+}
+
+/** LOT RESSOURCES+ — bouton favori commun (pattern ContextualAdviceCard : cœur plein/vide). */
+@Composable
+private fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit) {
+    IconButton(onClick = onToggle) {
+        Icon(
+            if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription = stringResource(
+                if (isFavorite) R.string.resources_favorite_remove else R.string.resources_favorite_add,
+            ),
+            tint = if (isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** LOT RESSOURCES+ — badges d'alerte doux (doublon / association supprimée), informationnels. */
+@Composable
+private fun LibraryBadges(isDuplicate: Boolean, isOrphan: Boolean) {
+    if (!isDuplicate && !isOrphan) return
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (isDuplicate) {
+            AssistChip(onClick = {}, label = { Text(stringResource(R.string.resources_duplicate_badge)) })
+        }
+        if (isOrphan) {
+            AssistChip(onClick = {}, label = { Text(stringResource(R.string.resources_orphan_badge)) })
+        }
+    }
+}
+
+/**
+ * Carte d'une ressource (lien / vidéo / lieu / note). URL et coordonnées affichées en LTR.
+ * LOT RESSOURCES+ : favori épinglable, badges doublon/orphelin, puce d'association
+ * cliquable (onOpenOwner non nul = navigation vers la fiche du propriétaire).
+ * Paramètres additifs avec défauts neutres : appelants historiques source-compatibles.
+ */
 @Composable
 fun ResourceCard(
     resource: Resource,
@@ -86,20 +145,42 @@ fun ResourceCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onNavigate: (() -> Unit)? = null,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+    isDuplicate: Boolean = false,
+    isOrphan: Boolean = false,
+    onOpenOwner: (() -> Unit)? = null,
 ) {
     val locale = Locale.getDefault()
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
-            Text(resource.title, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    resource.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (onToggleFavorite != null) {
+                    FavoriteButton(isFavorite, onToggleFavorite)
+                }
+            }
             Text(
                 buildString {
                     append(stringResource(kindLabel(resource.kind)))
-                    ownerLabel?.let { append(" · ").append(it) }
                     append(" · ").append(Formatters.date(resource.createdAt.atZone(ZoneId.systemDefault()).toLocalDate(), locale))
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (ownerLabel != null) {
+                AssistChip(
+                    onClick = { onOpenOwner?.invoke() },
+                    label = { Text(ownerLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
+            }
+            LibraryBadges(isDuplicate, isOrphan)
             resource.url?.let { url ->
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Text(
@@ -139,7 +220,11 @@ fun ResourceCard(
     }
 }
 
-/** Carte d'un fichier importé (table attachments). */
+/**
+ * Carte d'un fichier importé (table attachments).
+ * LOT RESSOURCES+ : favori, badges, puce d'association (vue globale), édition des
+ * métadonnées (nom + association) ; vignette photo et actions historiques conservées.
+ */
 @Composable
 fun AttachmentCard(
     attachment: Attachment,
@@ -147,6 +232,13 @@ fun AttachmentCard(
     onOpen: (File) -> Unit,
     onShare: (File) -> Unit,
     onDelete: () -> Unit,
+    ownerLabel: String? = null,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
+    isDuplicate: Boolean = false,
+    isOrphan: Boolean = false,
+    onOpenOwner: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
 ) {
     val locale = Locale.getDefault()
     ElevatedCard(Modifier.fillMaxWidth()) {
@@ -164,16 +256,29 @@ fun AttachmentCard(
                 Column(Modifier.weight(1f)) {
                     Text(attachment.fileName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${attachment.sizeBytes / 1024} Ko · " +
+                        storageSizeText(attachment.sizeBytes) + " · " +
                             Formatters.date(attachment.createdAt.atZone(ZoneId.systemDefault()).toLocalDate(), locale),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (onToggleFavorite != null) {
+                    FavoriteButton(isFavorite, onToggleFavorite)
+                }
             }
+            if (ownerLabel != null) {
+                AssistChip(
+                    onClick = { onOpenOwner?.invoke() },
+                    label = { Text(ownerLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                )
+            }
+            LibraryBadges(isDuplicate, isOrphan)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { file?.let(onOpen) }, enabled = file != null) { Text(stringResource(R.string.resources_open)) }
                 TextButton(onClick = { file?.let(onShare) }, enabled = file != null) { Text(stringResource(R.string.resources_share)) }
+                if (onEdit != null) {
+                    TextButton(onClick = onEdit) { Text(stringResource(DesignR.string.edit)) }
+                }
                 TextButton(onClick = onDelete) { Text(stringResource(DesignR.string.delete)) }
             }
         }
@@ -243,6 +348,73 @@ fun ResourceEditDialog(
                     onDismiss()
                 },
                 enabled = title.isNotBlank(),
+            ) { Text(stringResource(DesignR.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.cancel)) } },
+    )
+
+    if (showOwnerPicker) {
+        SelectorDialog(
+            title = stringResource(R.string.resources_owner),
+            options = ownerOptions.map { option -> option.key to (stringResource(ownerTypeLabel(option.type)) + " · " + option.label) },
+            selectedId = ownerType?.let { t -> ownerId?.let { i -> "$t:$i" } },
+            allowNone = true,
+            onSelect = { key ->
+                if (key == null) {
+                    ownerType = null
+                    ownerId = null
+                } else {
+                    val option = ownerOptions.firstOrNull { it.key == key }
+                    ownerType = option?.type
+                    ownerId = option?.id
+                }
+            },
+            onDismiss = { showOwnerPicker = false },
+        )
+    }
+}
+
+/**
+ * LOT RESSOURCES+ — édition des métadonnées d'un fichier : nom affiché + association.
+ * Le contenu physique n'est JAMAIS touché (relativePath/SHA-256/taille inchangés).
+ * « Aucune association » = exploitation générale (FARM/FARM, convention du module).
+ */
+@Composable
+fun AttachmentEditDialog(
+    initial: Attachment,
+    ownerOptions: List<ResourceOwnerDirectory.OwnerOption>,
+    ownerNames: Map<String, String>,
+    onSave: (String, String?, String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val isFarm = initial.ownerType == EntityTypes.FARM
+    var fileName by remember { mutableStateOf(initial.fileName) }
+    var ownerType by remember { mutableStateOf(if (isFarm) null else initial.ownerType) }
+    var ownerId by remember { mutableStateOf(if (isFarm) null else initial.ownerId) }
+    var showOwnerPicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.resources_file_edit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    fileName, { fileName = it },
+                    label = { Text(stringResource(R.string.resources_field_filename)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(onClick = { showOwnerPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    val label = ownerType?.let { t -> ownerId?.let { i -> ownerNames["$t:$i"] } }
+                        ?: stringResource(R.string.resources_owner_farm)
+                    Text(stringResource(R.string.resources_owner) + " : " + label)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(fileName, ownerType, ownerId); onDismiss() },
+                enabled = fileName.isNotBlank(),
             ) { Text(stringResource(DesignR.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(DesignR.string.cancel)) } },

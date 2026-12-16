@@ -459,6 +459,10 @@ class AttachmentRepositoryImpl @Inject constructor(
     override fun observeForOwner(ownerType: String, ownerId: String): Flow<List<Attachment>> =
         dao.observeForOwner(ownerType, ownerId).map { it.map(AttachmentEntity::toDomain) }
 
+    /** LOT RESSOURCES+ (additif) : vue globale réactive, tous propriétaires, tombstones exclus. */
+    override fun observeAll(): Flow<List<Attachment>> =
+        dao.observeAll().map { it.map(AttachmentEntity::toDomain) }
+
     override suspend fun getById(id: String): Attachment? = dao.getById(id)?.toDomain()
 
     override suspend fun saveAttachment(attachment: Attachment): AppResult<Attachment> = appResultOf {

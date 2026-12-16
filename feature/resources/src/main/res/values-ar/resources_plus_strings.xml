@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT RESSOURCES+ — الفرز، المفضلة، النظرة العامة، المكررات، تحرير الملفات (ملف إضافي). -->
+<resources>
+    <string name="resources_sort_label">الفرز</string>
+    <string name="resources_sort_recent">الأحدث أولاً</string>
+    <string name="resources_sort_oldest">الأقدم أولاً</string>
+    <string name="resources_sort_title">العنوان (أ→ي)</string>
+    <string name="resources_sort_kind">النوع</string>
+    <string name="resources_favorites_filter">المفضلة</string>
+    <string name="resources_favorite_add">إضافة إلى المفضلة</string>
+    <string name="resources_favorite_remove">إزالة من المفضلة</string>
+    <string name="resources_owner_filter">الربط</string>
+    <string name="resources_owner_filter_all">الكل</string>
+    <string name="resources_owner_farm">المزرعة (عام)</string>
+    <string name="resources_overview_title">نظرة عامة على المكتبة</string>
+    <string name="resources_overview_toggle">إظهار أو إخفاء النظرة العامة</string>
+    <string name="resources_overview_resources">%1$d موارد</string>
+    <string name="resources_overview_files">%1$d ملفات</string>
+    <string name="resources_overview_favorites">%1$d مفضلة</string>
+    <string name="resources_overview_recent">%1$d إضافات (30 يومًا)</string>
+    <string name="resources_overview_linked">%1$d مرتبطة</string>
+    <string name="resources_overview_duplicates">%1$d مكررات</string>
+    <string name="resources_overview_orphans">%1$d روابط محذوفة</string>
+    <string name="resources_overview_storage_label">مساحة الملفات</string>
+    <string name="resources_file_size_kb">%1$s ك.ب</string>
+    <string name="resources_file_size_mb">%1$s م.ب</string>
+    <string name="resources_duplicate_badge">مكرر</string>
+    <string name="resources_orphan_badge">ربط محذوف</string>
+    <string name="resources_no_results">لا توجد نتائج لهذه المرشحات.</string>
+    <string name="resources_file_edit">تحرير الملف</string>
+    <string name="resources_field_filename">اسم الملف</string>
+    <string name="resources_error_filename_required">اسم الملف مطلوب.</string>
+    <string name="resources_file_updated">تم تحديث الملف.</string>
+    <string name="resources_file_imported">تم استيراد الملف.</string>
+    <string name="resources_file_duplicate">الملف موجود بالفعل لهذا الربط: تم تجاهل الاستيراد.</string>
+    <string name="resources_saved">تم حفظ المورد.</string>
+    <string name="resources_deleted">تم حذف العنصر.</string>
+</resources>

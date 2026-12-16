@@ -10,6 +10,11 @@ import kotlinx.serialization.Serializable
  * LOT RESSOURCES — routes type-safe du module.
  * [ResourcesRoute] accepte un filtre propriétaire optionnel (animal, lot, emplacement, tâche) :
  * sans paramètre, la bibliothèque générale de l'exploitation est affichée.
+ *
+ * LOT RESSOURCES+ — resourcesScreen accepte onOpenOwner (navigation vers la fiche du
+ * propriétaire, câblée par l'app ; features découplées, pattern onOpenAnimal).
+ * Paramètre par défaut : aucun appelant existant n'est cassé. Routes et deep links
+ * STRICTEMENT inchangés.
  */
 @Serializable
 data class ResourcesRoute(val ownerType: String? = null, val ownerId: String? = null)
@@ -18,10 +23,10 @@ data class ResourcesRoute(val ownerType: String? = null, val ownerId: String? = 
 @Serializable
 data object ResourceSaveRoute
 
-fun NavGraphBuilder.resourcesScreen() {
+fun NavGraphBuilder.resourcesScreen(onOpenOwner: (String, String) -> Unit = { _, _ -> }) {
     composable<ResourcesRoute>(
         deepLinks = listOf(navDeepLink { uriPattern = DeepLinks.RESOURCES_PATTERN }),
-    ) { ResourcesScreen() }
+    ) { ResourcesScreen(onOpenOwner = onOpenOwner) }
 }
 
 fun NavGraphBuilder.resourceSaveScreen(onDone: () -> Unit) {

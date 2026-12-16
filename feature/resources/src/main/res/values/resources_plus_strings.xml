@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT RESSOURCES+ — tri, favoris, aperçu, doublons, édition de fichiers (fichier additif). -->
+<resources>
+    <string name="resources_sort_label">Tri</string>
+    <string name="resources_sort_recent">Plus récents</string>
+    <string name="resources_sort_oldest">Plus anciens</string>
+    <string name="resources_sort_title">Titre (A→Z)</string>
+    <string name="resources_sort_kind">Type</string>
+    <string name="resources_favorites_filter">Favoris</string>
+    <string name="resources_favorite_add">Ajouter aux favoris</string>
+    <string name="resources_favorite_remove">Retirer des favoris</string>
+    <string name="resources_owner_filter">Association</string>
+    <string name="resources_owner_filter_all">Toutes</string>
+    <string name="resources_owner_farm">Exploitation (général)</string>
+    <string name="resources_overview_title">Aperçu de la bibliothèque</string>
+    <string name="resources_overview_toggle">Afficher ou masquer l\'aperçu</string>
+    <string name="resources_overview_resources">%1$d ressources</string>
+    <string name="resources_overview_files">%1$d fichiers</string>
+    <string name="resources_overview_favorites">%1$d favoris</string>
+    <string name="resources_overview_recent">%1$d ajouts (30 j)</string>
+    <string name="resources_overview_linked">%1$d associés</string>
+    <string name="resources_overview_duplicates">%1$d doublons</string>
+    <string name="resources_overview_orphans">%1$d associations supprimées</string>
+    <string name="resources_overview_storage_label">Stockage des fichiers</string>
+    <string name="resources_file_size_kb">%1$s Ko</string>
+    <string name="resources_file_size_mb">%1$s Mo</string>
+    <string name="resources_duplicate_badge">Doublon</string>
+    <string name="resources_orphan_badge">Association supprimée</string>
+    <string name="resources_no_results">Aucun résultat pour ces filtres.</string>
+    <string name="resources_file_edit">Modifier le fichier</string>
+    <string name="resources_field_filename">Nom du fichier</string>
+    <string name="resources_error_filename_required">Le nom du fichier est obligatoire.</string>
+    <string name="resources_file_updated">Fichier mis à jour.</string>
+    <string name="resources_file_imported">Fichier importé.</string>
+    <string name="resources_file_duplicate">Fichier déjà présent pour cette association : import ignoré.</string>
+    <string name="resources_saved">Ressource enregistrée.</string>
+    <string name="resources_deleted">Élément supprimé.</string>
+</resources>

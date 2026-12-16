@@ -14,11 +14,19 @@ import javax.inject.Singleton
  * Annuaire des propriétaires possibles d'une ressource (animal, lot, emplacement, tâche).
  * Projection LECTURE SEULE des modules existants : aucune duplication de données,
  * aucune dépendance inter-features (les ports vivent dans core/domain).
+ *
+ * LOT RESSOURCES+ (additif) : [knownOwnerKeys] complète [options] pour l'audit
+ * d'associations orphelines. Différences volontaires et documentées :
+ * - animaux via observePedigreeLinks (TOUS les animaux, y compris supprimés logiquement :
+ *   une lignée n'est jamais cassée, une ressource liée à un animal vendu/mort/supprimé
+ *   logiquement n'est PAS orpheline) ;
+ * - plans NON filtrés sur active (un plan en pause existe toujours) ;
+ * - clé FARM incluse (les fichiers généraux ne sont jamais orphelins).
  */
 @Singleton
 class ResourceOwnerDirectory @Inject constructor(
-    flock: FlockRepository,
-    tasks: TaskAssistantRepository,
+    private val flock: FlockRepository,
+    private val tasks: TaskAssistantRepository,
 ) {
     data class OwnerOption(val type: String, val id: String, val label: String) {
         val key: String get() = "$type:$id"
@@ -47,4 +55,23 @@ class ResourceOwnerDirectory @Inject constructor(
     }
 
     val names: Flow<Map<String, String>> = options.map { list -> list.associate { it.key to it.label } }
+
+    /**
+     * LOT RESSOURCES+ — ensemble COMPLET des clés d'association existantes (« type:id »),
+     * pour l'audit d'orphelins (ResourceAnalytics.insights). Lecture seule, réactif.
+     */
+    val knownOwnerKeys: Flow<Set<String>> = combine(
+        flock.observePedigreeLinks(),
+        flock.observeLots(),
+        flock.observeLocations(),
+        tasks.observePlans(),
+    ) { animals, lots, locations, plans ->
+        buildSet {
+            add(ResourceFilters.FARM_KEY)
+            animals.forEach { add("${EntityTypes.ANIMAL}:${it.id}") }
+            lots.forEach { add("${EntityTypes.LOT}:${it.id}") }
+            locations.forEach { add("${EntityTypes.LOCATION}:${it.id}") }
+            plans.forEach { add("${TaskEntityTypes.PLAN}:${it.id}") }
+        }
+    }
 }

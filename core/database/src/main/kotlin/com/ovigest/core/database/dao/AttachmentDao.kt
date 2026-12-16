@@ -21,6 +21,10 @@ interface AttachmentDao {
     @Query("SELECT * FROM attachments WHERE ownerType = :ownerType AND ownerId = :ownerId AND deletedAt IS NULL ORDER BY createdAt DESC")
     fun observeForOwner(ownerType: String, ownerId: String): Flow<List<AttachmentEntity>>
 
+    /** LOT RESSOURCES+ (additif) : bibliothèque globale, tous propriétaires, tombstones exclus. */
+    @Query("SELECT * FROM attachments WHERE deletedAt IS NULL ORDER BY createdAt DESC")
+    fun observeAll(): Flow<List<AttachmentEntity>>
+
     @Query("SELECT * FROM attachments WHERE deletedAt IS NULL")
     suspend fun allActive(): List<AttachmentEntity>
 }

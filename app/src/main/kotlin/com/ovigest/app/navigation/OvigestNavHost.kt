@@ -94,6 +94,10 @@ data object MoreRoute
  * LOT RESSOURCES — resourcesScreen / resourceSaveScreen + entrée « Ressources liées »
  * depuis la fiche animal (callback mappé vers ResourcesRoute filtré, features découplées).
  *
+ * LOT RESSOURCES+ — resourcesScreen reçoit onOpenOwner : ouverture de la fiche animal
+ * depuis la puce d'association d'une ressource/fichier (même route AnimalDetailRoute,
+ * launchSingleTop). Les autres types de propriétaire restent affichés en libellé simple.
+ *
  * CENTRE DE RAPPORTS — reportsScreen reçoit onOpenReport (aperçu PDF intégré) ;
  * reportPreviewScreen est enregistré avec retour arrière. Le deep link ovigest://reports
  * et les raccourcis existants restent inchangés.
@@ -247,7 +251,14 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
         taskAssistantGraph(navController)
 
         // ── LOT RESSOURCES : bibliothèque + enregistrement d'un partage entrant ───
-        resourcesScreen()
+        // LOT RESSOURCES+ — puce d'association → fiche animal (autres types : libellé simple).
+        resourcesScreen(
+            onOpenOwner = { type, id ->
+                if (type == EntityTypes.ANIMAL) {
+                    navController.navigate(AnimalDetailRoute(id)) { launchSingleTop = true }
+                }
+            },
+        )
         resourceSaveScreen(onDone = { navController.popBackStack() })
 
         // ── Écran « Plus » (modules secondaires) ──────────────────────────────────

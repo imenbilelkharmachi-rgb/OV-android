@@ -2,20 +2,15 @@ package com.ovigest.feature.resources
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ovigest.core.common.id.EntityTypes
 import com.ovigest.core.common.id.newUuid
 import com.ovigest.core.common.interop.ExternalLinkKind
 import com.ovigest.core.common.interop.ExternalLinks
 import com.ovigest.core.common.interop.GeoLinks
 import com.ovigest.core.common.result.AppResult
 import com.ovigest.core.common.time.AppClock
-import com.ovigest.core.domain.model.Attachment
-import com.ovigest.core.domain.model.AttachmentKind
 import com.ovigest.core.domain.model.Resource
 import com.ovigest.core.domain.model.ResourceKind
-import com.ovigest.core.domain.repository.AttachmentRepository
 import com.ovigest.core.domain.repository.ResourceRepository
-import com.ovigest.core.storage.ImportedFileCopier
 import com.ovigest.core.storage.SharedDraft
 import com.ovigest.core.storage.SharedInbox
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,15 +25,20 @@ import javax.inject.Inject
 /**
  * Enregistrement d'un partage entrant : détecte le type (lien / vidéo YouTube / lieu GPS /
  * note / fichiers), pré-remplit les champs, puis enregistre la ressource et/ou importe les
- * fichiers via le pipeline attachments existant. Le brouillon n'est vidé qu'après succès.
+ * fichiers. Le brouillon n'est vidé qu'après succès.
+ *
+ * LOT RESSOURCES+ (G9) : l'import de fichiers passe par ResourceFileImporter — pipeline
+ * UNIQUE du module (copie bornée + SHA-256 + sync + dé-duplication). Un fichier déjà
+ * présent pour la même association est ignoré sans erreur (aucun doublon créé) ;
+ * les autres fichiers du partage continuent d'être traités. Détection, pré-remplissage,
+ * modes et API publique STRICTEMENT inchangés.
  */
 @HiltViewModel
 class ResourceSaveViewModel @Inject constructor(
     private val inbox: SharedInbox,
     private val resourceRepository: ResourceRepository,
-    private val attachmentRepository: AttachmentRepository,
     directory: ResourceOwnerDirectory,
-    private val fileCopier: ImportedFileCopier,
+    private val importer: ResourceFileImporter,
     private val clock: AppClock,
 ) : ViewModel() {
 
@@ -145,23 +145,14 @@ class ResourceSaveViewModel @Inject constructor(
                 }
             }
 
-            // 2) Fichiers joints (pipeline attachments existant : copie privée + SHA-256 + sync).
+            // 2) Fichiers joints — pipeline UNIQUE du module (dé-duplication incluse).
             val uris = draft?.uris.orEmpty()
             if (uris.isNotEmpty()) {
-                val targetType = ownerType ?: EntityTypes.FARM
-                val targetId = ownerId ?: EntityTypes.FARM
                 for (uri in uris.take(SharedInbox.MAX_FILES)) {
-                    when (val copied = fileCopier.import(uri)) {
-                        is AppResult.Success -> {
-                            val file = copied.data
-                            val attKind = if (file.mimeType?.startsWith("image/") == true) AttachmentKind.PHOTO else AttachmentKind.DOCUMENT
-                            val now = clock.now()
-                            val result = attachmentRepository.saveAttachment(
-                                Attachment(newUuid(), targetType, targetId, attKind, file.fileName, file.relativePath, file.mimeType, file.sizeBytes, file.sha256, now, now),
-                            )
-                            if (result is AppResult.Failure) { _errorKey.value = result.error.messageKey; ok = false }
-                        }
-                        is AppResult.Failure -> { _errorKey.value = copied.error.messageKey; ok = false }
+                    when (val outcome = importer.import(uri, ownerType, ownerId)) {
+                        is ResourceFileImporter.Outcome.Imported -> Unit
+                        is ResourceFileImporter.Outcome.Duplicate -> Unit // déjà présent : aucun doublon créé
+                        is ResourceFileImporter.Outcome.Failed -> { _errorKey.value = outcome.error.messageKey; ok = false }
                     }
                 }
             }

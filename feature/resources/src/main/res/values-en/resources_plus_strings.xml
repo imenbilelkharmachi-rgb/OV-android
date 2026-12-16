@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT RESSOURCES+ — sorting, favorites, overview, duplicates, file editing (additive file). -->
+<resources>
+    <string name="resources_sort_label">Sort</string>
+    <string name="resources_sort_recent">Newest first</string>
+    <string name="resources_sort_oldest">Oldest first</string>
+    <string name="resources_sort_title">Title (A→Z)</string>
+    <string name="resources_sort_kind">Type</string>
+    <string name="resources_favorites_filter">Favorites</string>
+    <string name="resources_favorite_add">Add to favorites</string>
+    <string name="resources_favorite_remove">Remove from favorites</string>
+    <string name="resources_owner_filter">Linked to</string>
+    <string name="resources_owner_filter_all">All</string>
+    <string name="resources_owner_farm">Farm (general)</string>
+    <string name="resources_overview_title">Library overview</string>
+    <string name="resources_overview_toggle">Show or hide the overview</string>
+    <string name="resources_overview_resources">%1$d resources</string>
+    <string name="resources_overview_files">%1$d files</string>
+    <string name="resources_overview_favorites">%1$d favorites</string>
+    <string name="resources_overview_recent">%1$d added (30 d)</string>
+    <string name="resources_overview_linked">%1$d linked</string>
+    <string name="resources_overview_duplicates">%1$d duplicates</string>
+    <string name="resources_overview_orphans">%1$d deleted links</string>
+    <string name="resources_overview_storage_label">File storage</string>
+    <string name="resources_file_size_kb">%1$s KB</string>
+    <string name="resources_file_size_mb">%1$s MB</string>
+    <string name="resources_duplicate_badge">Duplicate</string>
+    <string name="resources_orphan_badge">Deleted link</string>
+    <string name="resources_no_results">No results for these filters.</string>
+    <string name="resources_file_edit">Edit file</string>
+    <string name="resources_field_filename">File name</string>
+    <string name="resources_error_filename_required">A file name is required.</string>
+    <string name="resources_file_updated">File updated.</string>
+    <string name="resources_file_imported">File imported.</string>
+    <string name="resources_file_duplicate">File already present for this link: import skipped.</string>
+    <string name="resources_saved">Resource saved.</string>
+    <string name="resources_deleted">Item deleted.</string>
+</resources>

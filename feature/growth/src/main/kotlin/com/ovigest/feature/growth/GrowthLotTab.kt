@@ -1,6 +1,7 @@
 package com.ovigest.feature.growth
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -61,10 +62,18 @@ import java.util.Locale
  * LOT G1/G2 — onglet Lot : sélecteur, KPI de pilotage (homogénéité, retardataires,
  * prêts-à-vendre, retard de pesée), feuille de pesée de session, IC estimatif.
  * Toutes les valeurs proviennent de l'état réactif ; un dénominateur nul reste « — ».
+ *
+ * LOT G5 (additif) : poids vif cumulé des animaux pesés (argument de négociation) et
+ * fenêtre de vente ≤ 30 j avec date prévisionnelle PAR animal ; toucher une ligne
+ * ouvre la fiche animal (onglet Animal recentré via [onOpenAnimal]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun GrowthLotTab(state: GrowthUiState, viewModel: GrowthViewModel) {
+internal fun GrowthLotTab(
+    state: GrowthUiState,
+    viewModel: GrowthViewModel,
+    onOpenAnimal: (String) -> Unit = {},
+) {
     val locale = Locale.getDefault()
     var lotPicker by remember { mutableStateOf(false) }
     var sessionOpen by remember { mutableStateOf(false) }
@@ -86,6 +95,10 @@ internal fun GrowthLotTab(state: GrowthUiState, viewModel: GrowthViewModel) {
                         InfoRow(
                             stringResource(R.string.growth_lot_mean_weight),
                             summary.meanLatestWeightKg?.let { Formatters.number(it, locale, 1) + " kg" } ?: "—",
+                        )
+                        InfoRow(
+                            stringResource(R.string.growth_lot_total_weight),
+                            summary.totalLatestWeightKg?.let { Formatters.number(it, locale, 1) + " kg" } ?: "—",
                         )
                         InfoRow(
                             stringResource(R.string.growth_lot_mean_gmq),
@@ -144,6 +157,43 @@ internal fun GrowthLotTab(state: GrowthUiState, viewModel: GrowthViewModel) {
                 item {
                     SectionTitle(stringResource(R.string.growth_lot_ready))
                     GrowthLotTable(summary.ready, state.codes, locale)
+                }
+            }
+            if (summary.readySoon.isNotEmpty()) {
+                item {
+                    SectionTitle(stringResource(R.string.growth_lot_sale_window))
+                    Text(
+                        stringResource(R.string.growth_lot_sale_window_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ElevatedCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            summary.readySoon.forEach { row ->
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOpenAnimal(row.animalId) }
+                                        .padding(vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        state.codes[row.animalId] ?: row.animalId.take(8),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    Text(
+                                        stringResource(
+                                            R.string.growth_lot_sale_window_row,
+                                            Formatters.number(row.latestWeightKg ?: 0.0, locale, 1),
+                                            Formatters.number(row.targetWeightKg, locale, 1),
+                                            row.forecastSaleDate?.let { Formatters.date(it, locale) } ?: "—",
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
             item {

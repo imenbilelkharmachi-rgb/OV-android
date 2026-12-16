@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT G1/G2/G3/G4 Growth & Body condition: independent module strings (English). -->
+<!-- LOT G1/G2/G3/G4/G5 Growth & Body condition: independent module strings (English). -->
 <resources>
     <string name="growth_tab_targets">Targets</string>
     <string name="growth_lot_select">Select a lot to drive weighing, sorting and sale.</string>
@@ -123,4 +123,38 @@
     <string name="bcs_status_in_band">Within target</string>
     <string name="bcs_status_above">Too fat</string>
     <string name="bcs_status_unknown">Not assessed</string>
+    <!-- LOT G5: Heart-girth weight estimate + sale window -->
+    <string name="growth_barymetry_button">Estimate without a scale</string>
+    <string name="growth_barymetry_title">Heart-girth weight estimate</string>
+    <string name="growth_barymetry_hint">Measure the heart girth with a tape just behind the shoulders (4th rib), animal standing, tape snug without squeezing. The result is ESTIMATED (± model error), never a measured weighing.</string>
+    <string name="growth_barymetry_girth">Heart girth (cm)</string>
+    <string name="growth_barymetry_model_title">Documented model</string>
+    <string name="growth_barymetry_model_fat">Fat-tailed (ICARDA 2021)</string>
+    <string name="growth_barymetry_model_hair">Hair ewe (Chay-Canul 2019)</string>
+    <string name="growth_barymetry_model_range">Validated range: %1$s – %2$s cm</string>
+    <string name="growth_barymetry_result">Estimated weight</string>
+    <string name="growth_barymetry_band">Interval: %1$s – %2$s kg (≈ ±%3$s %%)</string>
+    <string name="growth_barymetry_source_fat">Fat-tailed sheep, lambs and young stock — Log10(LW) = 0.408 + 0.015 × HG; 95th-percentile error 6.3% (Wamatu &amp; Alkhtib 2021, ICARDA).</string>
+    <string name="growth_barymetry_source_hair">Adult hair-type ewes, non-pregnant non-lactating — LW = −47.97 + 1.07 × HG; error ≈ 9.3% (Chay-Canul et al. 2019).</string>
+    <string name="growth_barymetry_save">Save as estimated weighing</string>
+    <string name="growth_barymetry_saved">Estimated weighing recorded.</string>
+    <string name="growth_barymetry_note">Heart-girth estimate: girth %1$s cm · %2$s</string>
+    <string name="growth_barymetry_calibration_title">Calibration (optional)</string>
+    <string name="growth_barymetry_calibration_hint">Equations are breed-type specific. If you know the true weight (scale) for this girth, calibrate: a local correction factor will apply to future estimates.</string>
+    <string name="growth_barymetry_measured">Known true weight (kg)</string>
+    <string name="growth_barymetry_calibrate">Calibrate</string>
+    <string name="growth_barymetry_calibrated_badge">Calibrated</string>
+    <string name="growth_barymetry_calibration_factor">Correction factor</string>
+    <string name="growth_barymetry_calibration_ref">Reference: %1$s kg at %2$s cm (%3$s)</string>
+    <string name="growth_barymetry_calibration_reset">Reset calibration</string>
+    <string name="growth_barymetry_calibration_reset_done">Calibration reset.</string>
+    <string name="growth_barymetry_calibrated">Calibration recorded.</string>
+    <string name="growth_barymetry_last_measured">Last measured weight: %1$s kg (%2$s)</string>
+    <string name="growth_error_girth_invalid">Invalid heart girth: enter a positive number (cm).</string>
+    <string name="growth_error_girth_range">Heart girth outside the model’s validated range: switch model or weigh the animal.</string>
+    <string name="growth_error_calibration_range">Gap between true weight and estimate too large (factor outside 0.70 – 1.40): check the measurement and the model.</string>
+    <string name="growth_lot_total_weight">Cumulated live weight (weighed)</string>
+    <string name="growth_lot_sale_window">Sale window (≤ 30 d)</string>
+    <string name="growth_lot_sale_window_hint">Forecast date to reach the market weight (ADG of the last two weighings, horizon ≤ 60 d). Tap an animal to open its record.</string>
+    <string name="growth_lot_sale_window_row">%1$s kg → %2$s kg on %3$s</string>
 </resources>

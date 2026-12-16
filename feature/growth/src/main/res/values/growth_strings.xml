@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT G1/G2/G3/G4 Croissance & État corporel : chaînes INDÉPENDANTES du module (français). -->
+<!-- LOT G1/G2/G3/G4/G5 Croissance & État corporel : chaînes INDÉPENDANTES du module (français). -->
 <resources>
     <string name="growth_tab_targets">Objectifs</string>
     <!-- Lot -->
@@ -131,4 +131,38 @@
     <string name="bcs_status_in_band">Dans la cible</string>
     <string name="bcs_status_above">Trop gras</string>
     <string name="bcs_status_unknown">Non évalué</string>
+    <!-- LOT G5 : Barymétrie (poids sans balance) + fenêtre de vente -->
+    <string name="growth_barymetry_button">Estimer sans balance</string>
+    <string name="growth_barymetry_title">Barymétrie — poids sans balance</string>
+    <string name="growth_barymetry_hint">Mesurez le tour de poitrine avec un mètre ruban, juste derrière les épaules (4e côte), animal debout, ruban ajusté sans serrer. Le résultat est ESTIMÉ (± erreur du modèle), jamais une pesée mesurée.</string>
+    <string name="growth_barymetry_girth">Tour de poitrine (cm)</string>
+    <string name="growth_barymetry_model_title">Modèle documenté</string>
+    <string name="growth_barymetry_model_fat">Queue grasse (ICARDA 2021)</string>
+    <string name="growth_barymetry_model_hair">Brebis poil (Chay-Canul 2019)</string>
+    <string name="growth_barymetry_model_range">Plage validée : %1$s – %2$s cm</string>
+    <string name="growth_barymetry_result">Poids estimé</string>
+    <string name="growth_barymetry_band">Intervalle : %1$s – %2$s kg (≈ ±%3$s %%)</string>
+    <string name="growth_barymetry_source_fat">Moutons à queue grasse, agneaux et jeunes — Log10(PV) = 0,408 + 0,015 × PT ; erreur 95e percentile 6,3 % (Wamatu &amp; Alkhtib 2021, ICARDA).</string>
+    <string name="growth_barymetry_source_hair">Brebis adultes de type poil, non gestantes non allaitantes — PV = −47,97 + 1,07 × PT ; erreur ≈ 9,3 % (Chay-Canul et al. 2019).</string>
+    <string name="growth_barymetry_save">Enregistrer comme pesée estimée</string>
+    <string name="growth_barymetry_saved">Pesée estimée enregistrée.</string>
+    <string name="growth_barymetry_note">Barymétrie : tour de poitrine %1$s cm · %2$s</string>
+    <string name="growth_barymetry_calibration_title">Étalonnage (optionnel)</string>
+    <string name="growth_barymetry_calibration_hint">Les équations sont spécifiques au type racial. Si vous connaissez le poids réel (balance) pour ce tour de poitrine, étalonnez : un facteur correctif local sera appliqué aux prochaines estimations.</string>
+    <string name="growth_barymetry_measured">Poids réel connu (kg)</string>
+    <string name="growth_barymetry_calibrate">Étalonner</string>
+    <string name="growth_barymetry_calibrated_badge">Étalonné</string>
+    <string name="growth_barymetry_calibration_factor">Facteur correctif</string>
+    <string name="growth_barymetry_calibration_ref">Référence : %1$s kg pour %2$s cm (%3$s)</string>
+    <string name="growth_barymetry_calibration_reset">Réinitialiser l’étalonnage</string>
+    <string name="growth_barymetry_calibration_reset_done">Étalonnage réinitialisé.</string>
+    <string name="growth_barymetry_calibrated">Étalonnage enregistré.</string>
+    <string name="growth_barymetry_last_measured">Dernière pesée mesurée : %1$s kg (%2$s)</string>
+    <string name="growth_error_girth_invalid">Tour de poitrine invalide : saisissez un nombre positif (cm).</string>
+    <string name="growth_error_girth_range">Tour de poitrine hors plage validée du modèle : changez de modèle ou pesez l’animal.</string>
+    <string name="growth_error_calibration_range">Écart trop grand entre poids réel et estimation (facteur hors 0,70 – 1,40) : vérifiez la mesure et le modèle.</string>
+    <string name="growth_lot_total_weight">Poids vif cumulé (pesés)</string>
+    <string name="growth_lot_sale_window">Fenêtre de vente (≤ 30 j)</string>
+    <string name="growth_lot_sale_window_hint">Date prévisionnelle d’atteinte du poids commercial (GMQ des deux dernières pesées, horizon ≤ 60 j). Touchez un animal pour ouvrir sa fiche.</string>
+    <string name="growth_lot_sale_window_row">%1$s kg → %2$s kg le %3$s</string>
 </resources>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT G1/G2/G3/G4 Croissance & État corporel : chaînes indépendantes (arabe, RTL). -->
+<!-- LOT G1/G2/G3/G4/G5 Croissance & État corporel : chaînes indépendantes (arabe, RTL). -->
 <resources>
     <string name="growth_tab_targets">الأهداف</string>
     <string name="growth_lot_select">اختر مجموعة لقيادة الوزن والفرز والبيع.</string>
@@ -123,4 +123,38 @@
     <string name="bcs_status_in_band">ضمن الهدف</string>
     <string name="bcs_status_above">سمينة جدًا</string>
     <string name="bcs_status_unknown">غير مُقيّمة</string>
+    <!-- LOT G5 : القياس المحيطي (الوزن دون ميزان) + نافذة البيع -->
+    <string name="growth_barymetry_button">تقدير الوزن دون ميزان</string>
+    <string name="growth_barymetry_title">القياس المحيطي — الوزن دون ميزان</string>
+    <string name="growth_barymetry_hint">قِس محيط الصدر بشريط قياس خلف الكتفين مباشرة (الضلعة الرابعة)، والحيوان واقف، والشريط مشدود برفق. النتيجة تقديرية (± هامش خطأ النموذج) وليست وزنًا مقاسًا.</string>
+    <string name="growth_barymetry_girth">محيط الصدر (سم)</string>
+    <string name="growth_barymetry_model_title">النموذج الموثّق</string>
+    <string name="growth_barymetry_model_fat">دهنية الذيل (ICARDA 2021)</string>
+    <string name="growth_barymetry_model_hair">نعجة شعرية (Chay-Canul 2019)</string>
+    <string name="growth_barymetry_model_range">النطاق المُتحقق منه: %1$s – %2$s سم</string>
+    <string name="growth_barymetry_result">الوزن المقدّر</string>
+    <string name="growth_barymetry_band">المجال: %1$s – %2$s كغ (≈ ±%3$s %%)</string>
+    <string name="growth_barymetry_source_fat">أغنام دهنية الذيل، الحملان واليافع — Log10(الوزن) = 0.408 + 0.015 × المحيط؛ خطأ المئين 95 = 6.3 % (Wamatu &amp; Alkhtib 2021، ICARDA).</string>
+    <string name="growth_barymetry_source_hair">نعاج بالغة شعرية، غير حوامل وغير مرضعة — الوزن = −47.97 + 1.07 × المحيط؛ الخطأ ≈ 9.3 % (Chay-Canul et al. 2019).</string>
+    <string name="growth_barymetry_save">حفظ كوزن تقديري</string>
+    <string name="growth_barymetry_saved">تم تسجيل الوزن التقديري.</string>
+    <string name="growth_barymetry_note">قياس محيطي: محيط الصدر %1$s سم · %2$s</string>
+    <string name="growth_barymetry_calibration_title">المعايرة (اختياري)</string>
+    <string name="growth_barymetry_calibration_hint">المعادلات خاصة بالنمط السلالي. إذا كنت تعرف الوزن الحقيقي (ميزان) لهذا المحيط، عايِر: سيُطبّق معامل تصحيح محلي على التقديرات القادمة.</string>
+    <string name="growth_barymetry_measured">الوزن الحقيقي المعروف (كغ)</string>
+    <string name="growth_barymetry_calibrate">معايرة</string>
+    <string name="growth_barymetry_calibrated_badge">مُعاير</string>
+    <string name="growth_barymetry_calibration_factor">معامل التصحيح</string>
+    <string name="growth_barymetry_calibration_ref">المرجع: %1$s كغ عند %2$s سم (%3$s)</string>
+    <string name="growth_barymetry_calibration_reset">إعادة ضبط المعايرة</string>
+    <string name="growth_barymetry_calibration_reset_done">تمت إعادة ضبط المعايرة.</string>
+    <string name="growth_barymetry_calibrated">تم تسجيل المعايرة.</string>
+    <string name="growth_barymetry_last_measured">آخر وزن مقاس: %1$s كغ (%2$s)</string>
+    <string name="growth_error_girth_invalid">محيط صدر غير صالح: أدخل عددًا موجبًا (سم).</string>
+    <string name="growth_error_girth_range">محيط الصدر خارج النطاق المُتحقق منه للنموذج: غيّر النموذج أو زِن الحيوان.</string>
+    <string name="growth_error_calibration_range">فارق كبير بين الوزن الحقيقي والتقدير (المعامل خارج 0.70 – 1.40): تحقق من القياس والنموذج.</string>
+    <string name="growth_lot_total_weight">الوزن الحي التراكمي (الموزونة)</string>
+    <string name="growth_lot_sale_window">نافذة البيع (≤ 30 ي)</string>
+    <string name="growth_lot_sale_window_hint">التاريخ المتوقع لبلوغ الوزن التجاري (نمو آخر وزنين، أفق ≤ 60 ي). المس حيوانًا لفتح بطاقته.</string>
+    <string name="growth_lot_sale_window_row">%1$s كغ ← %2$s كغ في %3$s</string>
 </resources>

@@ -32,10 +32,13 @@ import com.ovigest.core.domain.usecase.AddWeighingUseCase
 import com.ovigest.core.zootech.BcsAnimalSnapshot
 import com.ovigest.core.zootech.BcsGroupSummary
 import com.ovigest.core.zootech.BodyConditionMetrics
+import com.ovigest.core.zootech.GirthModel
 import com.ovigest.core.zootech.GrowthMetrics
 import com.ovigest.core.zootech.GrowthSummary
 import com.ovigest.core.zootech.ValueKind
+import com.ovigest.core.zootech.WeightEstimation
 import com.ovigest.core.zootech.WeightPoint
+import com.ovigest.core.zootech.ZootechResult
 import com.ovigest.core.zootech.toWeightPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -102,6 +105,25 @@ data class GrowthUiState(
 )
 
 /**
+ * LOT G5 — état de la barymétrie (flux ADDITIF, séparé de l'état principal).
+ * [model] : modèle documenté choisi (défaut moteur FAT_TAILED) ; [calibrationFactor]
+ * borné par le moteur (1,0 = non étalonné) ; [calibrated] = un étalonnage daté existe.
+ * [lastMeasuredKg]/[lastMeasuredDate] : dernière pesée MESURÉE de l'animal sélectionné
+ * (repère honnête pour l'étalonnage, jamais une estimation).
+ */
+data class BarymetryUiState(
+    val model: GirthModel = GirthModel.FAT_TAILED,
+    val calibrationFactor: Double = 1.0,
+    val calibrationDate: LocalDate? = null,
+    val calibrationRefKg: Double? = null,
+    val calibrationGirthCm: Double? = null,
+    val lastMeasuredKg: Double? = null,
+    val lastMeasuredDate: LocalDate? = null,
+) {
+    val calibrated: Boolean get() = calibrationDate != null
+}
+
+/**
  * LOT G1/G2/G3 — ViewModel Croissance.
  *
  * 1. Quatre onglets : Animal (historique conservé), Lot (session + pilotage), État corporel
@@ -122,6 +144,15 @@ data class GrowthUiState(
  *    que le calculateur de besoins Nutrition) ;
  *  - saisie individuelle + session de lot (une écriture transactionnelle PAR animal, échec
  *    partiel honnête et relançable), édition et suppression logique via BodyConditionRepository.
+ *
+ * LOT G5 (additif, aucune signature existante modifiée) :
+ *  - flux `barymetry` : modèle + étalonnage persistés LOCALEMENT (GrowthPreferences,
+ *    pattern LambingPreferences) + dernière pesée mesurée de l'animal sélectionné ;
+ *  - étalonnage gardé par le moteur pur WeightEstimation (facteur borné 0,70–1,40,
+ *    plage de PT validée par modèle, jamais d'extrapolation) ;
+ *  - saveEstimatedWeighing : MÊME pipeline d'écriture que les pesées manuelles
+ *    (AddWeighingUseCase : validation + changelog + événement), kind ESTIMATED forcé,
+ *    note de traçabilité fournie par l'UI. Aucune duplication du chemin d'écriture.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -135,6 +166,7 @@ class GrowthViewModel @Inject constructor(
     nutritionRepository: NutritionRepository,
     domainRepository: DashboardDomainRepository,
     private val addWeighingUseCase: AddWeighingUseCase,
+    private val preferences: GrowthPreferences,
     private val clock: AppClock,
 ) : ViewModel() {
 
@@ -323,6 +355,106 @@ class GrowthViewModel @Inject constructor(
             messageKey = loc.messageKey, messageArgs = loc.messageArgs,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GrowthUiState())
+
+    // ==================== LOT G5 : barymétrie (additif) ====================
+
+    /**
+     * Flux barymétrie : préférences locales + dernière pesée MESURÉE de l'animal
+     * sélectionné. Résolution défensive (pattern EconomicsViewModel.planning) :
+     * modèle inconnu → défaut moteur ; facteur corrompu/hors bornes → 1,0 ;
+     * date ISO invalide → null. Aucune valeur inventée n'est jamais appliquée.
+     */
+    val barymetry: StateFlow<BarymetryUiState> = combine(
+        preferences.snapshot,
+        selectedAnimal,
+        allWeighings,
+    ) { snap, animalId, weighings ->
+        val model = snap.girthModel
+            ?.let { name -> runCatching { GirthModel.valueOf(name) }.getOrNull() }
+            ?: GirthModel.FAT_TAILED
+        val factor = snap.calibrationFactor?.takeIf {
+            it.isFinite() &&
+                it >= WeightEstimation.MIN_CALIBRATION_FACTOR &&
+                it <= WeightEstimation.MAX_CALIBRATION_FACTOR
+        } ?: 1.0
+        val calibrationDate = snap.calibrationDateIso
+            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val lastMeasured = weighings
+            .filter {
+                it.deletedAt == null && it.animalId == animalId &&
+                    it.kind == WeightKind.MEASURED && it.weightKg > 0.0
+            }
+            .sortedWith(compareBy({ it.weighingDate }, { it.createdAt }))
+            .lastOrNull()
+        BarymetryUiState(
+            model = model,
+            calibrationFactor = factor,
+            calibrationDate = calibrationDate,
+            calibrationRefKg = snap.calibrationRefKg?.takeIf { it.isFinite() && it > 0.0 },
+            calibrationGirthCm = snap.calibrationGirthCm?.takeIf { it.isFinite() && it > 0.0 },
+            lastMeasuredKg = lastMeasured?.weightKg,
+            lastMeasuredDate = lastMeasured?.weighingDate,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BarymetryUiState())
+
+    /** Choix du modèle documenté (persisté localement, applicable aux prochaines estimations). */
+    fun setGirthModel(model: GirthModel) {
+        viewModelScope.launch { preferences.setGirthModel(model.name) }
+    }
+
+    /**
+     * Étalonnage : facteur = poids réel / estimation BRUTE du modèle courant.
+     * Gardes PRÉCISES : PT invalide → erreur de saisie ; PT hors plage validée →
+     * erreur de plage ; facteur hors [0,70 ; 1,40] → erreur d'étalonnage (le moteur
+     * refuse, rien n'est persisté). La référence (kg, cm, date) est tracée.
+     */
+    fun calibrateBarymetry(girthText: String, measuredText: String) {
+        val girth = BarymetryLogic.parseGirth(girthText)
+        if (girth == null) { fail("growth_error_girth_invalid"); return }
+        val measured = BarymetryLogic.parseMeasuredWeight(measuredText)
+        if (measured == null) { fail("error_weight_positive"); return }
+        val model = barymetry.value.model
+        if (girth < model.minGirthCm || girth > model.maxGirthCm) { fail("growth_error_girth_range"); return }
+        val result = WeightEstimation.calibrationFactor(measured, girth, model)
+        if (result !is ZootechResult.Calculated) { fail("growth_error_calibration_range"); return }
+        val factor = result.value
+        viewModelScope.launch {
+            val day = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+            preferences.setCalibration(factor, day.toString(), measured, girth)
+            local.update { it.copy(messageKey = "growth_barymetry_calibrated", messageArgs = emptyList()) }
+        }
+    }
+
+    /** Retour au modèle source non étalonné (le choix du modèle est conservé). */
+    fun resetBarymetryCalibration() {
+        viewModelScope.launch {
+            preferences.clearCalibration()
+            local.update { it.copy(messageKey = "growth_barymetry_calibration_reset", messageArgs = emptyList()) }
+        }
+    }
+
+    /**
+     * Enregistrement d'une pesée ESTIMÉE (barymétrie) : MÊME use case transactionnel
+     * que les pesées manuelles (validation + changelog + événement), kind ESTIMATED
+     * forcé, note de traçabilité (méthode + PT + modèle) fournie par l'UI.
+     * Poids déjà arrondi au 0,1 kg par BarymetryLogic (précision honnête du modèle).
+     */
+    fun saveEstimatedWeighing(date: LocalDate, weightKg: Double, stage: WeightStage, notes: String) {
+        val animalId = selectedAnimal.value
+        if (animalId == null) { fail("error_weighing_target"); return }
+        val today = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+        if (date.isAfter(today)) { fail("error_date_future"); return }
+        if (!weightKg.isFinite() || weightKg <= 0.0) { fail("error_weight_positive"); return }
+        viewModelScope.launch {
+            val now = clock.now()
+            when (val result = addWeighingUseCase(
+                Weighing(newUuid(), animalId, null, date, weightKg, WeightKind.ESTIMATED, stage, notes.trim().ifBlank { null }, now, now, null),
+            )) {
+                is AppResult.Failure -> fail(result.error.messageKey)
+                is AppResult.Success -> local.update { it.copy(messageKey = "growth_barymetry_saved", messageArgs = emptyList()) }
+            }
+        }
+    }
 
     // ==================== Sélections & session ====================
     fun select(id: String?) { savedStateHandle[KEY_ANIMAL] = id }

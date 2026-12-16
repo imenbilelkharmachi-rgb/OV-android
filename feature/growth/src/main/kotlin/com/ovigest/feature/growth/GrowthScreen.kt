@@ -57,11 +57,13 @@ import java.time.LocalDate
 import java.util.Locale
 
 /**
- * LOT G1/G2/G3/G4 — module Croissance & État corporel : quatre onglets (Animal, Lot,
+ * LOT G1/G2/G3/G4/G5 — module Croissance & État corporel : quatre onglets (Animal, Lot,
  * État corporel, Objectifs). L'onglet Animal conserve TOUTES les fonctions historiques
  * (sélecteur, synthèse, courbe, ajout/suppression de pesée) et ajoute : notes, avertissement
  * doublon-jour, confirmation de suppression, édition (G3), encart objectif + GMQ requis (G2),
  * overlay courbe (G2). L'onglet État corporel (G4) ajoute la NEC sans toucher aux trois autres.
+ * G5 : estimation du poids SANS balance (barymétrie, modèles documentés + étalonnage)
+ * et fenêtre de vente du lot (dates prévisionnelles cliquables → fiche animal).
  */
 @Composable
 fun GrowthScreen(viewModel: GrowthViewModel = hiltViewModel()) {
@@ -97,7 +99,7 @@ fun GrowthScreen(viewModel: GrowthViewModel = hiltViewModel()) {
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         when (effectiveTab) {
             0 -> GrowthAnimalTab(state, viewModel, onOpenTargets = { tab = 3 })
-            1 -> GrowthLotTab(state, viewModel)
+            1 -> GrowthLotTab(state, viewModel, onOpenAnimal = { id -> viewModel.select(id); tab = 0 })
             2 -> BodyConditionTab(state, viewModel)
             else -> GrowthTargetsTab(state, viewModel)
         }
@@ -113,8 +115,10 @@ private fun GrowthAnimalTab(
     onOpenTargets: () -> Unit,
 ) {
     val locale = Locale.getDefault()
+    val barymetry by viewModel.barymetry.collectAsStateWithLifecycle()
     var animalPicker by remember { mutableStateOf(false) }
     var addingWeighing by remember { mutableStateOf(false) }
+    var barymetryOpen by remember { mutableStateOf(false) }
     var editingWeighing by remember { mutableStateOf<Weighing?>(null) }
     var deletingWeighing by remember { mutableStateOf<Weighing?>(null) }
 
@@ -221,6 +225,9 @@ private fun GrowthAnimalTab(
                 Button(onClick = { addingWeighing = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(DesignR.string.growth_add_weighing))
                 }
+                OutlinedButton(onClick = { barymetryOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.growth_barymetry_button))
+                }
             }
             if (state.weighings.isEmpty()) {
                 item { EmptyText(stringResource(DesignR.string.growth_weighings_empty)) }
@@ -268,6 +275,9 @@ private fun GrowthAnimalTab(
             },
             onDismiss = { addingWeighing = false; editingWeighing = null },
         )
+    }
+    if (barymetryOpen) {
+        BarymetryDialog(state, barymetry, viewModel) { barymetryOpen = false }
     }
     deletingWeighing?.let { weighing ->
         ConfirmDialog(

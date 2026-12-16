@@ -23,7 +23,12 @@ data class TargetProgress(
     val alert: Boolean,
 )
 
-/** Ligne de pilotage d'un animal du lot (tri / vente / retard). */
+/**
+ * Ligne de pilotage d'un animal du lot (tri / vente / retard).
+ * LOT G5 (additif) : [forecastSaleDate] expose la date prévisionnelle d'atteinte du
+ * poids commercial (déjà calculée pour readySoon, désormais conservée) ; null =
+ * non prévisible (jamais pesé, GMQ ≤ 0, une seule pesée, horizon > 60 j, déjà prêt).
+ */
 data class LotAnimalRow(
     val animalId: String,
     val latestWeightKg: Double?,
@@ -35,8 +40,15 @@ data class LotAnimalRow(
     val readySoon: Boolean,
     val stale: Boolean,
     val laggard: Boolean,
+    val forecastSaleDate: LocalDate? = null,
 )
 
+/**
+ * LOT G5 (additif) : [readySoon] = liste des animaux prêts sous ≤ 30 j, triée par date
+ * prévisionnelle puis code (le compteur historique [readySoonCount] est conservé à
+ * l'identique) ; [totalLatestWeightKg] = somme des derniers poids des animaux pesés
+ * (null si aucun pesé — jamais de total inventé), argument de négociation du lot.
+ */
 data class LotSummary(
     val animalCount: Int,
     val weighedCount: Int,
@@ -49,6 +61,8 @@ data class LotSummary(
     val stale: List<LotAnimalRow>,
     val ready: List<LotAnimalRow>,
     val readySoonCount: Int,
+    val readySoon: List<LotAnimalRow> = emptyList(),
+    val totalLatestWeightKg: Double? = null,
     val defaultTargetUsed: Boolean,
     val rows: List<LotAnimalRow>,
 )
@@ -76,6 +90,11 @@ data class LotFcr(
  *   homogénéité ±20 % et queue de lot < 80 % du poids médian (growth.lot_homogeneity),
  *   écart objectif > 10 % à mi-parcours (growth.target_by_age),
  *   retard de pesée > 30 j (aligné DashboardIntelligence.STALE_WEIGHING_DAYS).
+ *
+ * LOT G5 (additif, sémantiques historiques strictement préservées) : la prévision
+ * de date de vente calculée pour readySoon est exposée par animal (forecastSaleDate),
+ * la liste readySoon est triée par date, et le poids vif cumulé des animaux pesés
+ * est fourni (totalLatestWeightKg). Aucune signature existante modifiée.
  */
 internal object GrowthAnalytics {
     const val HOMOGENEITY_BAND = 0.20
@@ -176,10 +195,14 @@ internal object GrowthAnalytics {
             if (userTarget == null) defaultUsed = true
             val target = userTarget ?: GrowthMetrics.DEFAULT_COMMERCIAL_WEIGHT_KG
             val ready = latest != null && latest.weightKg >= target
-            val readySoon = !ready && latest != null &&
+            // G5 : la prévision (déjà calculée pour readySoon) est CONSERVÉE et exposée.
+            // Sémantique readySoon strictement identique à l'historique.
+            val forecast = if (!ready && latest != null) {
                 GrowthMetrics.forecastCommercialWeightDate(
                     points.map { it.toWeightPoint() }, target, SALE_FORECAST_HORIZON_DAYS,
-                ).valueOrNull()?.let { !it.isAfter(today.plusDays(SALE_SOON_DAYS)) } == true
+                ).valueOrNull()
+            } else null
+            val readySoon = forecast != null && !forecast.isAfter(today.plusDays(SALE_SOON_DAYS))
             val stale = latest == null ||
                 latest.weighingDate.isBefore(today.minusDays(DashboardIntelligence.STALE_WEIGHING_DAYS))
             LotAnimalRow(
@@ -193,6 +216,7 @@ internal object GrowthAnalytics {
                 readySoon = readySoon,
                 stale = stale,
                 laggard = false,
+                forecastSaleDate = forecast,
             )
         }
         val weighed = rows.mapNotNull { it.latestWeightKg }
@@ -217,6 +241,9 @@ internal object GrowthAnalytics {
             stale = withLaggard.filter { it.stale }.sortedBy { it.animalId },
             ready = withLaggard.filter { it.ready }.sortedByDescending { it.latestWeightKg ?: 0.0 },
             readySoonCount = withLaggard.count { it.readySoon },
+            readySoon = withLaggard.filter { it.readySoon }
+                .sortedWith(compareBy({ it.forecastSaleDate }, { it.animalId })),
+            totalLatestWeightKg = weighed.takeIf { it.isNotEmpty() }?.sum(),
             defaultTargetUsed = defaultUsed,
             rows = withLaggard.sortedWith(
                 compareBy({ it.latestWeightKg == null }, { it.latestWeightKg ?: Double.MAX_VALUE }, { it.animalId }),

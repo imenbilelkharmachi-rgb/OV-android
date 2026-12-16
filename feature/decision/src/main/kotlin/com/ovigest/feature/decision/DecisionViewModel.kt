@@ -20,6 +20,7 @@ import com.ovigest.core.domain.repository.NutritionRepository
 import com.ovigest.core.domain.repository.ProductionRepository
 import com.ovigest.core.domain.repository.ReproductionRepository
 import com.ovigest.core.domain.repository.SettingsRepository
+import com.ovigest.core.domain.repository.TaskAssistantRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,6 +65,7 @@ class DecisionViewModel @Inject constructor(
     productionRepository: ProductionRepository,
     settingsRepository: SettingsRepository,
     bodyConditionRepository: BodyConditionRepository,
+    taskAssistantRepository: TaskAssistantRepository,
     private val clock: AppClock,
     @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -147,6 +149,18 @@ class DecisionViewModel @Inject constructor(
 
     private val econ = combine(economicsRepository.observeTransactions(), productionRepository.observeAllMilk()) { t, m -> EconData(t, m) }
 
+    // ---- LOT DECISION+ : plans/occurrences de l'Assistant tâches + emplacements (dédup, programme, stockage) ----
+    private data class TaskData(
+        val plans: List<com.ovigest.core.domain.model.TaskPlan>,
+        val occurrences: List<com.ovigest.core.domain.model.TaskOccurrence>,
+        val locations: List<com.ovigest.core.domain.model.FarmLocation>,
+    )
+
+    private val occurrences = day.flatMapLatest { d -> taskAssistantRepository.observeOccurrences(d.minusDays(30), d.plusDays(7)) }
+    private val tasks = combine(
+        taskAssistantRepository.observePlans(), occurrences, flockRepository.observeLocations(),
+    ) { p, o, l -> TaskData(p, o, l) }
+
     private data class Selection(val today: LocalDate, val filter: AnimalClass?, val query: String)
     private val selection = combine(day, classFilter, search) { d, f, q -> Selection(d, f, q) }
 
@@ -155,12 +169,13 @@ class DecisionViewModel @Inject constructor(
         val health: HealthData, val nutrition: NutritionData, val econ: EconData,
         val weighings: List<com.ovigest.core.domain.model.Weighing>,
         val targets: List<com.ovigest.core.domain.model.GrowthTarget>, val selection: Selection,
+        val tasks: TaskData,
     )
 
     val state: StateFlow<DecisionUiState> = combine(
         combine(flockRepository.observeAnimals(), refs, repro, health, nutrition) { animals, r, rp, h, n -> RawPart1(animals, r, rp, h, n) },
-        combine(econ, domainRepository.observeAllWeighings(), growthRepository.observeAllTargets(), selection) { e, w, t, s -> RawPart2(e, w, t, s) },
-    ) { p1, p2 -> Raw(p1.animals, p1.refs, p1.repro, p1.health, p1.nutrition, p2.econ, p2.weighings, p2.targets, p2.selection) }
+        combine(econ, domainRepository.observeAllWeighings(), growthRepository.observeAllTargets(), selection, tasks) { e, w, t, s, k -> RawPart2(e, w, t, s, k) },
+    ) { p1, p2 -> Raw(p1.animals, p1.refs, p1.repro, p1.health, p1.nutrition, p2.econ, p2.weighings, p2.targets, p2.selection, p2.tasks) }
         .mapLatest { raw ->
             val report = DecisionEngine.analyze(
                 DecisionInput(
@@ -175,6 +190,7 @@ class DecisionViewModel @Inject constructor(
                     distributions = raw.nutrition.distributions, transactions = raw.econ.transactions,
                     milkRecords = raw.econ.milk, currency = raw.refs.currency, country = raw.refs.country,
                     milkEnabled = raw.refs.milkEnabled, bcsScores = raw.nutrition.bcsScores, feedstuffs = raw.nutrition.feedstuffs,
+                    taskPlans = raw.tasks.plans, taskOccurrences = raw.tasks.occurrences, locations = raw.tasks.locations,
                 ),
             )
             DecisionUiState(report, raw.selection.filter, raw.selection.query, loading = false)
@@ -190,6 +206,7 @@ class DecisionViewModel @Inject constructor(
     private data class RawPart2(
         val econ: EconData, val weighings: List<com.ovigest.core.domain.model.Weighing>,
         val targets: List<com.ovigest.core.domain.model.GrowthTarget>, val selection: Selection,
+        val tasks: TaskData,
     )
 
     fun setClassFilter(value: AnimalClass?) = classFilter.update { if (it == value) null else value }

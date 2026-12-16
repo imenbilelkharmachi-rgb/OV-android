@@ -7,7 +7,6 @@ import com.ovigest.core.domain.model.PregnancyResult
 import com.ovigest.core.domain.model.QuarantineStatus
 import com.ovigest.core.domain.model.Sex
 import com.ovigest.core.domain.model.TransactionType
-import com.ovigest.core.zootech.BodyConditionMetrics
 import com.ovigest.core.zootech.DashboardIntelligence
 import com.ovigest.core.zootech.EconomicsMetrics
 import com.ovigest.core.zootech.GeneticsMetrics
@@ -139,7 +138,14 @@ object DecisionEngine {
 
         val evaluations = alive.map { AnimalScoring.evaluate(it, ctx) }
             .sortedWith(compareByDescending<AnimalEvaluation> { it.globalScore ?: -1.0 }.thenBy { it.code })
-        val recommendations = ActionPlanner.plan(input, evaluations, ctx)
+        val baseRecommendations = ActionPlanner.plan(input, evaluations, ctx)
+
+        // ---- LOT DECISION+ : rations par groupe, plan alimentaire, programme & routines ----
+        val groupRations = RationAdvisor.advise(input, alive, lateGestationIds)
+        val feedPlan = FeedInventoryPlanner.plan(input, groupRations)
+        val extraRecommendations =
+            FeedInventoryPlanner.recommendations(input, feedPlan) + RationAdvisor.recommendations(input, groupRations)
+        val organized = TaskProgramPlanner.organize(input, baseRecommendations + extraRecommendations)
 
         // ---- KPIs ----
         val cycles = eweCycles.values.filter { it.exposed > 0 }
@@ -210,9 +216,17 @@ object DecisionEngine {
             meanBcs = meanBcs, thinPercent = thinPercent, weanedKgPerEweExposed = weanedKgPerEwe,
             numericalProductivityPercent = numericalProd, milkAvgLitersPerDay = milkAvg,
             youngMeanScore = youngMean, adultMeanScore = adultMean,
+            feedAutonomyDays = feedPlan.minAutonomyDays,
+            dailyFeedCostProjected = feedPlan.herdDailyFeedCost,
+            waterLitersPerDay = feedPlan.waterLitersPerDay,
         )
 
-        return DecisionReport(today, evaluations, recommendations, kpis, herdGaps, input.currency)
+        return DecisionReport(
+            today = today, evaluations = evaluations, recommendations = organized.recommendations,
+            kpis = kpis, herdGapKeys = herdGaps, currency = input.currency,
+            feedPlan = feedPlan, groupRations = groupRations,
+            program = organized.program, routines = organized.routines,
+        )
     }
 
     /**

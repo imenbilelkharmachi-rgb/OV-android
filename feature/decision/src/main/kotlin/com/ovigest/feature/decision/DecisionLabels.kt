@@ -11,7 +11,14 @@ import com.ovigest.core.decision.DecisionHorizon
 import com.ovigest.core.decision.DecisionPriority
 import com.ovigest.core.decision.DecisionSourceIds
 import com.ovigest.core.decision.EvidenceLevel
+import com.ovigest.core.decision.GroupStage
+import com.ovigest.core.decision.MaterialKind
 import com.ovigest.core.decision.NegativeSignal
+import com.ovigest.core.decision.RationIssue
+import com.ovigest.core.decision.RoutineCadence
+import com.ovigest.core.decision.StockRiskKind
+import com.ovigest.core.domain.model.AnimalCategory
+import com.ovigest.core.domain.model.FeedCategory
 
 data class ActionTexts(@StringRes val title: Int, @StringRes val why: Int, @StringRes val benefit: Int, @StringRes val risk: Int)
 
@@ -62,6 +69,17 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     ActionKind.DATA_PEDIGREE -> ActionTexts(R.string.dec_dpedigree_t, R.string.dec_dpedigree_w, R.string.dec_dpedigree_b, R.string.dec_dpedigree_r)
     ActionKind.DATA_REPRO -> ActionTexts(R.string.dec_drepro_t, R.string.dec_drepro_w, R.string.dec_drepro_b, R.string.dec_drepro_r)
     ActionKind.DATA_ECON -> ActionTexts(R.string.dec_decon_t, R.string.dec_decon_w, R.string.dec_decon_b, R.string.dec_decon_r)
+    // ---- LOT DECISION+ ----
+    ActionKind.STOCK_ORDER -> ActionTexts(R.string.decplus_order_t, R.string.decplus_order_w, R.string.decplus_order_b, R.string.decplus_order_r)
+    ActionKind.STOCK_OVERSTOCK -> ActionTexts(R.string.decplus_overstock_t, R.string.decplus_overstock_w, R.string.decplus_overstock_b, R.string.decplus_overstock_r)
+    ActionKind.STORAGE_CHECK -> ActionTexts(R.string.decplus_storage_t, R.string.decplus_storage_w, R.string.decplus_storage_b, R.string.decplus_storage_r)
+    ActionKind.RATION_IMBALANCE -> ActionTexts(R.string.decplus_imbalance_t, R.string.decplus_imbalance_w, R.string.decplus_imbalance_b, R.string.decplus_imbalance_r)
+    ActionKind.RATION_TRANSITION -> ActionTexts(R.string.decplus_transition_t, R.string.decplus_transition_w, R.string.decplus_transition_b, R.string.decplus_transition_r)
+    ActionKind.WATER_SUPPLY -> ActionTexts(R.string.decplus_water_t, R.string.decplus_water_w, R.string.decplus_water_b, R.string.decplus_water_r)
+    ActionKind.DATA_FEED_PRICES -> ActionTexts(R.string.decplus_dprices_t, R.string.decplus_dprices_w, R.string.decplus_dprices_b, R.string.decplus_dprices_r)
+    ActionKind.DATA_FEED_ANALYSIS -> ActionTexts(R.string.decplus_danalysis_t, R.string.decplus_danalysis_w, R.string.decplus_danalysis_b, R.string.decplus_danalysis_r)
+    ActionKind.DATA_STOCK_USAGE -> ActionTexts(R.string.decplus_dusage_t, R.string.decplus_dusage_w, R.string.decplus_dusage_b, R.string.decplus_dusage_r)
+    ActionKind.DATA_EXPIRY -> ActionTexts(R.string.decplus_dexpiry_t, R.string.decplus_dexpiry_w, R.string.decplus_dexpiry_b, R.string.decplus_dexpiry_r)
 }
 
 @StringRes internal fun DecisionHorizon.label(): Int = when (this) {
@@ -164,6 +182,14 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     "herd_gap_bcs" -> R.string.dec_herdgap_bcs
     "herd_gap_milk" -> R.string.dec_herdgap_milk
     "herd_gap_pedigree" -> R.string.dec_herdgap_pedigree
+    "gap_group_weight" -> R.string.decplus_gap_weight
+    "gap_feed_prices" -> R.string.decplus_gap_prices
+    "gap_feed_minerals" -> R.string.decplus_gap_minerals
+    "gap_stock_usage" -> R.string.decplus_gap_usage
+    "gap_expiry" -> R.string.decplus_gap_expiry
+    "gap_storage" -> R.string.decplus_gap_storage
+    "gap_stock_for_ration" -> R.string.decplus_gap_stockration
+    "gap_ration_no_feed" -> R.string.decplus_gap_nofeed
     else -> R.string.dec_gap_other
 }
 
@@ -176,6 +202,121 @@ internal fun DecisionDomain.target(): DecisionTarget = when (this) {
     DecisionDomain.ECONOMICS -> DecisionTarget.ECONOMICS
     DecisionDomain.MANAGEMENT -> DecisionTarget.FLOCK
     DecisionDomain.DATA -> DecisionTarget.FLOCK
+}
+
+// ================= LOT DECISION+ : libellés =================
+
+@StringRes internal fun MaterialKind.label(): Int = when (this) {
+    MaterialKind.WEIGHING_SCALE -> R.string.decplus_mat_scale
+    MaterialKind.SYRINGE -> R.string.decplus_mat_syringe
+    MaterialKind.VACCINE_COOLER -> R.string.decplus_mat_cooler
+    MaterialKind.DEWORMER -> R.string.decplus_mat_dewormer
+    MaterialKind.FEC_KIT -> R.string.decplus_mat_feckit
+    MaterialKind.DISINFECTANT -> R.string.decplus_mat_disinfectant
+    MaterialKind.LAMBING_KIT -> R.string.decplus_mat_lambingkit
+    MaterialKind.FEED_SCALE -> R.string.decplus_mat_feedscale
+    MaterialKind.WATER_TROUGH -> R.string.decplus_mat_trough
+    MaterialKind.SHADE -> R.string.decplus_mat_shade
+    MaterialKind.RECORDS -> R.string.decplus_mat_records
+    MaterialKind.GLOVES -> R.string.decplus_mat_gloves
+    MaterialKind.SCANNER -> R.string.decplus_mat_scanner
+    MaterialKind.MINERAL_BLOCK -> R.string.decplus_mat_mineral
+    MaterialKind.TRANSPORT -> R.string.decplus_mat_transport
+    MaterialKind.EAR_TAG -> R.string.decplus_mat_eartag
+}
+
+@StringRes internal fun RoutineCadence.label(): Int = when (this) {
+    RoutineCadence.DAILY -> R.string.decplus_cad_daily
+    RoutineCadence.WEEKLY -> R.string.decplus_cad_weekly
+    RoutineCadence.MONTHLY -> R.string.decplus_cad_monthly
+    RoutineCadence.QUARTERLY -> R.string.decplus_cad_quarterly
+    RoutineCadence.SEMIANNUAL -> R.string.decplus_cad_semiannual
+    RoutineCadence.ANNUAL -> R.string.decplus_cad_annual
+    RoutineCadence.SEASONAL -> R.string.decplus_cad_seasonal
+}
+
+@StringRes internal fun routineTitle(key: String): Int = when (key) {
+    "flock_water" -> R.string.decplus_rt_water
+    "flock_fence" -> R.string.decplus_rt_fence
+    "nutrition_ration" -> R.string.decplus_rt_ration
+    "sync_check" -> R.string.decplus_rt_sync
+    "nutrition_stock" -> R.string.decplus_rt_stock
+    "growth_weigh" -> R.string.decplus_rt_weigh
+    "economics_review" -> R.string.decplus_rt_econ
+    "reports_register" -> R.string.decplus_rt_reports
+    "repro_bcs" -> R.string.decplus_rt_bcs
+    "health_deworm" -> R.string.decplus_rt_deworm
+    "infra_clean" -> R.string.decplus_rt_clean
+    "flock_hoof" -> R.string.decplus_rt_hoof
+    "backup_restoretest" -> R.string.decplus_rt_backup
+    "health_vaccine" -> R.string.decplus_rt_vaccine
+    "growth_scale" -> R.string.decplus_rt_scalecal
+    "lambing_prep" -> R.string.decplus_rt_lambprep
+    "lambing_kit" -> R.string.decplus_rt_lambkit
+    else -> R.string.decplus_task_generic
+}
+
+@StringRes internal fun GroupStage.label(): Int = when (this) {
+    GroupStage.MAINTENANCE -> R.string.decplus_stage_maintenance
+    GroupStage.EARLY_GESTATION -> R.string.decplus_stage_earlygest
+    GroupStage.LATE_GESTATION -> R.string.decplus_stage_lategest
+    GroupStage.LACTATION -> R.string.decplus_stage_lactation
+    GroupStage.GROWTH -> R.string.decplus_stage_growth
+    GroupStage.FATTENING -> R.string.decplus_stage_fattening
+    GroupStage.RAM_MAINTENANCE -> R.string.decplus_stage_ram
+    GroupStage.RAM_MATING -> R.string.decplus_stage_rammating
+}
+
+@StringRes internal fun RationIssue.label(): Int = when (this) {
+    RationIssue.ENERGY_DEFICIT -> R.string.decplus_issue_energydef
+    RationIssue.ENERGY_EXCESS -> R.string.decplus_issue_energyexc
+    RationIssue.PROTEIN_DEFICIT -> R.string.decplus_issue_protdef
+    RationIssue.PROTEIN_EXCESS -> R.string.decplus_issue_protext
+    RationIssue.CA_P_RATIO_LOW -> R.string.decplus_issue_caplow
+    RationIssue.CA_P_RATIO_HIGH -> R.string.decplus_issue_caphigh
+    RationIssue.CALCIUM_DEFICIT -> R.string.decplus_issue_cadef
+    RationIssue.PHOSPHORUS_DEFICIT -> R.string.decplus_issue_pdef
+    RationIssue.MINERAL_DATA_MISSING -> R.string.decplus_issue_mineralmissing
+    RationIssue.DM_INTAKE_EXCEEDED -> R.string.decplus_issue_intake
+    RationIssue.NO_FORAGE -> R.string.decplus_issue_noforage
+    RationIssue.TRANSITION_NEEDED -> R.string.decplus_issue_transition
+}
+
+@StringRes internal fun StockRiskKind.label(): Int = when (this) {
+    StockRiskKind.RUNOUT -> R.string.decplus_risk_runout
+    StockRiskKind.LOW -> R.string.decplus_risk_low
+    StockRiskKind.OVERSTOCK -> R.string.decplus_risk_overstock
+    StockRiskKind.STAGNANT -> R.string.decplus_risk_stagnant
+    StockRiskKind.EXPIRY_UNKNOWN -> R.string.decplus_risk_expiry
+    StockRiskKind.STORAGE_UNKNOWN -> R.string.decplus_risk_storage
+}
+
+@StringRes internal fun feedCategoryLabel(category: FeedCategory): Int = when (category) {
+    FeedCategory.ENERGY -> R.string.decplus_feedcat_energy
+    FeedCategory.PROTEIN -> R.string.decplus_feedcat_protein
+    FeedCategory.FORAGE -> R.string.decplus_feedcat_forage
+    FeedCategory.BYPRODUCT -> R.string.decplus_feedcat_byproduct
+    FeedCategory.MINERAL -> R.string.decplus_feedcat_mineral
+    FeedCategory.OTHER -> R.string.decplus_feedcat_other
+}
+
+@StringRes internal fun animalCategoryLabel(category: AnimalCategory): Int = when (category) {
+    AnimalCategory.BREEDING_EWE -> R.string.decplus_cat_ewe
+    AnimalCategory.RAM -> R.string.decplus_cat_ram
+    AnimalCategory.EWE_LAMB -> R.string.decplus_cat_ewelamb
+    AnimalCategory.RAM_LAMB -> R.string.decplus_cat_ramlamb
+    AnimalCategory.LAMB -> R.string.decplus_cat_lamb
+    AnimalCategory.GROWING -> R.string.decplus_cat_growing
+    AnimalCategory.FATTENING -> R.string.decplus_cat_fattening
+}
+
+@StringRes internal fun taskStatusLabel(key: String): Int = when (key) {
+    "planned" -> R.string.decplus_status_planned
+    "in_progress" -> R.string.decplus_status_in_progress
+    "done" -> R.string.decplus_status_done
+    "skipped" -> R.string.decplus_status_skipped
+    "overdue" -> R.string.decplus_status_overdue
+    else -> R.string.decplus_status_planned
 }
 
 internal object DecisionReferences {

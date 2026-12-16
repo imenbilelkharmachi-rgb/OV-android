@@ -29,8 +29,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -75,8 +75,11 @@ fun DecisionScreen(
                 Text(stringResource(R.string.dec_method_button))
             }
         }
-        TabRow(selectedTabIndex = tab) {
-            listOf(R.string.dec_tab_actions, R.string.dec_tab_ranking, R.string.dec_tab_synthesis).forEachIndexed { index, res ->
+        ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+            listOf(
+                R.string.decplus_tab_program, R.string.dec_tab_actions, R.string.decplus_tab_feed,
+                R.string.dec_tab_ranking, R.string.dec_tab_synthesis,
+            ).forEachIndexed { index, res ->
                 Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(res)) })
             }
         }
@@ -87,8 +90,10 @@ fun DecisionScreen(
                 Spacer(Modifier.height(12.dp))
                 Text(stringResource(R.string.dec_loading))
             }
-            tab == 0 -> ActionsTab(report, onOpenAnimal, onOpenTarget)
-            tab == 1 -> RankingTab(state.search, state.classFilter, report, viewModel::setSearch, viewModel::setClassFilter, onOpenAnimal)
+            tab == 0 -> DecisionProgramTab(report, onOpenAnimal, onOpenTarget)
+            tab == 1 -> ActionsTab(report, onOpenAnimal, onOpenTarget)
+            tab == 2 -> DecisionFeedTab(report, onOpenTarget)
+            tab == 3 -> RankingTab(state.search, state.classFilter, report, viewModel::setSearch, viewModel::setClassFilter, onOpenAnimal)
             else -> SynthesisTab(report, onOpenAnimal, onOpenTarget)
         }
     }
@@ -134,7 +139,7 @@ private fun ActionsTab(report: DecisionReport, onOpenAnimal: (String) -> Unit, o
 }
 
 @Composable
-private fun ActionCard(rec: Recommendation, report: DecisionReport, onOpenAnimal: (String) -> Unit, onOpenTarget: (DecisionTarget) -> Unit) {
+internal fun ActionCard(rec: Recommendation, report: DecisionReport, onOpenAnimal: (String) -> Unit, onOpenTarget: (DecisionTarget) -> Unit) {
     var expanded by rememberSaveable(rec.id) { mutableStateOf(false) }
     val texts = rec.kind.texts()
     ElevatedCard(Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
@@ -153,6 +158,10 @@ private fun ActionCard(rec: Recommendation, report: DecisionReport, onOpenAnimal
                 AssistChip(onClick = {}, label = { Text(stringResource(rec.domain.label())) })
                 AssistChip(onClick = {}, label = { Text(stringResource(rec.evidence.label())) })
             }
+            if (rec.alreadyPlanned) {
+                Spacer(Modifier.height(4.dp))
+                AssistChip(onClick = { onOpenTarget(DecisionTarget.TASKS) }, label = { Text(stringResource(R.string.decplus_already_planned)) })
+            }
             rec.dueDate?.let {
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.dec_due, it.toString()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -167,6 +176,12 @@ private fun ActionCard(rec: Recommendation, report: DecisionReport, onOpenAnimal
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.dec_risk), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
                 Text(formatted(rec, texts.risk), style = MaterialTheme.typography.bodyMedium)
+                if (rec.materials.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    val materialLabels = rec.materials.map { stringResource(it.label()) }
+                    Text(stringResource(R.string.decplus_materials) + " " + materialLabels.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.dec_sources) + " " + rec.sourceIds.mapNotNull { DecisionReferences.resolve(it)?.citation }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -193,7 +208,7 @@ private fun ActionCard(rec: Recommendation, report: DecisionReport, onOpenAnimal
 }
 
 @Composable
-private fun formatted(rec: Recommendation, res: Int): String {
+internal fun formatted(rec: Recommendation, res: Int): String {
     val args = listOf(rec.params["count"] ?: "", rec.params["value"] ?: "", rec.params["days"] ?: "", rec.params["label"] ?: "").toTypedArray()
     return stringResource(res, *args)
 }
@@ -318,6 +333,19 @@ private fun SynthesisTab(report: DecisionReport, onOpenAnimal: (String) -> Unit,
                 }
             }
         }
+        item(key = "feedkpi") {
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.decplus_syn_feed), style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(8.dp))
+                    KpiRow(R.string.decplus_kpi_autonomy, k.feedAutonomyDays?.let { String.format(Locale.getDefault(), "%.0f j", it) })
+                    KpiRow(R.string.decplus_kpi_feedcost, k.dailyFeedCostProjected?.let { num(it) + " " + report.currency })
+                    KpiRow(R.string.decplus_kpi_water, k.waterLitersPerDay?.let { String.format(Locale.getDefault(), "%.0f L", it) })
+                    Spacer(Modifier.height(4.dp))
+                    TextButton(onClick = { onOpenTarget(DecisionTarget.NUTRITION) }) { Text(stringResource(R.string.decplus_open_nutrition)) }
+                }
+            }
+        }
         item(key = "body") {
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
@@ -340,6 +368,20 @@ private fun SynthesisTab(report: DecisionReport, onOpenAnimal: (String) -> Unit,
                     KpiRow(R.string.dec_kpi_trend, trendLabel(k.youngMeanScore, k.adultMeanScore))
                     Spacer(Modifier.height(8.dp))
                     TextButton(onClick = { onOpenTarget(DecisionTarget.GENETICS) }) { Text(stringResource(R.string.dec_open_genetics)) }
+                }
+            }
+        }
+        val opportunities = report.recommendations.filter {
+            it.horizon == DecisionHorizon.LONG_TERM || it.kind == ActionKind.COMMERCIAL_READY || it.kind == ActionKind.STOCK_OVERSTOCK
+        }.take(5)
+        if (opportunities.isNotEmpty()) {
+            item(key = "opportunities") { Text(stringResource(R.string.decplus_syn_opportunities), style = MaterialTheme.typography.titleSmall) }
+            items(opportunities, key = { "op-" + it.id }) { rec ->
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(formatted(rec, rec.kind.texts().title), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { onOpenTarget(rec.domain.target()) }) { Text(stringResource(R.string.dec_open_module)) }
+                    }
                 }
             }
         }
@@ -378,7 +420,7 @@ private fun trendLabel(young: Double?, adult: Double?): String {
 }
 
 @Composable
-private fun KpiRow(labelRes: Int, value: String?) {
+internal fun KpiRow(labelRes: Int, value: String?) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(stringResource(labelRes), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(value ?: stringResource(R.string.dec_missing), style = MaterialTheme.typography.bodyMedium)
@@ -397,6 +439,10 @@ private fun MethodologyDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.dec_method_body), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.decplus_method_feed), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.decplus_method_program), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.dec_sources), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
                 DecisionReferences.all().forEach { Text("• " + it.citation, style = MaterialTheme.typography.bodySmall) }

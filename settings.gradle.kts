@@ -35,6 +35,7 @@ include(
     ":core:sync",
     ":core:backup",
     ":core:advice",
+    ":core:decision",
     ":core:testing",
 )
 include(
@@ -54,6 +55,7 @@ include(
     ":feature:backup",
     ":feature:sync",
     ":feature:advice",
+    ":feature:decision",
     ":feature:screenstreaming",
     ":feature:communication",
     ":feature:taskassistant",

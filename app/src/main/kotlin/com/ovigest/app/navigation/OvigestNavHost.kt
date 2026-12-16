@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.ovigest.app.ui.MoreScreen
 import com.ovigest.core.common.id.EntityTypes
+import com.ovigest.feature.advice.AdviceRoute
 import com.ovigest.feature.advice.AdviceWikiRoute
 import com.ovigest.feature.advice.adviceScreen
 import com.ovigest.feature.advice.adviceWikiScreen
@@ -23,6 +24,9 @@ import com.ovigest.feature.dashboard.DashboardDomain
 import com.ovigest.feature.dashboard.DashboardQuickAction
 import com.ovigest.feature.dashboard.DashboardRoute
 import com.ovigest.feature.dashboard.dashboardScreen
+// LOT DECISION — enregistrement de la destination Décision (ajout strictement additif).
+import com.ovigest.feature.decision.DecisionTarget
+import com.ovigest.feature.decision.decisionScreen
 import com.ovigest.feature.economics.EconomicsRoute
 import com.ovigest.feature.economics.economicsScreen
 import com.ovigest.feature.flock.AnimalDetailRoute
@@ -107,6 +111,10 @@ data object MoreRoute
  *
  * LOT L5 AGNELAGE — lambingScreen reçoit onOpenAnimal : ouverture de la fiche animal
  * depuis l'onglet Brebis (performance maternelle), même route AnimalDetailRoute.
+ *
+ * LOT DECISION — decisionScreen enregistré : accès direct aux fiches animaux et aux
+ * modules métier via l'enum découplé DecisionTarget (même pattern que DashboardDomain).
+ * Aucune route existante modifiée.
  */
 @Composable
 fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
@@ -184,6 +192,28 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
         productionScreen()
         economicsScreen()
         infrastructureScreen()
+
+        // ── LOT DECISION : aide à la décision multicritère ────────────────────────
+        decisionScreen(
+            onOpenAnimal = { animalId ->
+                navController.navigate(AnimalDetailRoute(animalId)) { launchSingleTop = true }
+            },
+            onOpenTarget = { target ->
+                val route: Any = when (target) {
+                    DecisionTarget.HEALTH -> HealthRoute
+                    DecisionTarget.NUTRITION -> NutritionRoute
+                    DecisionTarget.REPRODUCTION -> ReproductionRoute
+                    DecisionTarget.GROWTH -> GrowthRoute
+                    DecisionTarget.GENETICS -> GeneticsRoute
+                    DecisionTarget.ECONOMICS -> EconomicsRoute
+                    DecisionTarget.FLOCK -> FlockRoute()
+                    DecisionTarget.LAMBING -> LambingRoute
+                    DecisionTarget.TASKS -> TaskAssistantRoute
+                    DecisionTarget.ADVICE -> AdviceRoute()
+                }
+                navController.navigate(route) { launchSingleTop = true }
+            },
+        )
 
         // ── Centre de rapports : création, bibliothèque, aperçu PDF intégré ─────────
         reportsScreen(

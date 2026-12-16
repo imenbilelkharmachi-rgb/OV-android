@@ -46,6 +46,9 @@ import com.ovigest.feature.resources.ResourcesRoute
 import com.ovigest.feature.resources.R as ResourcesR
 import com.ovigest.feature.taskassistant.TaskAssistantRoute
 import com.ovigest.feature.taskassistant.R as TaskAssistantR
+// LOT DECISION — entrée « Décision intelligente » (ajout strictement additif).
+import com.ovigest.feature.decision.DecisionRoute
+import com.ovigest.feature.decision.R as DecisionR
 
 /** Entrée de module secondaire : route type-safe + libellé traduit. */
 private data class ModuleEntry(val route: Any, @StringRes val titleRes: Int)
@@ -68,6 +71,8 @@ private val secondaryModules = listOf(
     ModuleEntry(ResourcesRoute(), ResourcesR.string.resources_module_title),
     // LOT ASSISTANT — accès au module depuis l'écran « Plus » (ajout strictement additif).
     ModuleEntry(TaskAssistantRoute, TaskAssistantR.string.ta_title),
+    // LOT DECISION — aide à la décision multicritère (ajout strictement additif).
+    ModuleEntry(DecisionRoute, DecisionR.string.dec_module_title),
 )
 
 /**

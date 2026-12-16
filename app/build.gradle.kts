@@ -56,4 +56,6 @@ dependencies {
     ksp(libs.androidx.hilt.compiler)
     implementation(projects.feature.communication)
     implementation(projects.feature.taskassistant)
+    // LOT DECISION — module intelligent d'aide à la décision (ajout strictement additif).
+    implementation(projects.feature.decision)
 }

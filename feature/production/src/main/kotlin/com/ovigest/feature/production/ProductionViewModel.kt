@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -96,6 +97,13 @@ data class ProductionUiState(
     val sessionVersion: Int = 0,
     val dryOff: List<DryOffCandidate> = emptyList(),
     val activeDryOffAlerts: List<Alert> = emptyList(),
+    // ---- LOT PILOTAGE LAITIER ----
+    val milkWatch: List<MilkDropSignal> = emptyList(),
+    val activeMilkDropAlerts: List<Alert> = emptyList(),
+    val performance: List<EweMilkPerformance> = emptyList(),
+    val lowProducerIds: Set<String> = emptySet(),
+    val milkBalance: MilkBalance? = null,
+    val sessionReference: Map<String, SessionReference> = emptyMap(),
     // ---- Livraisons ----
     val deliveries: List<MilkDelivery> = emptyList(),
     val deliveryKpis: DeliveryKpis? = null,
@@ -117,6 +125,13 @@ data class ProductionUiState(
  * 6. Registre de livraisons : prix modulé TB/TP calculé par le moteur pur, montant recalculé.
  * 7. Tarissement dérivé des diagnostics positifs ; passage à DRY via FlockRepository.
  * 8. Rappels tonte / tarissement via EventRepository, dédupliqués et résolus à l'acte réel.
+ *
+ * LOT PILOTAGE LAITIER — extensions ADDITIVES (aucune API existante modifiée) :
+ * 9. Vigilance traite : détection pure des chutes de lait (MilkWatchLogic) sur fenêtre bornée
+ *    de 21 jours ; rappel santé HEALTH dédupliqué, résolu manuellement (« Contrôlée ») ou
+ *    automatiquement dès qu'une nouvelle traite confirme le retour à la normale.
+ * 10. Classement des brebis + repérage « faible production » + bilan lait de la période.
+ * 11. Référence de saisie RÉELLE par brebis (dernière séance de même session, fenêtre 7 j).
  *
  * Toutes les écritures délèguent aux repositories (transaction + changelog + tombstones).
  */
@@ -162,6 +177,17 @@ class ProductionViewModel @Inject constructor(
     private val milkTrend = repository.observeMilkBetween(trendFrom, initToday)
     private val woolTrend = repository.observeShearingsBetween(trendFrom, initToday)
 
+    /**
+     * LOT PILOTAGE LAITIER — fenêtre bornée de la vigilance (21 jours) : couvre le dernier
+     * jour (fraîcheur ≤ 3 j) + les 14 jours de référence + marge. Jamais d'historique complet.
+     */
+    private val milkWatchWindow = repository.observeMilkBetween(initToday.minusDays(20), initToday)
+
+    /** LOT PILOTAGE LAITIER — références de saisie : 7 jours avant le jour de session choisi. */
+    private val sessionReferenceRecords = sessionDate.flatMapLatest { date ->
+        repository.observeMilkBetween(date.minusDays(7), date.minusDays(1))
+    }
+
     /** Caches lecture seule : dérivation du jour de lactation et déduplication des rappels. */
     private val kindlingsCache = reproductionRepository.observeKindlings()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -194,6 +220,8 @@ class ProductionViewModel @Inject constructor(
     private data class AuxData(
         val milkTrend: List<MilkRecord>,
         val woolTrend: List<ShearingRecord>,
+        val watchRecords: List<MilkRecord>,
+        val sessionRefRecords: List<MilkRecord>,
         val local: LocalState,
     )
 
@@ -217,7 +245,9 @@ class ProductionViewModel @Inject constructor(
         combine(period, selectedEwe, sessionDate, sessionChoice, eweMilk) { p, ewe, date, session, milk ->
             ViewData(p, ewe, date, session, milk)
         },
-        combine(combine(milkTrend, woolTrend) { m, w -> m to w }, local) { (m, w), loc -> AuxData(m, w, loc) },
+        combine(milkTrend, woolTrend, milkWatchWindow, sessionReferenceRecords, local) { m, w, watch, ref, loc ->
+            AuxData(m, w, watch, ref, loc)
+        },
     ) { core, repro, refs, view, aux ->
         val today = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
         val months = DashboardDomainMetrics.lastMonths(12, today)
@@ -226,6 +256,7 @@ class ProductionViewModel @Inject constructor(
         val eweKindlings = view.selectedEweId?.let { kindlingsByEwe[it] }.orEmpty()
         val stapleValues = core.shearings.mapNotNull { it.stapleLengthCm }.filter { it > 0.0 }
         val unsold = ProductionAnalytics.unsoldShearings(core.shearings)
+        val performance = ProductionAnalytics.ewePerformance(core.milk)
         ProductionUiState(
             loading = false,
             milkEnabled = refs.milkEnabled,
@@ -259,6 +290,12 @@ class ProductionViewModel @Inject constructor(
             sessionVersion = aux.local.sessionVersion,
             dryOff = DryOffLogic.candidates(refs.animals, repro.upcoming, today),
             activeDryOffAlerts = refs.alerts.filter { it.sourceType == SOURCE_DRY_OFF && it.deletedAt == null },
+            milkWatch = MilkWatchLogic.detect(refs.animals, aux.watchRecords, today),
+            activeMilkDropAlerts = refs.alerts.filter { it.sourceType == SOURCE_MILK_DROP && it.deletedAt == null },
+            performance = performance,
+            lowProducerIds = ProductionAnalytics.lowProducerIds(performance),
+            milkBalance = ProductionAnalytics.milkBalance(core.milk, core.deliveries),
+            sessionReference = MilkingSessionLogic.previousByEwe(aux.sessionRefRecords, view.session, view.sessionDate),
             deliveries = core.deliveries,
             deliveryKpis = ProductionAnalytics.deliveryKpis(core.deliveries),
             busy = aux.local.busy,
@@ -308,6 +345,26 @@ class ProductionViewModel @Inject constructor(
         alertsCache.value
             .filter { it.animalId == animalId && it.sourceType == sourceType && it.deletedAt == null }
             .forEach { eventRepository.setAlertStatus(it.id, AlertStatus.RESOLVED) }
+    }
+
+    /**
+     * LOT PILOTAGE LAITIER — résolution AUTOMATIQUE à l'acte réel : après une saisie
+     * (individuelle ou session), si la chute n'est plus détectée sur l'historique réel
+     * de la brebis, son rappel santé est résolu. Lecture bornée par brebis concernée.
+     */
+    private suspend fun resolveRecoveredMilkDrops(eweIds: Set<String>) {
+        val today = LocalDate.ofInstant(clock.now(), ZoneId.systemDefault())
+        val concerned = alertsCache.value
+            .filter { it.sourceType == SOURCE_MILK_DROP && it.deletedAt == null }
+            .mapNotNull { it.animalId }
+            .filter { it in eweIds }
+            .distinct()
+        concerned.forEach { animalId ->
+            val records = repository.observeMilk(animalId).first()
+            if (MilkWatchLogic.detectForEwe(animalId, records, today) == null) {
+                resolveAlerts(animalId, SOURCE_MILK_DROP)
+            }
+        }
     }
 
     // ==================== Laine ====================
@@ -398,12 +455,14 @@ class ProductionViewModel @Inject constructor(
         }
         launchResult {
             val now = clock.now()
-            repository.addMilk(
+            val result = repository.addMilk(
                 MilkRecord(
                     newUuid(), animalId, date, liters, fat, protein,
                     lactationDayFor(animalId, date), null, now, now, null, session,
                 ),
             )
+            if (result is AppResult.Success) resolveRecoveredMilkDrops(setOf(animalId))
+            result
         }
     }
 
@@ -412,7 +471,7 @@ class ProductionViewModel @Inject constructor(
     /**
      * Feuille de traite : une écriture transactionnelle PAR brebis (changelog + tombstone
      * individuels). Échec partiel : les lignes enregistrées restent valides, l'opération est
-     * relançable (les volumes « déjà saisis » reflètent l'état réel). Pattern weanLitter.
+     * relançable (les volumes « déjà saisi » reflètent l'état réel). Pattern weanLitter.
      */
     fun saveSession(inputs: Map<String, String>, fatText: String, proteinText: String) {
         if (local.value.busy) return
@@ -450,6 +509,7 @@ class ProductionViewModel @Inject constructor(
                     }
                     saved++
                 }
+                resolveRecoveredMilkDrops(draft.litersByEwe.keys)
                 local.update {
                     it.copy(
                         messageKey = "production_session_saved",
@@ -460,6 +520,41 @@ class ProductionViewModel @Inject constructor(
             } finally {
                 local.update { it.copy(busy = false) }
             }
+        }
+    }
+
+    // ==================== LOT PILOTAGE LAITIER — vigilance traite ====================
+
+    /**
+     * Rappel santé lié à une chute de lait détectée : domaine HEALTH (alimente le compteur
+     * d'alertes du Dashboard et l'export des rapports), dédupliqué par brebis. La sévérité
+     * vient du moteur pur (WARNING ≥ 20 %, CRITICAL ≥ 40 %). Aucun diagnostic automatique.
+     */
+    fun createMilkDropAlert(signal: MilkDropSignal) {
+        if (alertsCache.value.any { it.animalId == signal.animalId && it.sourceType == SOURCE_MILK_DROP && it.deletedAt == null }) return
+        launchResult {
+            val now = clock.now()
+            val result = eventRepository.recordAlert(
+                Alert(
+                    id = newUuid(), domain = AlertDomain.HEALTH, severity = signal.severity,
+                    status = AlertStatus.ACTIVE, title = "alert_milk_drop", message = null,
+                    animalId = signal.animalId, sourceType = SOURCE_MILK_DROP,
+                    sourceId = signal.animalId, dueDate = signal.lastDate, resolvedAt = null,
+                    createdAt = now, updatedAt = now, deletedAt = null,
+                ),
+            )
+            if (result is AppResult.Success) {
+                local.update { it.copy(messageKey = "production_reminder_created", messageArgs = emptyList()) }
+            }
+            result
+        }
+    }
+
+    /** Contrôle manuel (« Contrôlée ») : le rappel santé de la brebis est résolu et tracé. */
+    fun resolveMilkDropAlert(animalId: String) {
+        viewModelScope.launch {
+            resolveAlerts(animalId, SOURCE_MILK_DROP)
+            local.update { it.copy(messageKey = "production_watch_resolved", messageArgs = emptyList()) }
         }
     }
 
@@ -609,5 +704,8 @@ class ProductionViewModel @Inject constructor(
     private companion object {
         /** Source stable des rappels de tarissement (chaîne libre, aucun FK). */
         const val SOURCE_DRY_OFF = "dry_off"
+
+        /** LOT PILOTAGE LAITIER — source stable des rappels de chute de lait (chaîne libre, aucun FK). */
+        const val SOURCE_MILK_DROP = "milk_drop"
     }
 }

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT FINAL Production: independent module strings (English). -->
+<!-- LOT FINAL Production: independent module strings (English).
+     LOT DAIRY PILOT: milking watch, persistency, milk balance, ranking, input ergonomics. -->
 <resources>
     <string name="production_custom_period">Custom</string>
     <string name="production_period_caption">Period: %1$s → %2$s</string>
@@ -98,4 +99,51 @@
     <string name="production_delivery_deleted">Delivery deleted.</string>
     <string name="production_error_delivery_values">Invalid delivery values (positive liters and price, rates between 0 and 100).</string>
     <string name="production_error_bonus_invalid">Per-point bonuses must be zero or positive.</string>
+    <!-- LOT DAIRY PILOT: milking watch -->
+    <string name="production_watch_title">Milking watch</string>
+    <string name="production_watch_hint">Drop of at least 20% on the last day versus previous sessions of the same kind (minimum 2 reference days, 14-day window). Indicative signal: check the udder, feeding and general condition.</string>
+    <string name="production_watch_empty">No abnormal drop detected on lactating ewes.</string>
+    <string name="production_watch_drop">−%1$s%%</string>
+    <string name="production_watch_detail">Last: %1$s L (%2$s) · reference %3$s L over %4$d d</string>
+    <string name="production_watch_alert">Health reminder</string>
+    <string name="production_watch_checked">Checked</string>
+    <string name="production_watch_resolved">Check recorded: reminder resolved.</string>
+    <string name="alert_milk_drop">Milk drop to check (udder, feeding)</string>
+    <!-- LOT DAIRY PILOT: enriched lactation -->
+    <string name="production_lactation_peak_day">Peak day</string>
+    <string name="production_lactation_persistency">Persistency (last 30 d, % of peak)</string>
+    <!-- LOT DAIRY PILOT: milk balance -->
+    <string name="production_balance_title">Milk balance (period)</string>
+    <string name="production_balance_recorded">Recorded milkings</string>
+    <string name="production_balance_delivered">Liters delivered</string>
+    <string name="production_balance_gap">Gap (recorded − delivered)</string>
+    <string name="production_balance_coverage">Coverage ratio</string>
+    <string name="production_balance_hint">The gap covers lambs\' milk, farm consumption, processing and unrecorded days: it is never split automatically.</string>
+    <string name="production_balance_excess">Deliveries exceed recorded milkings: milking records are probably missing.</string>
+    <!-- LOT DAIRY PILOT: performance -->
+    <string name="production_tab_performance">Performance</string>
+    <string name="production_perf_title">Ewe ranking (period)</string>
+    <string name="production_perf_hint">Average per actually recorded day; %1$d days minimum to be ranked as reliable. Tap a row to select the ewe (tracking in the Milk tab).</string>
+    <string name="production_perf_empty">No milking recorded in the period.</string>
+    <string name="production_perf_ewes">Recorded ewes</string>
+    <string name="production_perf_qualified">Reliable ewes (≥ %1$d d)</string>
+    <string name="production_perf_total">Total milk (period)</string>
+    <string name="production_perf_median">Median L/d (reliable ewes)</string>
+    <string name="production_perf_col_rank">#</string>
+    <string name="production_perf_col_ewe">Ewe</string>
+    <string name="production_perf_col_total">Total L</string>
+    <string name="production_perf_col_days">Days</string>
+    <string name="production_perf_col_avg">L/d</string>
+    <string name="production_perf_col_share">Share</string>
+    <string name="production_perf_col_value">Value</string>
+    <string name="production_perf_value_caption">Value = liters × realized mean delivery price of the period (indicator, no income created).</string>
+    <string name="production_perf_low_title">Ewes to watch (low production)</string>
+    <string name="production_perf_low_hint">Average below 50% of the reliable-ewe median (sample of at least 3). Check health and feeding before any culling decision.</string>
+    <string name="production_perf_low_badge">Low production</string>
+    <string name="production_perf_follow">Follow</string>
+    <!-- LOT DAIRY PILOT: input ergonomics -->
+    <string name="production_session_reference">ref. %1$s L (%2$s)</string>
+    <string name="production_session_total">Session total: %1$s L (%2$d ewes)</string>
+    <string name="production_session_invalid_count">%1$d invalid row(s)</string>
+    <string name="production_delivery_reuse_price">Reuse price (%1$s/L)</string>
 </resources>

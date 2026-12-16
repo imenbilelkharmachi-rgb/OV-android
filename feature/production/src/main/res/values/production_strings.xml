@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT FINAL Production : chaînes INDÉPENDANTES du module (français). Additif. -->
+<!-- LOT FINAL Production : chaînes INDÉPENDANTES du module (français). Additif.
+     LOT PILOTAGE LAITIER : vigilance traite, persistance, bilan lait, classement, ergonomie. -->
 <resources>
     <string name="production_custom_period">Personnalisée</string>
     <string name="production_period_caption">Période : %1$s → %2$s</string>
@@ -102,4 +103,51 @@
     <string name="production_delivery_deleted">Livraison supprimée.</string>
     <string name="production_error_delivery_values">Valeurs de livraison invalides (litres et prix positifs, taux entre 0 et 100).</string>
     <string name="production_error_bonus_invalid">Les bonus par point doivent être positifs ou nuls.</string>
+    <!-- LOT PILOTAGE LAITIER : vigilance traite -->
+    <string name="production_watch_title">Vigilance traite</string>
+    <string name="production_watch_hint">Baisse d’au moins 20 % du dernier jour par rapport aux séances précédentes de même session (2 jours de référence minimum, fenêtre 14 jours). Signal indicatif : vérifiez la mamelle, l’alimentation et l’état général.</string>
+    <string name="production_watch_empty">Aucune baisse anormale détectée sur les brebis en lactation.</string>
+    <string name="production_watch_drop">−%1$s %%</string>
+    <string name="production_watch_detail">Dernier : %1$s L (%2$s) · référence %3$s L sur %4$d j</string>
+    <string name="production_watch_alert">Rappel santé</string>
+    <string name="production_watch_checked">Contrôlée</string>
+    <string name="production_watch_resolved">Contrôle enregistré : rappel résolu.</string>
+    <string name="alert_milk_drop">Chute de lait à vérifier (mamelle, alimentation)</string>
+    <!-- LOT PILOTAGE LAITIER : lactation enrichie -->
+    <string name="production_lactation_peak_day">Jour du pic</string>
+    <string name="production_lactation_persistency">Persistance (30 derniers j, % du pic)</string>
+    <!-- LOT PILOTAGE LAITIER : bilan lait -->
+    <string name="production_balance_title">Bilan lait (période)</string>
+    <string name="production_balance_recorded">Traites saisies</string>
+    <string name="production_balance_delivered">Litres livrés</string>
+    <string name="production_balance_gap">Écart (traites − livraisons)</string>
+    <string name="production_balance_coverage">Taux de couverture</string>
+    <string name="production_balance_hint">L’écart correspond au lait des agneaux, à la consommation, à la transformation et aux jours non saisis : il n’est jamais réparti automatiquement.</string>
+    <string name="production_balance_excess">Livraisons supérieures aux traites saisies : des traites manquent probablement au registre.</string>
+    <!-- LOT PILOTAGE LAITIER : performance -->
+    <string name="production_tab_performance">Performance</string>
+    <string name="production_perf_title">Classement des brebis (période)</string>
+    <string name="production_perf_hint">Moyenne par jour réellement enregistré ; %1$d jours minimum pour être classée « fiable ». Touchez une ligne pour sélectionner la brebis (suivi dans l’onglet Lait).</string>
+    <string name="production_perf_empty">Aucune traite enregistrée sur la période.</string>
+    <string name="production_perf_ewes">Brebis enregistrées</string>
+    <string name="production_perf_qualified">Brebis fiables (≥ %1$d j)</string>
+    <string name="production_perf_total">Lait total période</string>
+    <string name="production_perf_median">Médiane L/j (brebis fiables)</string>
+    <string name="production_perf_col_rank">#</string>
+    <string name="production_perf_col_ewe">Brebis</string>
+    <string name="production_perf_col_total">L total</string>
+    <string name="production_perf_col_days">Jours</string>
+    <string name="production_perf_col_avg">L/j</string>
+    <string name="production_perf_col_share">Part</string>
+    <string name="production_perf_col_value">Valeur</string>
+    <string name="production_perf_value_caption">Valeur = litres × prix moyen réalisé des livraisons de la période (indicateur, aucune recette créée).</string>
+    <string name="production_perf_low_title">Brebis à surveiller (faible production)</string>
+    <string name="production_perf_low_hint">Moyenne sous 50 % de la médiane des brebis fiables (échantillon d’au moins 3). Vérifiez santé et alimentation avant toute décision de réforme.</string>
+    <string name="production_perf_low_badge">Faible production</string>
+    <string name="production_perf_follow">Suivre</string>
+    <!-- LOT PILOTAGE LAITIER : ergonomie saisie -->
+    <string name="production_session_reference">réf. %1$s L (%2$s)</string>
+    <string name="production_session_total">Total séance : %1$s L (%2$d brebis)</string>
+    <string name="production_session_invalid_count">%1$d ligne(s) invalide(s)</string>
+    <string name="production_delivery_reuse_price">Reprendre le prix (%1$s/L)</string>
 </resources>

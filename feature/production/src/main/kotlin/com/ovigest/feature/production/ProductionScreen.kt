@@ -64,6 +64,7 @@ import com.ovigest.core.designsystem.component.InfoRow
 import com.ovigest.core.designsystem.component.SectionTitle
 import com.ovigest.core.designsystem.component.SelectorDialog
 import com.ovigest.core.designsystem.component.woolQualityLabel
+import com.ovigest.core.domain.model.AlertSeverity
 import com.ovigest.core.domain.model.MilkDelivery
 import com.ovigest.core.domain.model.MilkRecord
 import com.ovigest.core.domain.model.MilkSession
@@ -80,6 +81,11 @@ import java.util.Locale
  * tontes à prévoir, stock non vendu, vente liée), lait (KPI TB/TP, tendance, feuille de traite
  * par session, suivi par brebis, tarissement), registre des livraisons (prix modulé).
  * 100 % données réelles ; un dénominateur nul reste « — ». RTL natif.
+ *
+ * LOT PILOTAGE LAITIER — extensions ADDITIVES : vigilance traite (chutes de lait + rappel
+ * santé), persistance et jour du pic, bilan lait de la période, onglet Performance
+ * (classement des brebis), référence de séance et total live dans la feuille de traite,
+ * reprise explicite du prix partenaire dans le dialogue de livraison.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -98,6 +104,7 @@ fun ProductionScreen(viewModel: ProductionViewModel = hiltViewModel()) {
         if (state.milkEnabled) {
             add(DesignR.string.production_tab_milk)
             add(R.string.production_tab_deliveries)
+            add(R.string.production_tab_performance)
         }
     }
     val effectiveTab = tab.coerceIn(0, tabs.lastIndex)
@@ -130,7 +137,8 @@ fun ProductionScreen(viewModel: ProductionViewModel = hiltViewModel()) {
         when (effectiveTab) {
             0 -> WoolTab(state, viewModel)
             1 -> MilkTab(state, viewModel) { sessionOpen = true }
-            else -> DeliveriesTab(state, viewModel)
+            2 -> DeliveriesTab(state, viewModel)
+            else -> ProductionPerformanceTab(state, viewModel)
         }
     }
 
@@ -382,6 +390,59 @@ private fun MilkTab(state: ProductionUiState, viewModel: ProductionViewModel, on
             }
         }
         item {
+            SectionTitle(stringResource(R.string.production_watch_title))
+            Text(
+                stringResource(R.string.production_watch_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (state.milkWatch.isEmpty()) EmptyText(stringResource(R.string.production_watch_empty))
+        }
+        items(state.milkWatch, key = { "watch-${it.animalId}" }) { signal ->
+            val reminded = state.activeMilkDropAlerts.any { it.animalId == signal.animalId }
+            val tint = if (signal.severity == AlertSeverity.CRITICAL) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.tertiary
+            ElevatedCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(state.codes[signal.animalId] ?: "—", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        AssistChip(
+                            onClick = {},
+                            label = {
+                                Text(
+                                    stringResource(R.string.production_watch_drop, Formatters.number(signal.dropPercent, locale, 0)),
+                                    color = tint,
+                                )
+                            },
+                        )
+                    }
+                    Text(
+                        stringResource(
+                            R.string.production_watch_detail,
+                            Formatters.number(signal.lastLiters, locale, 2),
+                            Formatters.date(signal.lastDate, locale),
+                            Formatters.number(signal.baselineLiters, locale, 2),
+                            signal.baselineDays,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (reminded) {
+                            AssistChip(onClick = {}, label = { Text(stringResource(R.string.production_reminder_active)) })
+                            TextButton(onClick = { viewModel.resolveMilkDropAlert(signal.animalId) }, enabled = !state.busy) {
+                                Text(stringResource(R.string.production_watch_checked))
+                            }
+                        } else {
+                            TextButton(onClick = { viewModel.createMilkDropAlert(signal) }, enabled = !state.busy) {
+                                Text(stringResource(R.string.production_watch_alert))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
             SectionTitle(stringResource(R.string.production_milk_trend_title))
             ProductionTrendChart(
                 viewModel.trendPoints(state.milkSeries),
@@ -422,6 +483,14 @@ private fun MilkTab(state: ProductionUiState, viewModel: ProductionViewModel, on
                             InfoRow(
                                 stringResource(R.string.production_lactation_peak),
                                 lactation.peak?.let { Formatters.number(it.liters, locale, 2) + " L · " + Formatters.date(it.date, locale) } ?: "—",
+                            )
+                            InfoRow(
+                                stringResource(R.string.production_lactation_peak_day),
+                                lactation.peakDay?.let { stringResource(R.string.production_days_short, it) } ?: "—",
+                            )
+                            InfoRow(
+                                stringResource(R.string.production_lactation_persistency),
+                                lactation.persistencyPercent?.let { Formatters.number(it, locale, 0) + " %" } ?: "—",
                             )
                             InfoRow(stringResource(R.string.production_milk_fat_weighted), weightedText(lactation.fat, locale))
                             InfoRow(stringResource(R.string.production_milk_protein_weighted), weightedText(lactation.protein, locale))
@@ -566,6 +635,40 @@ private fun DeliveriesTab(state: ProductionUiState, viewModel: ProductionViewMod
             }
             Button(onClick = { adding = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.production_delivery_add))
+            }
+        }
+        state.milkBalance?.let { balance ->
+            item {
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(stringResource(R.string.production_balance_title), style = MaterialTheme.typography.titleMedium)
+                        InfoRow(
+                            stringResource(R.string.production_balance_recorded),
+                            Formatters.number(balance.recordedLiters, locale, 2) + " L",
+                        )
+                        InfoRow(
+                            stringResource(R.string.production_balance_delivered),
+                            Formatters.number(balance.deliveredLiters, locale, 2) + " L",
+                        )
+                        InfoRow(
+                            stringResource(R.string.production_balance_gap),
+                            Formatters.number(balance.gapLiters, locale, 2) + " L",
+                        )
+                        InfoRow(
+                            stringResource(R.string.production_balance_coverage),
+                            balance.coveragePercent?.let { Formatters.number(it, locale, 1) + " %" } ?: "—",
+                        )
+                        Text(
+                            stringResource(
+                                if (balance.deliveredAboveRecorded) R.string.production_balance_excess
+                                else R.string.production_balance_hint,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (balance.deliveredAboveRecorded) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
         if (state.deliveries.isEmpty()) item { EmptyText(stringResource(R.string.production_delivery_empty)) }
@@ -762,6 +865,17 @@ private fun MilkingSessionSheet(state: ProductionUiState, viewModel: ProductionV
                                         color = MaterialTheme.colorScheme.tertiary,
                                     )
                                 }
+                                state.sessionReference[ewe.id]?.let { ref ->
+                                    Text(
+                                        stringResource(
+                                            R.string.production_session_reference,
+                                            Formatters.number(ref.liters, locale, 2),
+                                            Formatters.date(ref.date, locale),
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                             OutlinedTextField(
                                 value = inputs[ewe.id] ?: "",
@@ -774,6 +888,25 @@ private fun MilkingSessionSheet(state: ProductionUiState, viewModel: ProductionV
                         }
                     }
                 }
+            }
+            val draft = MilkingSessionLogic.buildDraft(inputs.toMap())
+            if (draft.litersByEwe.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        R.string.production_session_total,
+                        Formatters.number(draft.litersByEwe.values.sum(), locale, 2),
+                        draft.litersByEwe.size,
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (draft.invalidEweIds.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.production_session_invalid_count, draft.invalidEweIds.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             ProductionError(state.errorKey)
             Button(
@@ -845,6 +978,11 @@ private fun DeliveryDialog(state: ProductionUiState, viewModel: ProductionViewMo
     var picker by remember { mutableStateOf(false) }
     val preview = viewModel.previewPrice(basePrice, fat, protein, fatBonus, proteinBonus)
     val previewLiters = MilkingSessionLogic.parseLiters(liters)
+    val lastForPartner = partnerId?.let { pid ->
+        state.deliveries
+            .filter { it.deletedAt == null && it.partnerId == pid }
+            .maxByOrNull { it.deliveryDate }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.production_delivery_add)) },
@@ -855,6 +993,23 @@ private fun DeliveryDialog(state: ProductionUiState, viewModel: ProductionViewMo
                     Text(
                         stringResource(DesignR.string.transaction_partner) + " : " +
                             (state.partners.firstOrNull { it.id == partnerId }?.name ?: stringResource(DesignR.string.none)),
+                    )
+                }
+                if (lastForPartner != null) {
+                    AssistChip(
+                        onClick = {
+                            basePrice = priceInputText(lastForPartner.basePricePerLiter)
+                            fatBonus = lastForPartner.fatBonusPerPoint?.let { priceInputText(it) } ?: ""
+                            proteinBonus = lastForPartner.proteinBonusPerPoint?.let { priceInputText(it) } ?: ""
+                        },
+                        label = {
+                            Text(
+                                stringResource(
+                                    R.string.production_delivery_reuse_price,
+                                    Formatters.money(lastForPartner.pricePerLiter, state.currencyCode, locale),
+                                ),
+                            )
+                        },
                     )
                 }
                 OutlinedTextField(liters, { liters = it }, label = { Text(stringResource(R.string.production_delivery_liters_label)) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
@@ -921,6 +1076,10 @@ private fun DeliveryDialog(state: ProductionUiState, viewModel: ProductionViewMo
     }
 }
 
+/** Texte de saisie décimal stable (point, sans regroupement) pour préremplir sur action explicite. */
+private fun priceInputText(value: Double): String =
+    String.format(Locale.ROOT, "%.4f", value).trimEnd('0').trimEnd('.')
+
 // ==================== Erreurs & messages ====================
 
 @Composable
@@ -955,6 +1114,7 @@ private fun productionMessage(key: String, args: List<Any>): String = when (key)
     "production_delivery_created" -> stringResource(R.string.production_delivery_created)
     "production_delivery_deleted" -> stringResource(R.string.production_delivery_deleted)
     "production_dry_marked" -> stringResource(R.string.production_dry_marked)
+    "production_watch_resolved" -> stringResource(R.string.production_watch_resolved)
     else -> key
 }
 

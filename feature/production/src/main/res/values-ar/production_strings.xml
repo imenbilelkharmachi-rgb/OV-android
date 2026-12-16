@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LOT FINAL Production : chaînes indépendantes (arabe, RTL). -->
+<!-- LOT FINAL Production : chaînes indépendantes (arabe, RTL).
+     LOT PILOTAGE LAITIER : vigilance traite, persistance, bilan lait, classement, ergonomie. -->
 <resources>
     <string name="production_custom_period">مخصصة</string>
     <string name="production_period_caption">الفترة: %1$s ← %2$s</string>
@@ -98,4 +99,51 @@
     <string name="production_delivery_deleted">تم حذف التسليم.</string>
     <string name="production_error_delivery_values">قيم تسليم غير صالحة (لترات وسعر موجب، نسب بين 0 و100).</string>
     <string name="production_error_bonus_invalid">يجب أن تكون العلاوات لكل نقطة موجبة أو معدومة.</string>
+    <!-- LOT PILOTAGE LAITIER : vigilance traite -->
+    <string name="production_watch_title">مراقبة الحلب</string>
+    <string name="production_watch_hint">انخفاض لا يقل عن 20 % في آخر يوم مقارنة بالجلسات السابقة من نفس النوع (يومان مرجعيان على الأقل، نافذة 14 يومًا). إشارة إرشادية: افحص الضرع والتغذية والحالة العامة.</string>
+    <string name="production_watch_empty">لا انخفاض غير طبيعي مرصود على النعاج في الإدرار.</string>
+    <string name="production_watch_drop">−%1$s %%</string>
+    <string name="production_watch_detail">الأخير: %1$s ل (%2$s) · المرجع %3$s ل على %4$d أيام</string>
+    <string name="production_watch_alert">تذكير صحي</string>
+    <string name="production_watch_checked">تم الفحص</string>
+    <string name="production_watch_resolved">تم تسجيل الفحص: التذكير محلول.</string>
+    <string name="alert_milk_drop">انخفاض حليب يستوجب الفحص (الضرع، التغذية)</string>
+    <!-- LOT PILOTAGE LAITIER : lactation enrichie -->
+    <string name="production_lactation_peak_day">يوم الذروة</string>
+    <string name="production_lactation_persistency">الاستمرارية (آخر 30 يومًا، % من الذروة)</string>
+    <!-- LOT PILOTAGE LAITIER : bilan lait -->
+    <string name="production_balance_title">حصيلة الحليب (الفترة)</string>
+    <string name="production_balance_recorded">حلبات مسجّلة</string>
+    <string name="production_balance_delivered">لترات مسلّمة</string>
+    <string name="production_balance_gap">الفارق (مسجّل − مسلّم)</string>
+    <string name="production_balance_coverage">نسبة التغطية</string>
+    <string name="production_balance_hint">الفارق يشمل حليب الحملان والاستهلاك والتصنيع والأيام غير المسجّلة: لا يُوزَّع تلقائيًا أبدًا.</string>
+    <string name="production_balance_excess">التسليمات تتجاوز الحلبات المسجّلة: على الأرجح هناك حلبات ناقصة في السجل.</string>
+    <!-- LOT PILOTAGE LAITIER : performance -->
+    <string name="production_tab_performance">الأداء</string>
+    <string name="production_perf_title">ترتيب النعاج (الفترة)</string>
+    <string name="production_perf_hint">المتوسط لكل يوم مسجّل فعليًا؛ %1$d أيام على الأقل لتصنيف النعجة «موثوقة». المس سطرًا لاختيار النعجة (المتابعة في تبويب الحليب).</string>
+    <string name="production_perf_empty">لا حلب مسجّل في الفترة.</string>
+    <string name="production_perf_ewes">نعاج مسجّلة</string>
+    <string name="production_perf_qualified">نعاج موثوقة (≥ %1$d أيام)</string>
+    <string name="production_perf_total">إجمالي الحليب (الفترة)</string>
+    <string name="production_perf_median">وسيط ل/ي (النعاج الموثوقة)</string>
+    <string name="production_perf_col_rank">#</string>
+    <string name="production_perf_col_ewe">النعجة</string>
+    <string name="production_perf_col_total">إجمالي ل</string>
+    <string name="production_perf_col_days">أيام</string>
+    <string name="production_perf_col_avg">ل/ي</string>
+    <string name="production_perf_col_share">الحصة</string>
+    <string name="production_perf_col_value">القيمة</string>
+    <string name="production_perf_value_caption">القيمة = لترات × متوسط السعر المحقّق لتسليمات الفترة (مؤشر، لا تُنشأ مداخيل).</string>
+    <string name="production_perf_low_title">نعاج للمراقبة (إنتاج ضعيف)</string>
+    <string name="production_perf_low_hint">متوسط أقل من 50 % من وسيط النعاج الموثوقة (عيّنة من 3 على الأقل). افحص الصحة والتغذية قبل أي قرار استبعاد.</string>
+    <string name="production_perf_low_badge">إنتاج ضعيف</string>
+    <string name="production_perf_follow">متابعة</string>
+    <!-- LOT PILOTAGE LAITIER : ergonomie saisie -->
+    <string name="production_session_reference">مرجع %1$s ل (%2$s)</string>
+    <string name="production_session_total">مجموع الجلسة: %1$s ل (%2$d نعجة)</string>
+    <string name="production_session_invalid_count">%1$d سطر غير صالح</string>
+    <string name="production_delivery_reuse_price">اعتماد السعر (%1$s/ل)</string>
 </resources>

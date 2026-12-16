@@ -9,6 +9,18 @@ import com.ovigest.core.domain.model.Sex
 import java.time.LocalDate
 
 /**
+ * Référence de saisie : jour et volume de la dernière séance réelle de même session.
+ *
+ * VISIBILITÉ — classe PUBLIQUE de PREMIER NIVEAU (convention des types d'état du module :
+ * ShearingDue, DryOffCandidate, DailyMilk…). Elle est exposée par ProductionUiState (public) :
+ * imbriquée dans l'objet internal MilkingSessionLogic, sa visibilité effective serait
+ * internal et le compilateur refuserait l'exposition publique (« Function 'public' exposes
+ * its 'internal' parameter type »). SessionDraft, lui, reste imbriqué : jamais exposé
+ * dans une signature publique.
+ */
+data class SessionReference(val date: LocalDate, val liters: Double)
+
+/**
  * Feuille de traite de session (pur, testé JVM — pattern LambingCareLogic).
  *
  * Éligibilité : femelles VIVANTES au statut LACTATING. Ce statut est posé automatiquement
@@ -27,6 +39,10 @@ import java.time.LocalDate
  * des livraisons ET l'aperçu de prix modulé : sans ce garde-fou, l'aperçu affiche « ∞ »,
  * le bouton Enregistrer s'active, et la valeur n'est arrêtée qu'au repository.
  * Le refus est désormais immédiat et cohérent avec NumberInput (core/common).
+ *
+ * LOT PILOTAGE LAITIER — [previousByEwe] : référence de saisie RÉELLE (dernière séance
+ * de même session strictement antérieure au jour courant). Affichage seul : jamais de
+ * préremplissage, aucune donnée inventée.
  */
 internal object MilkingSessionLogic {
 
@@ -49,6 +65,30 @@ internal object MilkingSessionLogic {
                 it.session == session && it.quantityLiters > 0.0
         }.groupBy { it.animalId }
             .mapValues { (_, list) -> list.sumOf { it.quantityLiters } }
+
+    /**
+     * LOT PILOTAGE LAITIER — dernière séance RÉELLE de même session par brebis,
+     * strictement antérieure à [beforeDate]. Le volume affiché est le cumul des
+     * enregistrements de ce dernier jour (plusieurs saisies = cumul honnête).
+     * Les enregistrements sans session (historique) ne correspondent à aucune session :
+     * aucune référence n'est affichée plutôt qu'une référence douteuse.
+     */
+    fun previousByEwe(
+        records: List<MilkRecord>,
+        session: MilkSession,
+        beforeDate: LocalDate,
+    ): Map<String, SessionReference> =
+        records.filter {
+            it.deletedAt == null && it.session == session &&
+                it.quantityLiters > 0.0 && it.recordDate.isBefore(beforeDate)
+        }.groupBy { it.animalId }
+            .mapValues { (_, list) ->
+                val lastDate = list.maxOf { it.recordDate }
+                SessionReference(
+                    date = lastDate,
+                    liters = list.filter { it.recordDate == lastDate }.sumOf { it.quantityLiters },
+                )
+            }
 
     /** Litres : virgule ou point acceptés (convention app), FINI et strictement positif. */
     fun parseLiters(text: String): Double? =

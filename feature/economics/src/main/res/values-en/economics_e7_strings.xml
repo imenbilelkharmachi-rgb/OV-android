@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT E7 Economics: multi-currency integrity (per-currency detail, user-entered rate conversion).
+     ADDITIVE strings (English) — standalone file, pattern economics_e6_strings. -->
+<resources>
+    <string name="economics_currency_title">Period currencies</string>
+    <string name="economics_currency_hint">Totals, margins and profitability: %1$s only. Transactions in other currencies remain visible in the list and are detailed below — never added to another currency.</string>
+    <string name="economics_currency_count">%1$d transaction(s)</string>
+    <string name="economics_currency_conversion_title">Conversion (estimate)</string>
+    <string name="economics_currency_conversion_hint">Rates entered manually (1 foreign unit = X %1$s), dated and kept on this device. Converted totals are indicative ESTIMATES: no accounting entry is created or modified.</string>
+    <string name="economics_currency_show_converted">Show converted totals</string>
+    <string name="economics_currency_missing_rates">Missing rate for: %1$s. Enter it to get converted totals.</string>
+    <string name="economics_currency_rate_set">Enter rate</string>
+    <string name="economics_currency_rate_edit">Edit rate</string>
+    <string name="economics_currency_rate_remove">Remove rate</string>
+    <string name="economics_currency_rate_line">1 %1$s = %2$s %3$s · %4$s</string>
+    <string name="economics_currency_converted_income">Converted income</string>
+    <string name="economics_currency_converted_expenses">Converted expenses</string>
+    <string name="economics_currency_converted_title">Period totals (converted)</string>
+    <string name="economics_currency_converted_margin">Converted margin</string>
+    <string name="economics_currency_rate_dialog_title">Rate %1$s → %2$s</string>
+    <string name="economics_currency_rate_label">1 %1$s in %2$s</string>
+    <string name="economics_currency_rate_date">Rate date</string>
+    <string name="economics_currency_rate_remove_title">Remove rate</string>
+    <string name="economics_currency_rate_remove_message">Remove the rate entered for %1$s? Converted totals will stay unavailable until a rate is entered again.</string>
+    <string name="economics_error_rate">Invalid rate: a strictly positive number is expected (comma or dot).</string>
+    <string name="economics_error_rate_future">A rate date cannot be in the future.</string>
+    <string name="economics_transactions_foreign_note">%1$d transaction(s) in other currencies over the period. Totals and margins: %2$s only — details and conversion in the Summary.</string>
+    <string name="economics_profitability_foreign_note">%1$d transaction(s) in other currencies (%2$s) excluded from calculations: profitability in %3$s only.</string>
+    <string name="economics_transaction_currency">Currency</string>
+    <string name="economics_transaction_currency_fixed">Currency (fixed at entry): %1$s</string>
+</resources>

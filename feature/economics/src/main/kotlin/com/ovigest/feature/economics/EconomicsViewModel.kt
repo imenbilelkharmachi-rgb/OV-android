@@ -47,6 +47,14 @@ data class EconomicsUiState(
     val marginPercent: Double? = null,
     val incomeByCategory: List<CategoryTotal> = emptyList(),
     val expensesByCategory: List<CategoryTotal> = emptyList(),
+    /** E7 — flux des devises ÉTRANGÈRES à la devise active sur la période (vide si mono-devise). */
+    val foreignFlows: List<CurrencyFlow> = emptyList(),
+    /** E7 — taux de change saisis, parsés défensivement et triés par code devise. */
+    val fxRates: List<FxRateUi> = emptyList(),
+    /** E7 — conversion de la période (null si aucune transaction étrangère active). */
+    val conversion: CurrencyConversion? = null,
+    /** E7 — préférence persistée d'affichage des totaux convertis (ESTIMATION). */
+    val showConvertedTotals: Boolean = false,
     val errorKey: String? = null,
 )
 
@@ -80,6 +88,8 @@ data class PlanningUiState(
  * nullable du moteur reste null quand non calculable (« — » à l'affichage).
  * [codes] : id animal → code (y compris animaux vendus, via les maillons pedigree) ;
  * [lotNames] : id lot → nom, pour les marges liées.
+ * E7 : les calculs portent sur la DEVISE ACTIVE ; [foreignCount] / [foreignCurrencies]
+ * signalent honnêtement les transactions étrangères exclues (jamais additionnées).
  */
 data class ProfitabilityUiState(
     val loading: Boolean = true,
@@ -88,6 +98,8 @@ data class ProfitabilityUiState(
     val codes: Map<String, String> = emptyMap(),
     val lotNames: Map<String, String> = emptyMap(),
     val summary: ProfitabilitySummary? = null,
+    val foreignCount: Int = 0,
+    val foreignCurrencies: List<String> = emptyList(),
 )
 
 /**
@@ -138,6 +150,22 @@ data class SettlementsUiState(
  *    paramètre additif — comportement historique préservé sans suivi) ;
  *  - rentabilité E5 : part de l'alimentation dans les charges + revenu par tête
  *    (EconomicsMetrics.feedCostSharePercent / revenuePerHead activés, lectures seules).
+ *
+ * LOT E7 (additif) : INTÉGRITÉ MULTI-DEVISES — les agrégats SQL historiques additionnaient
+ * `amount` sans filtrer `currency` (mélange silencieux TND/EUR après un changement de
+ * devise dans les Réglages ou une synchronisation P2P entre appareils réglés différemment).
+ *  - totaux, marges, catégories, budget vs réel, tendance 12 mois, ledger partenaires et
+ *    rentabilité : calculés sur la DEVISE ACTIVE uniquement, depuis la liste de transactions
+ *    déjà observée (source unique liste + totaux, cohérence par construction ; aucune
+ *    requête DAO ni signature de repository modifiée — les autres modules sont intacts) ;
+ *  - les transactions étrangères restent visibles (liste, devise d'origine affichée) et
+ *    sont DÉTAILLÉES par devise dans la Synthèse (CurrencyIntegrity, moteur pur testé) ;
+ *  - conversion OPTIONNELLE à taux SAISIS et DATÉS par l'éleveur (EconomicsPreferences,
+ *    artefacts locaux) : totaux convertis ESTIMÉS, null tant qu'un taux manque — aucune
+ *    écriture comptable créée ni modifiée ;
+ *  - saisie multi-devises à la création d'une transaction (devise d'édition FIGÉE) ;
+ *  - liaison d'un règlement : transaction de la devise active uniquement (garde ViewModel).
+ * En mono-devise (cas nominal), tous les résultats sont identiques à l'historique.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -154,20 +182,21 @@ class EconomicsViewModel @Inject constructor(
     private val period = MutableStateFlow(Period(today.withDayOfMonth(1), today))
     private val _errorKey = MutableStateFlow<String?>(null)
     private val transactions = period.flatMapLatest { repository.observeTransactionsBetween(it.from, it.to) }
-    private val income = period.flatMapLatest { repository.observeTotal(TransactionType.INCOME, it.from, it.to) }
-    private val expenses = period.flatMapLatest { repository.observeTotal(TransactionType.EXPENSE, it.from, it.to) }
-    private val incomeCats = period.flatMapLatest { repository.observeCategoryTotals(TransactionType.INCOME, it.from, it.to) }
-    private val expenseCats = period.flatMapLatest { repository.observeCategoryTotals(TransactionType.EXPENSE, it.from, it.to) }
 
     // ---- E5 : filtres de liste + ledger partenaires (historique complet) ----
     private val filter = MutableStateFlow(EconomicsFilter())
     private val periodAndFilter = combine(period, filter) { p, f -> p to f }
+
+    // E7 : le ledger partenaire porte sur la DEVISE ACTIVE (jamais de flux multi-devises
+    // additionnés) ; PartnerFlows reste la source unique du calcul (délégation E1/C5).
     private val partnersWithLedgers = combine(
         repository.observePartners(),
         repository.observeTransactions(),
-    ) { partners, all -> partners to EconomicsAnalytics.partnerLedgers(partners, all) }
+        settingsRepository.observePreferences(),
+    ) { partners, all, prefs ->
+        partners to EconomicsAnalytics.partnerLedgers(partners, all.filter { it.currency == prefs.currencyCode })
+    }
 
-    private data class Totals(val income: Double, val expenses: Double, val incomeCats: List<CategoryTotal>, val expenseCats: List<CategoryTotal>)
     private data class Refs(
         val partners: List<Partner>,
         val ledgers: List<PartnerLedger>,
@@ -194,14 +223,20 @@ class EconomicsViewModel @Inject constructor(
         )
     }
 
+    // E7 : totaux et catégories calculés depuis la MÊME liste que celle affichée, filtrée
+    // sur la devise active (CurrencyIntegrity) — plus d'agrégats SQL multi-devises.
     val state: StateFlow<EconomicsUiState> = combine(
         transactions,
-        combine(income, expenses, incomeCats, expenseCats) { i, e, ic, ec -> Totals(i, e, ic, ec) },
         refs,
         periodAndFilter,
+        preferences.snapshot,
         _errorKey,
-    ) { txs, totals, references, currentPeriodAndFilter, error ->
+    ) { txs, references, currentPeriodAndFilter, snap, error ->
         val (currentPeriod, currentFilter) = currentPeriodAndFilter
+        val activeTx = CurrencyIntegrity.active(txs, references.currency)
+        val income = CurrencyIntegrity.total(activeTx, TransactionType.INCOME)
+        val expenses = CurrencyIntegrity.total(activeTx, TransactionType.EXPENSE)
+        val rates = CurrencyIntegrity.parseRates(snap.fxRates)
         EconomicsUiState(
             period = currentPeriod, currencyCode = references.currency,
             transactions = txs,
@@ -209,10 +244,15 @@ class EconomicsViewModel @Inject constructor(
             filter = currentFilter,
             partners = references.partners, partnerLedgers = references.ledgers,
             animals = references.animals, lots = references.lots, codes = references.codes,
-            income = totals.income, expenses = totals.expenses,
-            margin = EconomicsMetrics.margin(totals.income, totals.expenses).valueOrNull(),
-            marginPercent = EconomicsMetrics.marginPercent(totals.income, totals.expenses).valueOrNull(),
-            incomeByCategory = totals.incomeCats, expensesByCategory = totals.expenseCats,
+            income = income, expenses = expenses,
+            margin = EconomicsMetrics.margin(income, expenses).valueOrNull(),
+            marginPercent = EconomicsMetrics.marginPercent(income, expenses).valueOrNull(),
+            incomeByCategory = CurrencyIntegrity.categoryTotals(activeTx, TransactionType.INCOME),
+            expensesByCategory = CurrencyIntegrity.categoryTotals(activeTx, TransactionType.EXPENSE),
+            foreignFlows = CurrencyIntegrity.foreignFlows(txs, references.currency),
+            fxRates = rates.values.sortedBy { it.currency },
+            conversion = CurrencyIntegrity.conversion(txs, references.currency, rates),
+            showConvertedTotals = snap.showConvertedTotals,
             errorKey = error,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EconomicsUiState(Period(today.withDayOfMonth(1), today)))
@@ -248,13 +288,19 @@ class EconomicsViewModel @Inject constructor(
         )
     }
 
+    // E7 : rentabilité en DEVISE ACTIVE — transactions, recettes, charges et catégories
+    // filtrées avant d'entrer dans le moteur (jamais de prix /kg ni de plancher multi-devises).
     val profitability: StateFlow<ProfitabilityUiState> = combine(
         transactions,
-        combine(income, expenses, expenseCats) { i, e, ec -> Triple(i, e, ec) },
         combine(allWeighings, allShearings) { w, s -> w to s },
         combine(milkInPeriod, deliveriesInPeriod) { m, d -> m to d },
         profitRefs,
-    ) { txs, moneyData, productionData, milkData, references ->
+    ) { txs, productionData, milkData, references ->
+        val activeTx = CurrencyIntegrity.active(txs, references.currency)
+        val income = CurrencyIntegrity.total(activeTx, TransactionType.INCOME)
+        val expenses = CurrencyIntegrity.total(activeTx, TransactionType.EXPENSE)
+        val expenseCats = CurrencyIntegrity.categoryTotals(activeTx, TransactionType.EXPENSE)
+        val foreign = CurrencyIntegrity.foreignFlows(txs, references.currency)
         ProfitabilityUiState(
             loading = false,
             period = references.period,
@@ -262,17 +308,19 @@ class EconomicsViewModel @Inject constructor(
             codes = references.codes,
             lotNames = references.lotNames,
             summary = EconomicsAnalytics.profitability(
-                periodTransactions = txs,
-                expenses = moneyData.second,
-                expenseByCategory = moneyData.third,
+                periodTransactions = activeTx,
+                expenses = expenses,
+                expenseByCategory = expenseCats,
                 weighings = productionData.first,
                 allShearings = productionData.second,
                 milkInPeriod = milkData.first,
                 deliveriesInPeriod = milkData.second,
                 range = DateRange(references.period.from, references.period.to),
-                income = moneyData.first,
+                income = income,
                 aliveHeads = references.aliveHeads,
             ),
+            foreignCount = foreign.sumOf { it.count },
+            foreignCurrencies = foreign.map { it.currency },
         )
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000),
@@ -289,17 +337,15 @@ class EconomicsViewModel @Inject constructor(
     private val _planningError = MutableStateFlow<String?>(null)
     private val trendFrom = today.minusMonths(11).withDayOfMonth(1)
     private val trendTransactions = repository.observeTransactionsBetween(trendFrom, today)
-    private val currentMonthExpenses = repository.observeCategoryTotals(
-        TransactionType.EXPENSE, today.withDayOfMonth(1), today,
-    )
 
+    // E7 : le réel du mois et la tendance 12 mois sont dérivés de la MÊME fenêtre de
+    // transactions (12 mois glissants, mois courant inclus), filtrée sur la devise active.
     val planning: StateFlow<PlanningUiState> = combine(
         preferences.snapshot,
-        currentMonthExpenses,
         trendTransactions,
         settingsRepository.observePreferences(),
         _planningError,
-    ) { snap, actual, txs, prefs, error ->
+    ) { snap, txs, prefs, error ->
         // Résolution défensive : catégorie inconnue ou date invalide → entrée ignorée.
         val budgets = snap.budgetsByCategory.mapNotNull { (name, amount) ->
             runCatching { TransactionCategory.valueOf(name) }.getOrNull()?.let { it to amount }
@@ -317,12 +363,20 @@ class EconomicsViewModel @Inject constructor(
         // E6 : règlements attendus (créances/dettes non réglées) — même parsing défensif
         // que le flux `settlements` (source unique EconomicsSettlements.rows).
         val settlementFlows = EconomicsSettlements.scheduledFlows(EconomicsSettlements.rows(snap.settlements, today))
+        // E7 : périmètre devise active (budgets, ventes attendues et trésorerie sont saisis
+        // dans la devise active — convention du module, jamais de mélange silencieux).
+        val activeTxs = txs.filter { it.deletedAt == null && it.currency == prefs.currencyCode }
+        val monthStart = today.withDayOfMonth(1)
+        val actual = CurrencyIntegrity.categoryTotals(
+            activeTxs.filter { !it.transactionDate.isBefore(monthStart) && !it.transactionDate.isAfter(today) },
+            TransactionType.EXPENSE,
+        )
         val months = DashboardDomainMetrics.lastMonths(12, today)
         val incomeSeries = DashboardDomainMetrics.monthlySeries(
-            txs.filter { it.type == TransactionType.INCOME }, months, { it.transactionDate }, { it.amount },
+            activeTxs.filter { it.type == TransactionType.INCOME }, months, { it.transactionDate }, { it.amount },
         )
         val expenseSeries = DashboardDomainMetrics.monthlySeries(
-            txs.filter { it.type == TransactionType.EXPENSE }, months, { it.transactionDate }, { it.amount },
+            activeTxs.filter { it.type == TransactionType.EXPENSE }, months, { it.transactionDate }, { it.amount },
         )
         PlanningUiState(
             loading = false,
@@ -406,11 +460,15 @@ class EconomicsViewModel @Inject constructor(
      * dialogue (initialisés depuis la transaction éditée → préservés à l'édition).
      * Montant validé par EconomicsPlanning.parsePositive (fini + strictement positif,
      * garde NF-1 côté ViewModel, parsing unique réutilisé — plus de duplication).
+     * E7 : [currency] choisie à la CRÉATION (devise supportée, défaut = devise active) ;
+     * à l'ÉDITION la devise d'origine est FIGÉE (un montant ne change pas de devise
+     * silencieusement — il faudrait ressaisir la transaction).
      */
     fun saveTransaction(
         id: String?, type: TransactionType, category: TransactionCategory, date: LocalDate,
         amountText: String, label: String, partnerId: String?, notes: String,
         animalId: String? = null, lotId: String? = null, paymentMethod: String = "",
+        currency: String? = null,
     ) {
         val amount = EconomicsPlanning.parsePositive(amountText)
         if (amount == null) { _errorKey.value = "error_amount_positive"; return }
@@ -421,10 +479,13 @@ class EconomicsViewModel @Inject constructor(
                 state.value.transactions.firstOrNull { it.id == txId }
                     ?: repository.observeTransactions().first().firstOrNull { it.id == txId }
             }
+            val txCurrency = existing?.currency
+                ?: currency?.takeIf { CurrencyCatalog.isSupported(it) }
+                ?: state.value.currencyCode
             repository.saveTransaction(
                 FinancialTransaction(
                     id = id ?: newUuid(), type = type, category = category, transactionDate = date,
-                    amount = amount, currency = existing?.currency ?: state.value.currencyCode, label = label.trim(),
+                    amount = amount, currency = txCurrency, label = label.trim(),
                     partnerId = partnerId, animalId = animalId, lotId = lotId,
                     paymentMethod = paymentMethod.trim().ifBlank { null }, notes = notes.trim().ifBlank { null },
                     createdAt = existing?.createdAt ?: now, updatedAt = now, deletedAt = null,
@@ -511,8 +572,10 @@ class EconomicsViewModel @Inject constructor(
             partners = refs.partners.filter { it.deletedAt == null },
             partnerNames = refs.partners.associate { it.id to it.name },
             transactionsById = refs.transactions.filter { it.id in linkedIds }.associateBy { it.id },
+            // E7 : seules les transactions de la DEVISE ACTIVE sont liables (un suivi est
+            // saisi dans la devise active — jamais de créance TND adossée à une vente EUR).
             linkableTransactions = refs.transactions
-                .filter { it.deletedAt == null && it.partnerId != null && it.id !in linkedIds }
+                .filter { it.deletedAt == null && it.partnerId != null && it.id !in linkedIds && it.currency == refs.currency }
                 .sortedByDescending { it.transactionDate }
                 .take(LINKABLE_TRANSACTIONS_LIMIT),
             errorKey = refs.error,
@@ -544,6 +607,7 @@ class EconomicsViewModel @Inject constructor(
      * montant fini > 0 (parsing unique EconomicsPlanning.parsePositive) ; liaison
      * transaction optionnelle mais UNIQUE et cohérente avec le partenaire (garde ViewModel
      * + garde atomique DataStore). Aucune transaction n'est créée ni modifiée.
+     * E7 : la transaction liée doit être dans la DEVISE ACTIVE (garde supplémentaire).
      */
     fun addSettlement(
         direction: SettlementDirection, partnerId: String?, transactionId: String?,
@@ -559,6 +623,7 @@ class EconomicsViewModel @Inject constructor(
         if (transactionId != null) {
             val tx = current.linkableTransactions.firstOrNull { it.id == transactionId }
             if (tx == null || tx.partnerId != partnerId) { _settlementsError.value = "error_not_found"; return }
+            if (tx.currency != current.currencyCode) { _settlementsError.value = "error_currency_unsupported"; return }
             if (current.rows.any { it.transactionId == transactionId }) {
                 _settlementsError.value = "economics_error_settlement_exists"; return
             }
@@ -645,6 +710,40 @@ class EconomicsViewModel @Inject constructor(
     /** Suppression du suivi UNIQUEMENT : la transaction liée n'est jamais touchée. */
     fun deleteSettlement(id: String) {
         viewModelScope.launch { preferences.deleteSettlement(id) }
+    }
+
+    // ==================== E7 : taux de change saisis & totaux convertis (additif) ====================
+
+    private val _currencyError = MutableStateFlow<String?>(null)
+
+    /** Erreurs de la section Devises (clés locales, affichées et auto-effacées par l'onglet). */
+    val currencyError: StateFlow<String?> = _currencyError.asStateFlow()
+
+    fun clearCurrencyError() { _currencyError.value = null }
+
+    /**
+     * Taux saisi (1 unité de [currency] = X unités de la devise active) : devise supportée
+     * et DIFFÉRENTE de la devise active, taux fini > 0 (parsing unique CurrencyIntegrity),
+     * date non future (un taux est un relevé daté, jamais une prédiction).
+     */
+    fun setFxRate(currency: String, rateText: String, date: LocalDate) {
+        if (!CurrencyCatalog.isSupported(currency) || currency == state.value.currencyCode) {
+            _currencyError.value = "error_currency_unsupported"; return
+        }
+        val rate = CurrencyIntegrity.parseRate(rateText)
+        if (rate == null) { _currencyError.value = "economics_error_rate"; return }
+        if (date.isAfter(today)) { _currencyError.value = "economics_error_rate_future"; return }
+        viewModelScope.launch { preferences.setFxRate(currency, rate, date.toString()) }
+    }
+
+    /** Retrait du taux saisi (les totaux convertis redeviennent indisponibles, honnêtement). */
+    fun removeFxRate(currency: String) {
+        viewModelScope.launch { preferences.removeFxRate(currency) }
+    }
+
+    /** Affichage des totaux convertis (ESTIMATION) dans la Synthèse — choix persistant. */
+    fun setShowConvertedTotals(enabled: Boolean) {
+        viewModelScope.launch { preferences.setShowConvertedTotals(enabled) }
     }
 
     private companion object {

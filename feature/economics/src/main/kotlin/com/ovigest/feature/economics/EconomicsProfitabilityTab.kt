@@ -38,6 +38,8 @@ import java.util.Locale
  *    triées pires d'abord ; une marge négative est un résultat VALIDE (perte).
  * E6 : part de l'alimentation dans les charges + revenu par tête (effectif vivant actuel,
  * convention indicative) — EconomicsMetrics.feedCostSharePercent / revenuePerHead activés.
+ * E7 : calculs en DEVISE ACTIVE uniquement — les transactions en autres devises sont
+ * exclues et signalées honnêtement (jamais de prix /kg ni de plancher multi-devises).
  * Pattern EconomicsPlanningTab : LazyColumn + ElevatedCard + InfoRow, RTL par miroir
  * automatique des alignements relatifs, aucune dépendance inter-features.
  */
@@ -48,6 +50,22 @@ internal fun EconomicsProfitabilityTab(state: ProfitabilityUiState, viewModel: E
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { PeriodChips(state.period, viewModel) }
+
+        // ---- E7 : transparence du périmètre — transactions étrangères exclues des calculs ----
+        if (state.foreignCount > 0) {
+            item {
+                Text(
+                    stringResource(
+                        R.string.economics_profitability_foreign_note,
+                        state.foreignCount,
+                        state.foreignCurrencies.joinToString(", "),
+                        state.currencyCode,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
+        }
 
         val summary = state.summary
         if (summary == null) {

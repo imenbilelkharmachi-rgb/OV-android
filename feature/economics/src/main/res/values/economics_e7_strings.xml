@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT E7 Économie : intégrité multi-devises (détail par devise, conversion à taux saisis).
+     Chaînes ADDITIVES (français, défaut) — fichier indépendant, pattern economics_e6_strings. -->
+<resources>
+    <string name="economics_currency_title">Devises de la période</string>
+    <string name="economics_currency_hint">Totaux, marges et rentabilité : %1$s uniquement. Les transactions en autres devises restent visibles dans la liste et sont détaillées ci-dessous — jamais additionnées à une autre devise.</string>
+    <string name="economics_currency_count">%1$d transaction(s)</string>
+    <string name="economics_currency_conversion_title">Conversion (estimation)</string>
+    <string name="economics_currency_conversion_hint">Taux saisis manuellement (1 unité étrangère = X %1$s), datés et conservés sur cet appareil. Les totaux convertis sont des ESTIMATIONS indicatives : aucune écriture comptable n’est créée ni modifiée.</string>
+    <string name="economics_currency_show_converted">Afficher les totaux convertis</string>
+    <string name="economics_currency_missing_rates">Taux manquant pour : %1$s. Renseignez-le pour obtenir les totaux convertis.</string>
+    <string name="economics_currency_rate_set">Saisir le taux</string>
+    <string name="economics_currency_rate_edit">Modifier le taux</string>
+    <string name="economics_currency_rate_remove">Retirer le taux</string>
+    <string name="economics_currency_rate_line">1 %1$s = %2$s %3$s · %4$s</string>
+    <string name="economics_currency_converted_income">Recettes converties</string>
+    <string name="economics_currency_converted_expenses">Dépenses converties</string>
+    <string name="economics_currency_converted_title">Totaux de la période (convertis)</string>
+    <string name="economics_currency_converted_margin">Marge convertie</string>
+    <string name="economics_currency_rate_dialog_title">Taux %1$s → %2$s</string>
+    <string name="economics_currency_rate_label">1 %1$s en %2$s</string>
+    <string name="economics_currency_rate_date">Date du taux</string>
+    <string name="economics_currency_rate_remove_title">Retirer le taux</string>
+    <string name="economics_currency_rate_remove_message">Retirer le taux saisi pour %1$s ? Les totaux convertis resteront indisponibles tant qu’un taux ne sera pas ressaisi.</string>
+    <string name="economics_error_rate">Taux invalide : nombre strictement positif attendu (virgule ou point).</string>
+    <string name="economics_error_rate_future">La date d’un taux ne peut pas être future.</string>
+    <string name="economics_transactions_foreign_note">%1$d transaction(s) en autres devises sur la période. Totaux et marges : %2$s uniquement — détail et conversion dans la Synthèse.</string>
+    <string name="economics_profitability_foreign_note">%1$d transaction(s) en autres devises (%2$s) exclues des calculs : rentabilité en %3$s uniquement.</string>
+    <string name="economics_transaction_currency">Devise</string>
+    <string name="economics_transaction_currency_fixed">Devise (figée à la saisie) : %1$s</string>
+</resources>

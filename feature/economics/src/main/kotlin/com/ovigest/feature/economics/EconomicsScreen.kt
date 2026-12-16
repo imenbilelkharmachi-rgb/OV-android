@@ -33,6 +33,9 @@ import java.util.Locale
  * (EconomicsFilters activé), ledger par partenaire, liaison animal/lot + paiement à la saisie.
  * E6 — onglet Créances & dettes (suivi des règlements, balance âgée, projection enrichie) ;
  * les encours par partenaire apparaissent aussi sur les cartes de l'onglet Partenaires.
+ * E7 — intégrité multi-devises : totaux en devise active uniquement, bandeau et section
+ * « Devises de la période » (détail par devise + conversion à taux saisis, ESTIMÉE),
+ * choix de la devise à la CRÉATION d'une transaction (figée à l'édition).
  * Les onglets historiques et leurs fonctions sont STRICTEMENT préservés (indices inchangés).
  */
 @Composable
@@ -144,6 +147,18 @@ private fun TransactionsTab(state: EconomicsUiState, viewModel: EconomicsViewMod
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // ---- E7 : bandeau devises étrangères (totaux en devise active uniquement) ----
+            if (state.foreignFlows.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        EconR.string.economics_transactions_foreign_note,
+                        state.foreignFlows.sumOf { it.count },
+                        state.currencyCode,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+            }
         }
         if (state.filteredTransactions.isEmpty()) {
             item {
@@ -201,8 +216,8 @@ private fun TransactionsTab(state: EconomicsUiState, viewModel: EconomicsViewMod
     }
     if (adding || editing != null) {
         TransactionDialog(editing, state,
-            onSave = { id, type, category, date, amount, label, partner, notes, animal, lot, payment ->
-                viewModel.saveTransaction(id, type, category, date, amount, label, partner, notes, animal, lot, payment)
+            onSave = { id, type, category, date, amount, label, partner, notes, animal, lot, payment, currency ->
+                viewModel.saveTransaction(id, type, category, date, amount, label, partner, notes, animal, lot, payment, currency)
             },
             onDismiss = { adding = false; editing = null })
     }
@@ -239,7 +254,7 @@ private fun TransactionsTab(state: EconomicsUiState, viewModel: EconomicsViewMod
 private fun TransactionDialog(
     transaction: FinancialTransaction?,
     state: EconomicsUiState,
-    onSave: (String?, TransactionType, TransactionCategory, LocalDate, String, String, String?, String, String?, String?, String) -> Unit,
+    onSave: (String?, TransactionType, TransactionCategory, LocalDate, String, String, String?, String, String?, String?, String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var type by remember { mutableStateOf(transaction?.type ?: TransactionType.EXPENSE) }
@@ -253,6 +268,9 @@ private fun TransactionDialog(
     var animalId by remember { mutableStateOf(transaction?.animalId) }
     var lotId by remember { mutableStateOf(transaction?.lotId) }
     var paymentMethod by remember { mutableStateOf(transaction?.paymentMethod ?: "") }
+    // E7 : devise choisie à la création (défaut = devise active) ; figée à l'édition.
+    var currency by remember { mutableStateOf(transaction?.currency ?: state.currencyCode) }
+    var currencyPicker by remember { mutableStateOf(false) }
     var partnerPicker by remember { mutableStateOf(false) }
     var animalPicker by remember { mutableStateOf(false) }
     var lotPicker by remember { mutableStateOf(false) }
@@ -273,6 +291,18 @@ private fun TransactionDialog(
                 }
                 DatePickerField(stringResource(R.string.label_date), date, { date = it }, allowFutureDates = false)
                 OutlinedTextField(amount, { amount = it }, label = { Text(stringResource(R.string.transaction_amount)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                // ---- E7 : devise de la transaction (création : choix ; édition : figée) ----
+                if (transaction == null) {
+                    OutlinedButton(onClick = { currencyPicker = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(EconR.string.economics_transaction_currency) + " : " + currency)
+                    }
+                } else {
+                    Text(
+                        stringResource(EconR.string.economics_transaction_currency_fixed, transaction.currency),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 OutlinedTextField(label, { label = it }, label = { Text(stringResource(R.string.transaction_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(onClick = { partnerPicker = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.transaction_partner) + " : " +
@@ -291,7 +321,7 @@ private fun TransactionDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(transaction?.id, type, category, date, amount, label, partnerId, notes, animalId, lotId, paymentMethod); onDismiss() },
+            TextButton(onClick = { onSave(transaction?.id, type, category, date, amount, label, partnerId, notes, animalId, lotId, paymentMethod, currency); onDismiss() },
                 enabled = amount.isNotBlank() && label.isNotBlank()) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -304,6 +334,16 @@ private fun TransactionDialog(
     }
     if (lotPicker) {
         SelectorDialog(stringResource(EconR.string.economics_transaction_lot), state.lots, lotId, true, { lotId = it }, { lotPicker = false })
+    }
+    if (currencyPicker) {
+        SelectorDialog(
+            title = stringResource(EconR.string.economics_transaction_currency),
+            options = CurrencyCatalog.supported.map { it.code to it.code },
+            selectedId = currency,
+            allowNone = false,
+            onSelect = { code -> code?.let { currency = it } },
+            onDismiss = { currencyPicker = false },
+        )
     }
 }
 
@@ -477,6 +517,8 @@ private fun SummaryTab(state: EconomicsUiState, viewModel: EconomicsViewModel, p
                     InfoRow(stringResource(R.string.margin_percent), state.marginPercent?.let { Formatters.number(it, locale, 1) + " %" })
                 }
             }
+            // ---- E7 : détail des devises étrangères + conversion à taux saisis (estimée) ----
+            CurrencyIntegritySection(state, viewModel)
             SectionTitle(stringResource(R.string.econ_breakdown_income))
         }
         if (state.incomeByCategory.isEmpty()) item { EmptyText(stringResource(R.string.transaction_empty)) }

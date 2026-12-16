@@ -34,6 +34,18 @@ data class MarketPriceEntry(
 )
 
 /**
+ * LOT E7 — taux de change SAISI par l'éleveur : 1 unité de la devise CLÉ de la map
+ * [EconomicsPlanningSnapshot.fxRates] = [rate] unités de la devise active des Réglages,
+ * relevé le [dateIso]. Fait daté local (aucune cotation téléchargée, aucune écriture
+ * comptable) ; résolu défensivement côté moteur (CurrencyIntegrity.parseRates).
+ */
+@Serializable
+data class FxRateEntry(
+    val rate: Double,
+    val dateIso: String,
+)
+
+/**
  * LOT E6 — règlement enregistré sur un suivi (fait saisi : date ≤ aujourd'hui, montant > 0).
  * Artefact LOCAL de suivi : aucune transaction métier n'est créée (la vente/achat d'origine
  * reste l'unique écriture comptable, l'encaissement est suivi ici sans double comptage).
@@ -76,6 +88,10 @@ enum class SettlementWriteResult { OK, NOT_FOUND, LIMIT, EXCEEDS, EXISTS, TOTAL_
  * enveloppe mensuelle. Les noms sont résolus défensivement côté ViewModel (une catégorie
  * inconnue d'une version future est ignorée, jamais crash).
  * E6 : [settlements] = suivis de règlements (créances/dettes), même contrat local.
+ * E7 : [fxRates] = taux de change saisis (code devise → taux vers la devise active) ;
+ * [showConvertedTotals] = affichage des totaux convertis (ESTIMATION) dans la Synthèse.
+ * Champs ADDITIFS à défaut neutre : un fichier d'une version antérieure reste lisible
+ * (ignoreUnknownKeys + défauts), aucun artefact historique n'est perdu.
  */
 @Serializable
 data class EconomicsPlanningSnapshot(
@@ -84,6 +100,8 @@ data class EconomicsPlanningSnapshot(
     val prices: List<MarketPriceEntry> = emptyList(),
     val cashOnHand: Double? = null,
     val settlements: List<SettlementEntry> = emptyList(),
+    val fxRates: Map<String, FxRateEntry> = emptyMap(),
+    val showConvertedTotals: Boolean = false,
 )
 
 /**
@@ -95,6 +113,10 @@ data class EconomicsPlanningSnapshot(
  * E6 : les suivis de règlements sont bornés par REJET explicite (jamais de suppression
  * silencieuse d'une créance ancienne, contrairement aux ventes attendues/prix qui sont
  * des relevés remplaçables) : la limite est remontée à l'éleveur via une clé d'erreur.
+ *
+ * E7 : les taux de change suivent le contrat des enveloppes (upsert simple, validation
+ * côté ViewModel — pattern setBudget) ; un taux null ou ≤ 0 retire l'entrée. Ils ne
+ * créent ni ne modifient AUCUNE transaction : la conversion reste une estimation locale.
  */
 @Singleton
 class EconomicsPreferences @Inject constructor(
@@ -198,6 +220,30 @@ class EconomicsPreferences @Inject constructor(
                 if (entry.id == settlementId) entry.copy(payments = entry.payments.filterNot { it.id == paymentId }) else entry
             },
         )
+    }
+
+    // ==================== E7 : taux de change saisis & affichage converti ====================
+
+    /**
+     * Upsert d'un taux (1 unité de [currency] = [rate] unités de la devise active).
+     * rate null, non fini ou ≤ 0 = retrait de l'entrée (pattern setBudget). La validation
+     * métier (devise supportée, date non future) est faite côté ViewModel.
+     */
+    suspend fun setFxRate(currency: String, rate: Double?, dateIso: String) = edit { s ->
+        val rates = s.fxRates.toMutableMap()
+        if (rate == null || !rate.isFinite() || rate <= 0.0) rates.remove(currency)
+        else rates[currency] = FxRateEntry(rate, dateIso)
+        s.copy(fxRates = rates)
+    }
+
+    /** Retrait du taux saisi pour [currency] (aucune transaction touchée). */
+    suspend fun removeFxRate(currency: String) = edit { s ->
+        s.copy(fxRates = s.fxRates - currency)
+    }
+
+    /** Préférence d'affichage des totaux convertis (estimation) dans la Synthèse. */
+    suspend fun setShowConvertedTotals(enabled: Boolean) = edit { s ->
+        s.copy(showConvertedTotals = enabled)
     }
 
     private suspend fun edit(transform: (EconomicsPlanningSnapshot) -> EconomicsPlanningSnapshot) {

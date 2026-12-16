@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT E7 Économie : سلامة تعدد العملات (تفصيل حسب العملة، تحويل بأسعار صرف مدخلة يدوياً).
+     chaînes ADDITIVES (arabe, RTL) — fichier indépendant, pattern economics_e6_strings. -->
+<resources>
+    <string name="economics_currency_title">عملات الفترة</string>
+    <string name="economics_currency_hint">الإجماليات والهوامش والمردودية: بعملة %1$s فقط. المعاملات بعملات أخرى تبقى ظاهرة في القائمة ومفصّلة أدناه — ولا تُجمع أبداً مع عملة أخرى.</string>
+    <string name="economics_currency_count">%1$d معاملة</string>
+    <string name="economics_currency_conversion_title">التحويل (تقدير)</string>
+    <string name="economics_currency_conversion_hint">أسعار صرف تُدخل يدوياً (1 وحدة أجنبية = X %1$s)، مؤرخة ومحفوظة على هذا الجهاز. الإجماليات المحوّلة تقديرات إرشادية: لا تُنشأ ولا تُعدّل أي كتابة محاسبية.</string>
+    <string name="economics_currency_show_converted">عرض الإجماليات المحوّلة</string>
+    <string name="economics_currency_missing_rates">سعر الصرف ناقص لـ: %1$s. أدخله للحصول على الإجماليات المحوّلة.</string>
+    <string name="economics_currency_rate_set">إدخال سعر الصرف</string>
+    <string name="economics_currency_rate_edit">تعديل سعر الصرف</string>
+    <string name="economics_currency_rate_remove">حذف سعر الصرف</string>
+    <string name="economics_currency_rate_line">1 %1$s = %2$s %3$s · %4$s</string>
+    <string name="economics_currency_converted_income">المداخيل المحوّلة</string>
+    <string name="economics_currency_converted_expenses">المصاريف المحوّلة</string>
+    <string name="economics_currency_converted_title">إجماليات الفترة (محوّلة)</string>
+    <string name="economics_currency_converted_margin">الهامش المحوّل</string>
+    <string name="economics_currency_rate_dialog_title">سعر الصرف: %1$s إلى %2$s</string>
+    <string name="economics_currency_rate_label">1 %1$s بـ%2$s</string>
+    <string name="economics_currency_rate_date">تاريخ السعر</string>
+    <string name="economics_currency_rate_remove_title">حذف سعر الصرف</string>
+    <string name="economics_currency_rate_remove_message">حذف سعر الصرف المدخل لـ%1$s؟ ستبقى الإجماليات المحوّلة غير متاحة إلى أن يُدخل سعر من جديد.</string>
+    <string name="economics_error_rate">سعر غير صالح: يُنتظر عدد موجب تماماً (فاصلة أو نقطة).</string>
+    <string name="economics_error_rate_future">لا يمكن أن يكون تاريخ السعر في المستقبل.</string>
+    <string name="economics_transactions_foreign_note">%1$d معاملة بعملات أخرى خلال الفترة. الإجماليات والهوامش: %2$s فقط — التفصيل والتحويل في الملخص.</string>
+    <string name="economics_profitability_foreign_note">%1$d معاملة بعملات أخرى (%2$s) مستثناة من الحساب: المردودية بعملة %3$s فقط.</string>
+    <string name="economics_transaction_currency">العملة</string>
+    <string name="economics_transaction_currency_fixed">العملة (مثبتة عند الإدخال): %1$s</string>
+</resources>

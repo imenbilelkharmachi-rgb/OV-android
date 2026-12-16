@@ -2,11 +2,17 @@ package com.ovigest.core.decision
 
 import com.ovigest.core.domain.model.Animal
 import com.ovigest.core.domain.model.AnimalCategory
+import com.ovigest.core.domain.model.LambOutcome
 import com.ovigest.core.domain.model.PhysiologicalStatus
 import com.ovigest.core.domain.model.PregnancyResult
 import com.ovigest.core.domain.model.Sex
+import com.ovigest.core.domain.model.TransactionType
+import com.ovigest.core.domain.model.WeightKind
+import com.ovigest.core.zootech.BcsStatus
+import com.ovigest.core.zootech.BodyConditionMetrics
 import com.ovigest.core.zootech.FlockMetrics
 import com.ovigest.core.zootech.GrowthMetrics
+import com.ovigest.core.zootech.ProductionMetrics
 import com.ovigest.core.zootech.ReproductionMetrics
 import com.ovigest.core.zootech.toWeightPoint
 import com.ovigest.core.zootech.valueOrNull
@@ -18,24 +24,15 @@ import kotlin.math.roundToInt
 /**
  * Évaluation multicritère individuelle — fonctions PURES.
  *
- * Principes (cahier des charges §2/§3/§5) :
- *  1. Chaque composante est notée 0–100 depuis des données RÉELLES ; null si insuffisantes.
- *  2. Le score global est la moyenne pondérée des composantes disponibles ; la couverture
- *     (poids disponible / poids total) est affichée et conditionne le classement.
- *  3. JAMAIS de réforme sur un seul indicateur : ≥ 2 [NegativeSignal] indépendants,
- *     couverture ≥ 60 %, score < 45, âge ≥ 12 mois, ni gestante ni allaitante.
- *  4. Les seuils absolus de croissance sont INDICATIFS (systèmes extensifs nord-africains)
- *     et marqués ESTIMATED ; dès qu'un objectif de croissance (GrowthTarget) existe pour
- *     la race/sexe/âge, il prime et le calcul devient CALCULATED/ESTABLISHED.
- *
- * CORRECTIF K2 — les propriétés nullables des types d'AUTRES modules (GrowthSummary de
- * core:zootech, CoprologyTest de core:domain) ne peuvent pas être smart-castées :
- * chaque lecture conditionnelle est capturée dans un val LOCAL avant comparaison.
- *
- * Références : INRA (2018), NRC (2007), Safari et al. (2005, Livestock Production Science
- * 92:271–289), FAO, Sargison (2008), Pugh & Baird (2012). La NEC et la conformation ne sont
- * PAS notées ici : la NEC est déjà couverte par l'onglet dédié du module Croissance
- * (aucune duplication) ; la conformation n'est pas enregistrée par l'app (lacune signalée).
+ * Nouveautés vs version dddb10c :
+ *  - composante NEC (réserves corporelles) stade-dépendante (BodyConditionMetrics réutilisé) ;
+ *  - composante lait pour brebis laitières (milkEnabled) ;
+ *  - ancrage racial nord-africain (BreedReference) quand aucun GrowthTarget ;
+ *  - régression bayésienne de la fertilité vers la moyenne du troupeau (faible héritabilité) ;
+ *  - qualité maternelle enrichie du GMQ pré-sevrage des agneaux (proxy lait) ;
+ *  - économie individuelle = transactions − coût aliment attribué par tête ;
+ *  - garde-fou réforme : délai d'attente viande actif BLOQUANT + exclusion du couple
+ *    énergétique {croissance, NEC} comme unique paire de signaux.
  */
 internal object AnimalScoring {
 
@@ -47,25 +44,30 @@ internal object AnimalScoring {
     const val RECURRENT_TREATMENTS = 3
     const val HIGH_EPG = 500
     const val HIGH_FAMACHA = 4
+    const val CHRONIC_BCS_MAX = 2.0
+    const val CHRONIC_BCS_SPAN_DAYS = 60L
 
     private val youngCategories = setOf(
         AnimalCategory.LAMB, AnimalCategory.GROWING, AnimalCategory.FATTENING,
         AnimalCategory.EWE_LAMB, AnimalCategory.RAM_LAMB,
     )
 
-    /** Pondérations par profil (somme = 1.0) — affichées dans la méthodologie UI. */
-    private fun weightsFor(animal: Animal): Map<String, Double> = when {
+    private fun weightsFor(animal: Animal, dairy: Boolean): Map<String, Double> = when {
+        dairy -> mapOf(
+            "repro" to 0.25, "maternal" to 0.10, "growth" to 0.05, "health" to 0.12,
+            "genetics" to 0.12, "economics" to 0.08, "bcs" to 0.08, "milk" to 0.20,
+        )
         animal.category == AnimalCategory.BREEDING_EWE ||
             (animal.sex == Sex.FEMALE && animal.category !in youngCategories) ->
-            mapOf("repro" to 0.35, "maternal" to 0.15, "growth" to 0.10, "health" to 0.15, "genetics" to 0.15, "economics" to 0.10)
+            mapOf("repro" to 0.30, "maternal" to 0.15, "growth" to 0.08, "health" to 0.12, "genetics" to 0.15, "economics" to 0.10, "bcs" to 0.10)
         animal.category == AnimalCategory.RAM ||
             (animal.sex == Sex.MALE && animal.category !in youngCategories) ->
-            mapOf("fertility" to 0.20, "growth" to 0.25, "health" to 0.20, "genetics" to 0.25, "economics" to 0.10)
+            mapOf("fertility" to 0.20, "growth" to 0.22, "health" to 0.18, "genetics" to 0.25, "economics" to 0.07, "bcs" to 0.08)
         animal.category == AnimalCategory.EWE_LAMB ->
-            mapOf("growth" to 0.35, "genetics" to 0.25, "health" to 0.20, "dam" to 0.20)
+            mapOf("growth" to 0.32, "genetics" to 0.24, "health" to 0.18, "dam" to 0.18, "bcs" to 0.08)
         animal.category == AnimalCategory.RAM_LAMB ->
-            mapOf("growth" to 0.40, "genetics" to 0.30, "health" to 0.30)
-        else -> mapOf("growth" to 0.50, "health" to 0.30, "economics" to 0.20)
+            mapOf("growth" to 0.38, "genetics" to 0.28, "health" to 0.26, "bcs" to 0.08)
+        else -> mapOf("growth" to 0.50, "health" to 0.25, "economics" to 0.15, "bcs" to 0.10)
     }
 
     fun evaluate(animal: Animal, ctx: ScoringContext): AnimalEvaluation {
@@ -78,19 +80,20 @@ internal object AnimalScoring {
         val weighings = ctx.weighingsByAnimal[animal.id].orEmpty()
         val summary = GrowthMetrics.summarize(weighings.map { it.toWeightPoint() })
         val gmq = summary.recentGmqKgPerDay ?: summary.overallGmqKgPerDay
-        // CORRECTIF K2 : val local (recentGmqKgPerDay vient de core:zootech, pas de smart cast).
         val recentGmq = summary.recentGmqKgPerDay
         if (recentGmq != null && recentGmq < 0.0) flags += AnimalFlag.WEIGHT_LOSS
 
-        // ---- Composante croissance ----
+        val dairy = ctx.milkEnabled && animal.sex == Sex.FEMALE && ctx.milkByAnimal[animal.id]?.isNotEmpty() == true
+
+        // ---- Croissance ----
         val growth = growthComponent(animal, ageDays, gmq, weighings.size, ctx)
         if (growth.score == null) gaps += growth.gapKey ?: "gap_growth"
         if (gmq != null && gmq <= 0.05 && weighings.size >= 3 &&
             spanDays(weighings.map { it.weighingDate }) >= 60 &&
-            weighings.all { it.kind == com.ovigest.core.domain.model.WeightKind.MEASURED }
+            weighings.all { it.kind == WeightKind.MEASURED }
         ) signals += NegativeSignal.CHRONIC_LOW_GROWTH
 
-        // ---- Composantes reproduction / maternelles (brebis) ----
+        // ---- Reproduction / maternelles ----
         val repro = reproComponent(animal, ctx)
         val maternal = maternalComponent(animal, ctx)
         if (repro.weightKey != null && repro.score == null) gaps += repro.gapKey ?: "gap_repro"
@@ -102,12 +105,12 @@ internal object AnimalScoring {
             signals += NegativeSignal.LOW_MATERNAL_PERFORMANCE
         }
 
-        // ---- Fertilité bélier (diagnostics liés aux saillies) ----
+        // ---- Fertilité bélier ----
         val fertility = sireFertilityComponent(animal, ctx)
         if (fertility.weightKey != null && fertility.score == null) gaps += fertility.gapKey ?: "gap_sire_fertility"
 
-        // ---- Composante sanitaire ----
-        val health = healthComponent(animal, ctx, flags, gaps)
+        // ---- Santé ----
+        val health = healthComponent(animal, ctx, flags)
         if (health.score == null) gaps += health.gapKey ?: "gap_health"
         val treatments12mo = ctx.treatmentsByAnimal[animal.id].orEmpty()
             .count { !it.startDate.isBefore(today.minusDays(365)) }
@@ -118,24 +121,39 @@ internal object AnimalScoring {
             signals += NegativeSignal.RECURRENT_DISEASE
         }
 
-        // ---- Composante génétique (consanguinité Wright + descendance) ----
+        // ---- Génétique ----
         val f = ctx.inbreeding[animal.id]
         val genetics = geneticsComponent(animal, f, ctx)
         if (genetics.score == null) gaps += genetics.gapKey ?: "gap_genetics"
         if (f != null && f > 0.125) flags += AnimalFlag.HIGH_INBREEDING
 
-        // ---- Composante économique individuelle ----
+        // ---- Économie individuelle (transactions − aliment attribué) ----
         val economics = economicsComponent(animal, ctx)
         if (economics.weightKey != null && economics.score == null) gaps += economics.gapKey ?: "gap_economics"
         if (economics.net != null && economics.net < 0.0) signals += NegativeSignal.NEGATIVE_ANIMAL_MARGIN
 
-        // ---- Performance de la mère (agnelles de renouvellement) ----
+        // ---- NEC (réserves corporelles) ----
+        val bcs = bcsComponent(animal, ctx, flags)
+        if (bcs.weightKey != null && bcs.score == null) gaps += bcs.gapKey ?: "gap_bcs"
+        val orderedBcs = BodyConditionMetrics.orderedScores(ctx.bcsByAnimal[animal.id].orEmpty())
+        val latestBcsScore = orderedBcs.lastOrNull()?.score
+        val firstBcsScore = orderedBcs.firstOrNull()?.score
+        if (latestBcsScore != null && firstBcsScore != null && orderedBcs.size >= 2 &&
+            latestBcsScore <= CHRONIC_BCS_MAX && firstBcsScore <= CHRONIC_BCS_MAX &&
+            spanDays(orderedBcs.map { it.scoreDate }) >= CHRONIC_BCS_SPAN_DAYS
+        ) signals += NegativeSignal.CHRONIC_LOW_BCS
+
+        // ---- Lait ----
+        val milk = milkComponent(animal, ctx, flags, dairy)
+        if (milk.weightKey != null && milk.score == null) gaps += milk.gapKey ?: "gap_milk"
+
+        // ---- Mère (agnelles) ----
         val dam = damComponent(animal, ctx)
         if (dam.weightKey != null && dam.score == null) gaps += dam.gapKey ?: "gap_dam"
 
-        // ---- Assemblage pondéré + couverture ----
-        val weights = weightsFor(animal)
-        val byKey = listOf(growth, repro, maternal, fertility, health, genetics, economics, dam)
+        // ---- Assemblage pondéré + couverture + fiabilité ----
+        val weights = weightsFor(animal, dairy)
+        val byKey = listOf(growth, repro, maternal, fertility, health, genetics, economics, bcs, milk, dam)
             .filter { it.weightKey != null }
             .associateBy { it.weightKey!! }
         val components = weights.map { (key, w) ->
@@ -146,6 +164,7 @@ internal object AnimalScoring {
                 weight = w,
                 evidence = c?.evidence ?: EvidenceLevel.INSUFFICIENT,
                 gapKey = if (c?.score == null) c?.gapKey ?: "gap_$key" else null,
+                reliability = c?.reliability ?: 0.0,
             )
         }
         val available = components.filter { it.score != null }
@@ -153,41 +172,43 @@ internal object AnimalScoring {
         val coveredWeight = available.sumOf { it.weight }
         val coverage = if (totalWeight > 0) coveredWeight / totalWeight else 0.0
         val global = if (coveredWeight > 0) available.sumOf { it.score!! * it.weight } / coveredWeight else null
+        val reliability = if (coveredWeight > 0) available.sumOf { it.reliability * it.weight } / coveredWeight else 0.0
 
-        // ---- Drapeaux de contexte (jamais des signaux de réforme à eux seuls) ----
+        // ---- Drapeaux de contexte ----
         if (ageDays != null && ageDays >= AGED_EWE_DAYS && animal.sex == Sex.FEMALE) flags += AnimalFlag.AGED
         val isYoung = ageDays != null && ageDays < MIN_CULL_AGE_DAYS
         if (isYoung && animal.category !in setOf(AnimalCategory.LAMB, AnimalCategory.GROWING, AnimalCategory.FATTENING)) {
             flags += AnimalFlag.YOUNG_UNPROVEN
         }
+        val lastCheckResult = ctx.pregnancyChecksByAnimal[animal.id].orEmpty().lastOrNull()?.result
         val pregnant = animal.physiologicalStatus == PhysiologicalStatus.PREGNANT ||
-            ctx.pregnancyChecksByAnimal[animal.id].orEmpty().lastOrNull()?.result in
-            setOf(PregnancyResult.SINGLE, PregnancyResult.DOUBLE, PregnancyResult.MULTIPLE)
+            lastCheckResult in setOf(PregnancyResult.SINGLE, PregnancyResult.DOUBLE, PregnancyResult.MULTIPLE)
         if (pregnant) flags += AnimalFlag.PREGNANT
-        val nursing = animal.physiologicalStatus == PhysiologicalStatus.LACTATING &&
-            ctx.dependentLambs[animal.id] == true
+        val nursing = animal.physiologicalStatus == PhysiologicalStatus.LACTATING && ctx.dependentLambs[animal.id] == true
         if (nursing) flags += AnimalFlag.NURSING
         if (animal.id in ctx.activeQuarantineIds) flags += AnimalFlag.ACTIVE_QUARANTINE
         if (animal.id in ctx.activeWithdrawalIds) flags += AnimalFlag.ACTIVE_WITHDRAWAL
 
-        // ---- Vieillissement + déclin (signal composite, jamais l'âge seul) ----
         if (ageDays != null && ageDays >= AGED_EWE_DAYS && animal.sex == Sex.FEMALE &&
             ((repro.score != null && repro.score < 45.0) || (health.score != null && health.score < 40.0))
         ) signals += NegativeSignal.AGED_WITH_DECLINE
 
         // ---- Classement avec garde-fous ABSOLUS ----
+        // Le couple énergétique {croissance faible, NEC basse} ne suffit PAS à lui seul (corrélation).
+        val energyPairOnly = signals.size == 2 &&
+            signals == setOf(NegativeSignal.CHRONIC_LOW_GROWTH, NegativeSignal.CHRONIC_LOW_BCS)
         val cullEligible = global != null && global < CULL_THRESHOLD &&
-            coverage >= MIN_COVERAGE && signals.size >= 2 &&
+            coverage >= MIN_COVERAGE && signals.size >= 2 && !energyPairOnly &&
             !isYoung && ageDays != null && !pregnant && !nursing &&
-            animal.id !in ctx.activeQuarantineIds
+            animal.id !in ctx.activeQuarantineIds &&
+            animal.id !in ctx.activeWithdrawalIds // sécurité alimentaire : jamais vendre sous délai d'attente
         val classification = when {
             cullEligible -> AnimalClass.SELL_OR_CULL
-            global != null && global >= KEEP_THRESHOLD && coverage >= MIN_COVERAGE &&
-                signals.size < 2 -> AnimalClass.KEEP
+            global != null && global >= KEEP_THRESHOLD && coverage >= MIN_COVERAGE && signals.size < 2 -> AnimalClass.KEEP
             else -> AnimalClass.WATCH
         }
         if (global == null) gaps += "gap_no_score"
-        gaps += "gap_conformation" // non enregistrée par l'app : lacune structurelle déclarée
+        gaps += "gap_conformation"
 
         return AnimalEvaluation(
             animalId = animal.id,
@@ -206,6 +227,10 @@ internal object AnimalScoring {
             flags = flags,
             dataGapKeys = gaps.distinct(),
             inbreedingPercent = f?.let { it * 100.0 },
+            bcs = latestBcsScore,
+            bcsStatusKey = bcs.statusKey,
+            milkLitersPerDay = milk.litersPerDay,
+            reliability = (reliability * 100).roundToInt() / 100.0,
         )
     }
 
@@ -216,16 +241,13 @@ internal object AnimalScoring {
         val gapKey: String? = null,
         val fertility: Double? = null, val exposedCycles: Int = 0,
         val kindlings: Int = 0, val survival: Double? = null, val net: Double? = null,
+        val reliability: Double = 1.0,
+        val statusKey: String? = null, val litersPerDay: Double? = null,
     )
 
     private fun spanDays(dates: List<LocalDate>): Long =
         if (dates.size < 2) 0 else ChronoUnit.DAYS.between(dates.min(), dates.max())
 
-    /**
-     * Croissance : ancrage sur objectif de race si disponible (CALCULATED), sinon barème
-     * indicatif documenté (ESTIMATED) : GMQ 0,25 kg/j → 100 ; 0,15 → 70 ; 0,10 → 45 ;
-     * 0,05 → 20 ; ≤ 0 → 0. Références : INRA 2018, NRC 2007 (systèmes extensifs).
-     */
     private fun growthComponent(a: Animal, ageDays: Int?, gmq: Double?, n: Int, ctx: ScoringContext): Component {
         if (gmq == null || n < 2) return Component("growth", null, EvidenceLevel.INSUFFICIENT, "gap_growth")
         val target = ctx.growthTargets.firstOrNull { t ->
@@ -237,26 +259,15 @@ internal object AnimalScoring {
         val evidence: EvidenceLevel
         if (target != null && ageDays != null && ageDays > 0) {
             val expectedGmq = target.targetWeightKg / ageDays
-            score = if (expectedGmq > 0) (gmq / expectedGmq * 70.0).coerceIn(0.0, 100.0) else anchorGmq(gmq)
+            score = if (expectedGmq > 0) (gmq / expectedGmq * 70.0).coerceIn(0.0, 100.0) else BreedReference.anchor(gmq, BreedReference.expectedGmq(BreedReference.generic, ageDays))
             evidence = EvidenceLevel.ESTABLISHED
         } else {
-            score = anchorGmq(gmq)
+            val profile = BreedReference.match(ctx.breedNames[a.breedId]) ?: BreedReference.generic
+            score = BreedReference.anchor(gmq, BreedReference.expectedGmq(profile, ageDays))
             evidence = EvidenceLevel.ESTIMATED
         }
-        return Component("growth", score, evidence)
+        return Component("growth", score, evidence, reliability = (n.toDouble() / 3.0).coerceAtMost(1.0))
     }
-
-    private fun anchorGmq(gmq: Double): Double = when {
-        gmq <= 0.0 -> 0.0
-        gmq <= 0.05 -> lerp(gmq, 0.0, 0.05, 0.0, 20.0)
-        gmq <= 0.10 -> lerp(gmq, 0.05, 0.10, 20.0, 45.0)
-        gmq <= 0.15 -> lerp(gmq, 0.10, 0.15, 45.0, 70.0)
-        gmq <= 0.25 -> lerp(gmq, 0.15, 0.25, 70.0, 100.0)
-        else -> 100.0
-    }
-
-    private fun lerp(x: Double, x0: Double, x1: Double, y0: Double, y1: Double): Double =
-        y0 + (x - x0) / (x1 - x0) * (y1 - y0)
 
     private fun reproComponent(a: Animal, ctx: ScoringContext): Component {
         if (a.sex != Sex.FEMALE) return Component(null, null, EvidenceLevel.INSUFFICIENT)
@@ -265,11 +276,20 @@ internal object AnimalScoring {
         if ((cycles == null || cycles.exposed == 0) && kindlings.isEmpty()) {
             return Component("repro", null, EvidenceLevel.INSUFFICIENT, "gap_repro")
         }
-        val parts = mutableListOf<Pair<Double, Double>>() // (score, poids)
+        val parts = mutableListOf<Pair<Double, Double>>()
         var fertility: Double? = null
+        var reliability = 1.0
         if (cycles != null && cycles.exposed > 0) {
-            fertility = cycles.lambed.toDouble() / cycles.exposed
-            parts += (fertility * 100.0).coerceIn(0.0, 100.0) to 0.5
+            val raw = cycles.lambed.toDouble() / cycles.exposed
+            fertility = raw
+            // Régression bayésienne (prior = fertilité troupeau, k = 2) si petit échantillon.
+            val prior = ctx.herdFertilityPrior
+            val displayed = if (prior != null && cycles.exposed < 3) {
+                (cycles.lambed + 2.0 * prior) / (cycles.exposed + 2.0)
+            } else raw
+            parts += (displayed * 100.0).coerceIn(0.0, 100.0) to 0.5
+            reliability = (cycles.exposed.toDouble() / 3.0).coerceAtMost(1.0)
+            if (!cycles.fromCampaigns) reliability *= 0.8
         }
         if (kindlings.isNotEmpty()) {
             val prol = ReproductionMetrics.prolificacy(kindlings.sumOf { it.bornAliveCount }, kindlings.size).valueOrNull()
@@ -296,8 +316,8 @@ internal object AnimalScoring {
         }
         if (parts.isEmpty()) return Component("repro", null, EvidenceLevel.INSUFFICIENT, "gap_repro")
         val score = parts.sumOf { it.first * it.second } / parts.sumOf { it.second }
-        val evidence = if (cycles?.fromCampaigns == true) EvidenceLevel.ESTABLISHED else EvidenceLevel.ESTIMATED
-        return Component("repro", score, evidence, fertility = fertility, exposedCycles = cycles?.exposed ?: 0)
+        val evidence = if (cycles?.fromCampaigns == true && cycles.exposed >= 3) EvidenceLevel.ESTABLISHED else EvidenceLevel.ESTIMATED
+        return Component("repro", score, evidence, fertility = fertility, exposedCycles = cycles?.exposed ?: 0, reliability = reliability)
     }
 
     private fun maternalComponent(a: Animal, ctx: ScoringContext): Component {
@@ -306,16 +326,13 @@ internal object AnimalScoring {
         if (kindlings.isEmpty()) return Component("maternal", null, EvidenceLevel.INSUFFICIENT, "gap_maternal")
         val born = kindlings.sumOf { it.bornAliveCount }
         if (born == 0) return Component("maternal", null, EvidenceLevel.INSUFFICIENT, "gap_maternal")
-        val lambs = kindlings.flatMap { ctx.lambsByKindling[it.id].orEmpty() }
-            .filter { it.outcome == com.ovigest.core.domain.model.LambOutcome.LIVE }
+        val lambs = kindlings.flatMap { ctx.lambsByKindling[it.id].orEmpty() }.filter { it.outcome == LambOutcome.LIVE }
         val survived = lambs.count { l ->
             l.weaningDate != null ||
-                (l.deathDate == null && ctx.kindlingDates[l.kindlingId]?.let {
-                    !ctx.today.isBefore(it.plusDays(90))
-                } == true)
+                (l.deathDate == null && ctx.kindlingDates[l.kindlingId]?.let { !ctx.today.isBefore(it.plusDays(90)) } == true)
         }
         val survival = survived.toDouble() / born
-        val parts = mutableListOf((survival * 100.0).coerceIn(0.0, 100.0) to 0.7)
+        val parts = mutableListOf((survival * 100.0).coerceIn(0.0, 100.0) to 0.5)
         val weaningWeights = lambs.mapNotNull { it.weaningWeightKg }
         if (weaningWeights.isNotEmpty()) {
             val mean = weaningWeights.average()
@@ -327,9 +344,20 @@ internal object AnimalScoring {
             }
             parts += s to 0.3
         }
+        // Proxy laitier : GMQ pré-sevrage des agneaux vs médiane troupeau.
+        val lambGmq = lambs.mapNotNull { l ->
+            val aid = l.animalId ?: return@mapNotNull null
+            val w = ctx.weighingsByAnimal[aid].orEmpty()
+            if (w.size >= 2) GrowthMetrics.summarize(w.map { it.toWeightPoint() }).overallGmqKgPerDay else null
+        }
+        val herdLamb = ctx.herdMedianLambGmq
+        if (lambGmq.size >= 2 && herdLamb != null && herdLamb > 0) {
+            parts += (50.0 * (lambGmq.average() / herdLamb)).coerceIn(0.0, 100.0) to 0.2
+        }
         val score = parts.sumOf { it.first * it.second } / parts.sumOf { it.second }
         return Component("maternal", score, EvidenceLevel.ESTABLISHED,
-            kindlings = kindlings.size, survival = survival)
+            kindlings = kindlings.size, survival = survival,
+            reliability = (kindlings.size.toDouble() / 2.0).coerceAtMost(1.0))
     }
 
     private fun sireFertilityComponent(a: Animal, ctx: ScoringContext): Component {
@@ -339,12 +367,11 @@ internal object AnimalScoring {
         val pos = checks.count { it.result in setOf(PregnancyResult.SINGLE, PregnancyResult.DOUBLE, PregnancyResult.MULTIPLE) }
         val neg = checks.count { it.result == PregnancyResult.NEGATIVE }
         if (pos + neg < 5) return Component("fertility", null, EvidenceLevel.INSUFFICIENT, "gap_sire_fertility")
-        return Component("fertility", pos.toDouble() / (pos + neg) * 100.0, EvidenceLevel.ESTABLISHED)
+        return Component("fertility", pos.toDouble() / (pos + neg) * 100.0, EvidenceLevel.ESTABLISHED,
+            reliability = ((pos + neg).toDouble() / 10.0).coerceAtMost(1.0))
     }
 
-    private fun healthComponent(
-        a: Animal, ctx: ScoringContext, flags: MutableSet<AnimalFlag>, gaps: MutableList<String>,
-    ): Component {
+    private fun healthComponent(a: Animal, ctx: ScoringContext, flags: MutableSet<AnimalFlag>): Component {
         val treatments = ctx.treatmentsByAnimal[a.id].orEmpty()
         val records = ctx.recordsByAnimal[a.id].orEmpty()
         val copro = ctx.coprologyByAnimal[a.id].orEmpty()
@@ -358,7 +385,6 @@ internal object AnimalScoring {
         val diag = records.filter { !it.recordDate.isBefore(ctx.today.minusDays(365)) && !it.diagnosis.isNullOrBlank() }
             .groupingBy { it.diagnosis!!.trim().lowercase() }.eachCount()
         if (diag.values.any { it >= 2 }) score -= 20.0
-        // CORRECTIF K2 : epg/famachaScore viennent de core:domain → capture en vals locaux.
         val lastCopro = copro.maxByOrNull { it.testDate }
         val epg = lastCopro?.epg
         if (epg != null && epg >= HIGH_EPG) score -= 15.0
@@ -381,40 +407,86 @@ internal object AnimalScoring {
         }
         val herdMedian = ctx.herdMedianGmq
         if (offspringGmq.size >= 3 && herdMedian != null && herdMedian > 0) {
-            val ratio = offspringGmq.average() / herdMedian
-            parts += (50.0 * ratio).coerceIn(0.0, 100.0) to 0.4
+            parts += (50.0 * (offspringGmq.average() / herdMedian)).coerceIn(0.0, 100.0) to 0.4
         }
         if (parts.isEmpty()) return Component("genetics", null, EvidenceLevel.INSUFFICIENT, "gap_genetics")
         val score = parts.sumOf { it.first * it.second } / parts.sumOf { it.second }
-        return Component("genetics", score, EvidenceLevel.ESTABLISHED)
+        return Component("genetics", score, EvidenceLevel.ESTABLISHED, reliability = if (f != null) 1.0 else 0.7)
     }
 
     private fun economicsComponent(a: Animal, ctx: ScoringContext): Component {
         val tx = ctx.transactionsByAnimal[a.id].orEmpty()
             .filter { !it.transactionDate.isBefore(ctx.today.minusDays(365)) }
-        if (tx.isEmpty()) return Component("economics", null, EvidenceLevel.INSUFFICIENT, "gap_economics")
-        val net = tx.sumOf {
-            if (it.type == com.ovigest.core.domain.model.TransactionType.INCOME) it.amount else -it.amount
-        }
+        val feedCost = ctx.feedCostByAnimal[a.id] ?: 0.0
+        if (tx.isEmpty() && feedCost <= 0.0) return Component("economics", null, EvidenceLevel.INSUFFICIENT, "gap_economics")
+        val txNet = tx.sumOf { if (it.type == TransactionType.INCOME) it.amount else -it.amount }
+        val net = txNet - feedCost
         val scale = ctx.herdMedianAbsNet ?: 1.0
         val score = (50.0 + 50.0 * (net / (scale + 1e-9))).coerceIn(0.0, 100.0)
-        return Component("economics", score, EvidenceLevel.ESTIMATED, net = net)
+        return Component("economics", score, EvidenceLevel.ESTIMATED, net = net, reliability = 0.6)
+    }
+
+    private fun bcsComponent(a: Animal, ctx: ScoringContext, flags: MutableSet<AnimalFlag>): Component {
+        val scores = ctx.bcsByAnimal[a.id].orEmpty()
+        if (scores.isEmpty()) return Component("bcs", null, EvidenceLevel.INSUFFICIENT, "gap_bcs")
+        val snap = BodyConditionMetrics.animalSnapshot(a, scores, ctx.today, a.id in ctx.lateGestationIds)
+        val latest = snap.latest ?: return Component("bcs", null, EvidenceLevel.INSUFFICIENT, "gap_bcs")
+        val assessment = snap.assessment
+        val status = assessment?.status
+        val dev = assessment?.deviation
+        val score = when (status) {
+            BcsStatus.IN_BAND -> 100.0
+            BcsStatus.BELOW -> if (dev != null) (100.0 + 60.0 * dev).coerceIn(0.0, 100.0) else 70.0
+            BcsStatus.ABOVE -> if (dev != null) (100.0 - 30.0 * dev).coerceIn(0.0, 100.0) else 70.0
+            else -> 70.0
+        }
+        if (status == BcsStatus.BELOW) flags += AnimalFlag.LOW_BCS
+        if (status == BcsStatus.ABOVE) flags += AnimalFlag.HIGH_BCS
+        if (snap.stale) flags += AnimalFlag.BCS_STALE
+        val statusKey = when (status) {
+            BcsStatus.BELOW -> "bcs_below"
+            BcsStatus.ABOVE -> "bcs_above"
+            BcsStatus.IN_BAND -> "bcs_in"
+            else -> "bcs_unknown"
+        }
+        return Component("bcs", score, if (snap.stale) EvidenceLevel.ESTIMATED else EvidenceLevel.ESTABLISHED,
+            reliability = if (snap.stale) 0.6 else 1.0, statusKey = statusKey)
+    }
+
+    private fun milkComponent(a: Animal, ctx: ScoringContext, flags: MutableSet<AnimalFlag>, dairy: Boolean): Component {
+        if (!dairy) return Component(null, null, EvidenceLevel.INSUFFICIENT)
+        val records = ctx.milkByAnimal[a.id].orEmpty().filter { !it.recordDate.isBefore(ctx.today.minusDays(60)) }
+        if (records.isEmpty()) return Component("milk", null, EvidenceLevel.INSUFFICIENT, "gap_milk")
+        val mean = ProductionMetrics.summarizeMilk(records)?.averagePerRecordedDayLiters
+            ?: return Component("milk", null, EvidenceLevel.INSUFFICIENT, "gap_milk")
+        val herd = ctx.herdMedianMilk
+        val score = if (herd != null && herd > 0) (50.0 * (mean / herd)).coerceIn(0.0, 100.0) else 70.0
+        // Tendance : chute > 25 % entre les 7 derniers jours et les 30 précédents.
+        val recent = records.filter { !it.recordDate.isBefore(ctx.today.minusDays(7)) }
+        val previous = records.filter { it.recordDate.isBefore(ctx.today.minusDays(7)) }
+        val rMean = ProductionMetrics.summarizeMilk(recent)?.averagePerRecordedDayLiters
+        val pMean = ProductionMetrics.summarizeMilk(previous)?.averagePerRecordedDayLiters
+        if (rMean != null && pMean != null && pMean > 0 && rMean < 0.75 * pMean) flags += AnimalFlag.LOW_MILK
+        return Component("milk", score, EvidenceLevel.ESTIMATED, reliability = 0.7, litersPerDay = mean)
     }
 
     private fun damComponent(a: Animal, ctx: ScoringContext): Component {
         val motherId = a.motherId ?: return Component("dam", null, EvidenceLevel.INSUFFICIENT, "gap_dam")
         val damEval = ctx.damScores[motherId] ?: return Component("dam", null, EvidenceLevel.INSUFFICIENT, "gap_dam")
-        return Component("dam", damEval, EvidenceLevel.ESTABLISHED)
+        return Component("dam", damEval, EvidenceLevel.ESTABLISHED, reliability = 0.8)
     }
+
+    private fun lerp(x: Double, x0: Double, x1: Double, y0: Double, y1: Double): Double =
+        y0 + (x - x0) / (x1 - x0) * (y1 - y0)
 }
 
-/** Contexte pré-calculé (index par animal) — construit une seule fois par analyse. */
 internal data class EweCycles(val exposed: Int, val lambed: Int, val fromCampaigns: Boolean)
 
 internal class ScoringContext(
     val today: LocalDate,
     val breedNames: Map<String, String>,
     val pedigreeById: Map<String, com.ovigest.core.domain.model.PedigreeLink>,
+    val pedigreeMap: Map<String, com.ovigest.core.zootech.PedigreeAnimal>,
     val inbreeding: Map<String, Double>,
     val weighingsByAnimal: Map<String, List<com.ovigest.core.domain.model.Weighing>>,
     val growthTargets: List<com.ovigest.core.domain.model.GrowthTarget>,
@@ -436,6 +508,15 @@ internal class ScoringContext(
     val activeWithdrawalIds: Set<String>,
     val dependentLambs: Map<String, Boolean>,
     val damScores: Map<String, Double>,
+    // ---- Ajouts ----
+    val milkEnabled: Boolean,
+    val bcsByAnimal: Map<String, List<com.ovigest.core.domain.model.BodyConditionScore>>,
+    val lateGestationIds: Set<String>,
+    val milkByAnimal: Map<String, List<com.ovigest.core.domain.model.MilkRecord>>,
+    val herdMedianMilk: Double?,
+    val herdMedianLambGmq: Double?,
+    val herdFertilityPrior: Double?,
+    val feedCostByAnimal: Map<String, Double>,
 )
 
 internal fun median(values: List<Double>): Double? {

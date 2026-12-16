@@ -4,32 +4,16 @@ import com.ovigest.core.domain.model.AnimalCategory
 import com.ovigest.core.domain.model.Sex
 import java.time.LocalDate
 
-/** Horizons de planification exigés par le cahier des charges. */
 enum class DecisionHorizon { IMMEDIATE, SHORT_TERM, MEDIUM_TERM, LONG_TERM }
-
-/** Priorité d'une action (indépendante de l'horizon : une action long terme peut être prioritaire). */
 enum class DecisionPriority { CRITICAL, HIGH, MEDIUM, LOW }
-
 enum class DecisionDomain { HEALTH, REPRODUCTION, NUTRITION, GROWTH, GENETICS, ECONOMICS, MANAGEMENT, DATA }
-
-/**
- * Classement individuel : A conserver / B surveiller / C vente ou réforme À ENVISAGER.
- * La classe C est une PROPOSITION soumise à l'éleveur, jamais une décision automatique.
- */
 enum class AnimalClass { KEEP, WATCH, SELL_OR_CULL }
-
-/**
- * Niveau de preuve — distinction fondamentale exigée :
- *  - ESTABLISHED : règle scientifiquement établie appliquée à des données mesurées/calculées ;
- *  - ESTIMATED   : projection/modélisation (interpolation, extrapolation, inférence datée) ;
- *  - INSUFFICIENT: données manquantes — signalé explicitement, jamais inventé.
- */
 enum class EvidenceLevel { ESTABLISHED, ESTIMATED, INSUFFICIENT }
 
 /**
- * Composante du score multicritère. [score] null = données insuffisantes :
- * la pondération est RENORMALISÉE sur les composantes disponibles (jamais de valeur inventée)
- * et la couverture ([AnimalEvaluation.coverage]) baisse d'autant.
+ * Composante du score. [score] null = données insuffisantes : pondération RENORMALISÉE,
+ * couverture baisse. [reliability] (0..1) = fiabilité liée à la taille d'échantillon
+ * (régression vers la moyenne pour les caractères à faible héritabilité).
  */
 data class ScoreComponent(
     val key: String,
@@ -37,21 +21,22 @@ data class ScoreComponent(
     val weight: Double,
     val evidence: EvidenceLevel,
     val gapKey: String? = null,
+    val reliability: Double = 1.0,
 )
 
-/** Signaux négatifs INDÉPENDANTS — la réforme exige ≥ 2 signaux (garde-fou absolu). */
+/** Signaux négatifs INDÉPENDANTS — réforme exige ≥ 2 signaux (garde-fou absolu). */
 enum class NegativeSignal {
     INFERTILITY_CONFIRMED, RECURRENT_DISEASE, CHRONIC_LOW_GROWTH,
     LOW_MATERNAL_PERFORMANCE, AGED_WITH_DECLINE, NEGATIVE_ANIMAL_MARGIN,
+    CHRONIC_LOW_BCS,
 }
 
-/** Drapeaux informatifs (n'entraînent jamais seuls une réforme). */
 enum class AnimalFlag {
     HIGH_INBREEDING, AGED, YOUNG_UNPROVEN, PREGNANT, NURSING,
     ACTIVE_QUARANTINE, ACTIVE_WITHDRAWAL, WEIGHT_LOSS, THIN_DATA, NO_HEALTH_RECORDS,
+    LOW_BCS, HIGH_BCS, BCS_STALE, LOW_MILK,
 }
 
-/** Évaluation individuelle complète, explorable dans l'UI (scores + lacunes + raisons). */
 data class AnimalEvaluation(
     val animalId: String,
     val code: String,
@@ -63,17 +48,19 @@ data class AnimalEvaluation(
     val lotId: String?,
     val components: List<ScoreComponent>,
     val globalScore: Double?,
-    /** Fraction de la pondération totale couverte par des données réelles (0..1). */
     val coverage: Double,
     val classification: AnimalClass,
     val negativeSignals: Set<NegativeSignal>,
     val flags: Set<AnimalFlag>,
-    /** Clés de lacunes de données (traduites par l'UI) — jamais de valeur substituée. */
     val dataGapKeys: List<String>,
     val inbreedingPercent: Double?,
+    // ---- Ajouts (défauts = compatibilité ascendante) ----
+    val bcs: Double? = null,
+    val bcsStatusKey: String? = null,
+    val milkLitersPerDay: Double? = null,
+    val reliability: Double = 1.0,
 )
 
-/** Types d'actions planifiées. Chaque type mappe 4 textes UI : titre, justification, bénéfice, risque. */
 enum class ActionKind {
     WITHDRAWAL_ACTIVE, QUARANTINE_OVERDUE, DISEASE_CLUSTER, WEIGHT_LOSS,
     STOCK_RUNOUT, KINDLING_SOON, VACCINE_OVERDUE,
@@ -81,13 +68,15 @@ enum class ActionKind {
     COMMERCIAL_READY, LOW_STOCK, FLUSHING_PREP, HEAT_STRESS_PREP,
     FERTILITY_REVIEW, NEONATAL_REVIEW, FEED_COST_REVIEW, MARGIN_REVIEW,
     SIRE_ROTATION, RENEWAL_PLAN, DATA_COMPLETION,
+    // ---- Nouvelles actions intelligentes ----
+    BCS_LOW_LATE_GESTATION, BCS_LOW, BCS_LOSS, BCS_SCORING_DUE,
+    RAM_BSE, PRE_LAMBING_VACCINE, WEAN_OVERDUE, PREGNANCY_CHECK_OVERDUE,
+    KINDLING_ESTIMATED, MILK_DROP, MILK_RECORD_STALE, DRY_OFF_PLAN,
+    PARASITE_WATCH, PARASITE_CLUSTER, CULL_REVIEW, REPLACEMENT_SELECTION,
+    MATING_RISK, LOT_OVERCROWD,
+    DATA_BIRTHDATES, DATA_WEIGHING, DATA_BCS, DATA_PEDIGREE, DATA_REPRO, DATA_ECON,
 }
 
-/**
- * Recommandation concrète. Les textes sont portés par l'UI (clés = [kind]) :
- * le moteur reste pur et 100 % testable ; [params] transporte les valeurs de formatage
- * (effectifs, pourcentages, dates) SANS jamais inventer de donnée.
- */
 data class Recommendation(
     val kind: ActionKind,
     val horizon: DecisionHorizon,
@@ -100,11 +89,10 @@ data class Recommendation(
     val sourceIds: List<String>,
     val params: Map<String, String> = emptyMap(),
 ) {
-    /** Identifiant stable (état d'expansion UI survit à la rotation). */
-    val id: String get() = kind.name + ":" + (animalIds.firstOrNull() ?: lotId ?: "-")
+    /** Identifiant stable et UNIQUE (inclut le libellé : évite les collisions de clés LazyColumn). */
+    val id: String get() = kind.name + ":" + (animalIds.firstOrNull() ?: lotId ?: "-") + ":" + (params["label"] ?: "")
 }
 
-/** Indicateurs de troupeau — null = données insuffisantes (jamais 0 par défaut). */
 data class HerdKpis(
     val aliveCount: Int,
     val fertilityPercent: Double?,
@@ -121,6 +109,14 @@ data class HerdKpis(
     val watchCount: Int,
     val cullCount: Int,
     val meanCoveragePercent: Double?,
+    // ---- Ajouts ----
+    val meanBcs: Double? = null,
+    val thinPercent: Double? = null,
+    val weanedKgPerEweExposed: Double? = null,
+    val numericalProductivityPercent: Double? = null,
+    val milkAvgLitersPerDay: Double? = null,
+    val youngMeanScore: Double? = null,
+    val adultMeanScore: Double? = null,
 )
 
 data class DecisionReport(
@@ -132,7 +128,6 @@ data class DecisionReport(
     val currency: String,
 )
 
-/** Entrée brute du moteur — listes déjà chargées par la couche réactive (tombstones tolérés). */
 data class DecisionInput(
     val today: LocalDate,
     val animals: List<com.ovigest.core.domain.model.Animal>,
@@ -161,4 +156,7 @@ data class DecisionInput(
     val currency: String,
     val country: com.ovigest.core.domain.model.FarmCountry,
     val milkEnabled: Boolean,
+    // ---- Ajouts (défauts = l'ancien appel de test compile toujours) ----
+    val bcsScores: List<com.ovigest.core.domain.model.BodyConditionScore> = emptyList(),
+    val feedstuffs: List<com.ovigest.core.domain.model.Feedstuff> = emptyList(),
 )

@@ -1,11 +1,5 @@
 package com.ovigest.core.decision
 
-/**
- * Identifiants STABLES de références. Les 8 premiers correspondent exactement aux id de
- * com.ovigest.core.advice.AdviceSources (catalogue existant réutilisé, aucune duplication
- * de citation). Les 4 derniers sont résolus côté feature (DecisionLabels) :
- * revue à comité de lecture + institutions internationales demandées au cahier des charges.
- */
 object DecisionSourceIds {
     const val NRC = "nrc2007"
     const val INRA = "inra2018"
@@ -19,4 +13,8 @@ object DecisionSourceIds {
     const val ILRI = "ilri"
     const val WAGENINGEN = "wur"
     const val MASSEY = "massey"
+    // ---- Nouvelles références vérifiables (résolues côté feature) ----
+    const val BCS_OSU = "thompson1994"
+    const val KAPLAN = "kaplan2012"
+    const val FAMACHA = "vanwyk2002"
 }

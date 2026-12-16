@@ -13,11 +13,7 @@ import com.ovigest.core.decision.DecisionSourceIds
 import com.ovigest.core.decision.EvidenceLevel
 import com.ovigest.core.decision.NegativeSignal
 
-/** Textes d'une action : titre, justification scientifique, bénéfice attendu, risque d'inaction. */
-data class ActionTexts(
-    @StringRes val title: Int, @StringRes val why: Int,
-    @StringRes val benefit: Int, @StringRes val risk: Int,
-)
+data class ActionTexts(@StringRes val title: Int, @StringRes val why: Int, @StringRes val benefit: Int, @StringRes val risk: Int)
 
 internal fun ActionKind.texts(): ActionTexts = when (this) {
     ActionKind.WITHDRAWAL_ACTIVE -> ActionTexts(R.string.dec_withdrawal_t, R.string.dec_withdrawal_w, R.string.dec_withdrawal_b, R.string.dec_withdrawal_r)
@@ -42,6 +38,30 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     ActionKind.SIRE_ROTATION -> ActionTexts(R.string.dec_sire_t, R.string.dec_sire_w, R.string.dec_sire_b, R.string.dec_sire_r)
     ActionKind.RENEWAL_PLAN -> ActionTexts(R.string.dec_renewal_t, R.string.dec_renewal_w, R.string.dec_renewal_b, R.string.dec_renewal_r)
     ActionKind.DATA_COMPLETION -> ActionTexts(R.string.dec_data_t, R.string.dec_data_w, R.string.dec_data_b, R.string.dec_data_r)
+    ActionKind.BCS_LOW_LATE_GESTATION -> ActionTexts(R.string.dec_bcslate_t, R.string.dec_bcslate_w, R.string.dec_bcslate_b, R.string.dec_bcslate_r)
+    ActionKind.BCS_LOW -> ActionTexts(R.string.dec_bcslow_t, R.string.dec_bcslow_w, R.string.dec_bcslow_b, R.string.dec_bcslow_r)
+    ActionKind.BCS_LOSS -> ActionTexts(R.string.dec_bcsloss_t, R.string.dec_bcsloss_w, R.string.dec_bcsloss_b, R.string.dec_bcsloss_r)
+    ActionKind.BCS_SCORING_DUE -> ActionTexts(R.string.dec_bcsstale_t, R.string.dec_bcsstale_w, R.string.dec_bcsstale_b, R.string.dec_bcsstale_r)
+    ActionKind.RAM_BSE -> ActionTexts(R.string.dec_bse_t, R.string.dec_bse_w, R.string.dec_bse_b, R.string.dec_bse_r)
+    ActionKind.PRE_LAMBING_VACCINE -> ActionTexts(R.string.dec_prevax_t, R.string.dec_prevax_w, R.string.dec_prevax_b, R.string.dec_prevax_r)
+    ActionKind.WEAN_OVERDUE -> ActionTexts(R.string.dec_weanover_t, R.string.dec_weanover_w, R.string.dec_weanover_b, R.string.dec_weanover_r)
+    ActionKind.PREGNANCY_CHECK_OVERDUE -> ActionTexts(R.string.dec_checkover_t, R.string.dec_checkover_w, R.string.dec_checkover_b, R.string.dec_checkover_r)
+    ActionKind.KINDLING_ESTIMATED -> ActionTexts(R.string.dec_kindlest_t, R.string.dec_kindlest_w, R.string.dec_kindlest_b, R.string.dec_kindlest_r)
+    ActionKind.MILK_DROP -> ActionTexts(R.string.dec_milkdrop_t, R.string.dec_milkdrop_w, R.string.dec_milkdrop_b, R.string.dec_milkdrop_r)
+    ActionKind.MILK_RECORD_STALE -> ActionTexts(R.string.dec_milkstale_t, R.string.dec_milkstale_w, R.string.dec_milkstale_b, R.string.dec_milkstale_r)
+    ActionKind.DRY_OFF_PLAN -> ActionTexts(R.string.dec_dryoff_t, R.string.dec_dryoff_w, R.string.dec_dryoff_b, R.string.dec_dryoff_r)
+    ActionKind.PARASITE_WATCH -> ActionTexts(R.string.dec_parasite_t, R.string.dec_parasite_w, R.string.dec_parasite_b, R.string.dec_parasite_r)
+    ActionKind.PARASITE_CLUSTER -> ActionTexts(R.string.dec_paracluster_t, R.string.dec_paracluster_w, R.string.dec_paracluster_b, R.string.dec_paracluster_r)
+    ActionKind.CULL_REVIEW -> ActionTexts(R.string.dec_cullreview_t, R.string.dec_cullreview_w, R.string.dec_cullreview_b, R.string.dec_cullreview_r)
+    ActionKind.REPLACEMENT_SELECTION -> ActionTexts(R.string.dec_replace_t, R.string.dec_replace_w, R.string.dec_replace_b, R.string.dec_replace_r)
+    ActionKind.MATING_RISK -> ActionTexts(R.string.dec_matingrisk_t, R.string.dec_matingrisk_w, R.string.dec_matingrisk_b, R.string.dec_matingrisk_r)
+    ActionKind.LOT_OVERCROWD -> ActionTexts(R.string.dec_crowd_t, R.string.dec_crowd_w, R.string.dec_crowd_b, R.string.dec_crowd_r)
+    ActionKind.DATA_BIRTHDATES -> ActionTexts(R.string.dec_dbirth_t, R.string.dec_dbirth_w, R.string.dec_dbirth_b, R.string.dec_dbirth_r)
+    ActionKind.DATA_WEIGHING -> ActionTexts(R.string.dec_dweight_t, R.string.dec_dweight_w, R.string.dec_dweight_b, R.string.dec_dweight_r)
+    ActionKind.DATA_BCS -> ActionTexts(R.string.dec_dbcs_t, R.string.dec_dbcs_w, R.string.dec_dbcs_b, R.string.dec_dbcs_r)
+    ActionKind.DATA_PEDIGREE -> ActionTexts(R.string.dec_dpedigree_t, R.string.dec_dpedigree_w, R.string.dec_dpedigree_b, R.string.dec_dpedigree_r)
+    ActionKind.DATA_REPRO -> ActionTexts(R.string.dec_drepro_t, R.string.dec_drepro_w, R.string.dec_drepro_b, R.string.dec_drepro_r)
+    ActionKind.DATA_ECON -> ActionTexts(R.string.dec_decon_t, R.string.dec_decon_w, R.string.dec_decon_b, R.string.dec_decon_r)
 }
 
 @StringRes internal fun DecisionHorizon.label(): Int = when (this) {
@@ -88,6 +108,7 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     NegativeSignal.LOW_MATERNAL_PERFORMANCE -> R.string.dec_signal_maternal
     NegativeSignal.AGED_WITH_DECLINE -> R.string.dec_signal_aged
     NegativeSignal.NEGATIVE_ANIMAL_MARGIN -> R.string.dec_signal_margin
+    NegativeSignal.CHRONIC_LOW_BCS -> R.string.dec_signal_bcs
 }
 
 @StringRes internal fun AnimalFlag.label(): Int = when (this) {
@@ -101,6 +122,10 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     AnimalFlag.WEIGHT_LOSS -> R.string.dec_flag_weightloss
     AnimalFlag.THIN_DATA -> R.string.dec_flag_thin
     AnimalFlag.NO_HEALTH_RECORDS -> R.string.dec_flag_nohealth
+    AnimalFlag.LOW_BCS -> R.string.dec_flag_lowbcs
+    AnimalFlag.HIGH_BCS -> R.string.dec_flag_highbcs
+    AnimalFlag.BCS_STALE -> R.string.dec_flag_bcsstale
+    AnimalFlag.LOW_MILK -> R.string.dec_flag_lowmilk
 }
 
 @StringRes internal fun componentLabel(key: String): Int = when (key) {
@@ -112,6 +137,8 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     "economics" -> R.string.dec_comp_economics
     "fertility" -> R.string.dec_comp_fertility
     "dam" -> R.string.dec_comp_dam
+    "bcs" -> R.string.dec_comp_bcs
+    "milk" -> R.string.dec_comp_milk
     else -> R.string.dec_comp_other
 }
 
@@ -124,6 +151,8 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     "gap_genetics" -> R.string.dec_gap_genetics
     "gap_economics" -> R.string.dec_gap_economics
     "gap_dam" -> R.string.dec_gap_dam
+    "gap_bcs" -> R.string.dec_gap_bcs
+    "gap_milk" -> R.string.dec_gap_milk
     "gap_no_score" -> R.string.dec_gap_noscore
     "gap_conformation" -> R.string.dec_gap_conformation
     "herd_gap_empty" -> R.string.dec_herdgap_empty
@@ -132,10 +161,12 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     "herd_gap_weights" -> R.string.dec_herdgap_weights
     "herd_gap_economics" -> R.string.dec_herdgap_econ
     "herd_gap_campaigns" -> R.string.dec_herdgap_campaigns
+    "herd_gap_bcs" -> R.string.dec_herdgap_bcs
+    "herd_gap_milk" -> R.string.dec_herdgap_milk
+    "herd_gap_pedigree" -> R.string.dec_herdgap_pedigree
     else -> R.string.dec_gap_other
 }
 
-/** Cible de navigation suggérée selon le domaine de l'action. */
 internal fun DecisionDomain.target(): DecisionTarget = when (this) {
     DecisionDomain.HEALTH -> DecisionTarget.HEALTH
     DecisionDomain.REPRODUCTION -> DecisionTarget.REPRODUCTION
@@ -147,32 +178,17 @@ internal fun DecisionDomain.target(): DecisionTarget = when (this) {
     DecisionDomain.DATA -> DecisionTarget.FLOCK
 }
 
-/**
- * Résolution des références : catalogue EXISTANT AdviceSources réutilisé tel quel ;
- * 4 compléments vérifiables ajoutés ici (revue à comité de lecture + institutions).
- */
 internal object DecisionReferences {
     private val extras = mapOf(
-        DecisionSourceIds.SAFARI to AdviceSource(
-            DecisionSourceIds.SAFARI,
-            "Safari E., Fogarty N.M., Gilmour A.R. (2005). A review of genetic parameter estimates for wool, growth, meat and reproduction traits in sheep. Livestock Production Science 92:271–289.",
-        ),
-        DecisionSourceIds.ILRI to AdviceSource(
-            DecisionSourceIds.ILRI,
-            "ILRI — International Livestock Research Institute : small ruminant production, health and value chains (research for development).",
-        ),
-        DecisionSourceIds.WAGENINGEN to AdviceSource(
-            DecisionSourceIds.WAGENINGEN,
-            "Wageningen University & Research — Animal Breeding & Genomics / Adaptation Physiology : sélection, consanguinité, robustesse des petits ruminants.",
-        ),
-        DecisionSourceIds.MASSEY to AdviceSource(
-            DecisionSourceIds.MASSEY,
-            "Massey University — Sheep & Beef Cattle Science : flock management, breeding objectives and ewe performance recording.",
-        ),
+        DecisionSourceIds.SAFARI to AdviceSource(DecisionSourceIds.SAFARI, "Safari E., Fogarty N.M., Gilmour A.R. (2005). A review of genetic parameter estimates for wool, growth, meat and reproduction traits in sheep. Livestock Production Science 92:271–289."),
+        DecisionSourceIds.ILRI to AdviceSource(DecisionSourceIds.ILRI, "ILRI — International Livestock Research Institute : small ruminant production, health and value chains."),
+        DecisionSourceIds.WAGENINGEN to AdviceSource(DecisionSourceIds.WAGENINGEN, "Wageningen University & Research — Animal Breeding & Genomics / Adaptation Physiology."),
+        DecisionSourceIds.MASSEY to AdviceSource(DecisionSourceIds.MASSEY, "Massey University — Sheep & Beef Cattle Science : flock management, breeding objectives and ewe performance recording."),
+        DecisionSourceIds.BCS_OSU to AdviceSource(DecisionSourceIds.BCS_OSU, "Thompson J.M. & Meyer H. (1994). Body Condition Scoring of Sheep. Oregon State University Extension Service, EC 1433."),
+        DecisionSourceIds.KAPLAN to AdviceSource(DecisionSourceIds.KAPLAN, "Kaplan R.M. & Vidyashankar A.N. (2012). An inconvenient truth: global worming and anthelmintic resistance. Veterinary Parasitology 186:70–78."),
+        DecisionSourceIds.FAMACHA to AdviceSource(DecisionSourceIds.FAMACHA, "van Wyk J.A. & Bath G.F. (2002). The FAMACHA system for managing haemonchosis in sheep and goats by clinically identifying individual animals for treatment. Veterinary Research 33:509–529."),
     )
 
-    fun resolve(id: String): AdviceSource? =
-        AdviceSources.ALL.firstOrNull { it.id == id } ?: extras[id]
-
+    fun resolve(id: String): AdviceSource? = AdviceSources.ALL.firstOrNull { it.id == id } ?: extras[id]
     fun all(): List<AdviceSource> = AdviceSources.ALL + extras.values
 }

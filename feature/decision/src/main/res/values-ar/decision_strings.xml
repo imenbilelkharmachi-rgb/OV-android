@@ -1,205 +1,387 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ══════════════ Général / navigation ══════════════ -->
     <string name="dec_title">القرار</string>
     <string name="dec_module_title">القرار الذكي</string>
     <string name="dec_tab_actions">الإجراءات</string>
-    <string name="dec_tab_ranking">التصنيف</string>
+    <string name="dec_tab_ranking">الترتيب</string>
     <string name="dec_tab_synthesis">الخلاصة</string>
     <string name="dec_loading">جارٍ تحليل القطيع…</string>
-    <string name="dec_no_actions">لا إجراء مطلوب: البيانات المسجلة لا تُطلق أي تنبيه.</string>
+    <string name="dec_no_actions">لا إجراء مطلوب: البيانات المسجّلة لا تطلق أي تنبيه.</string>
     <string name="dec_method_button">المنهجية</string>
-    <string name="dec_method_title">المنهجية والمراجع</string>
-    <string name="dec_method_body">تقييم متعدد المعايير من 0 إلى 100 لكل حيوان: التكاثر (35٪)، الصفات الأمومية (15٪)، النمو (10٪)، الصحة (15٪)، الوراثة (15٪)، الاقتصاد (10٪) للنعاج؛ الخصوبة (20٪)، النمو (25٪)، الصحة (20٪)، الوراثة (25٪)، الاقتصاد (10٪) للكباش؛ النمو هو الأساس للصغار. المكونات بلا بيانات تُستبعد وتُعاد موازنة الأوزان، وتنخفض نسبة التغطية المعروضة تبعاً لذلك. الاحتفاظ: نتيجة ≥ 70 وتغطية ≥ 60٪. البيع/الاستبعاد المقترح: نتيجة &lt; 45 وتغطية ≥ 60٪ وإشارتان سلبيتان مستقلتان على الأقل، وعمر ≥ 12 شهراً، والحيوان غير حامل وغير مرضع. لا يُقترح الاستبعاد أبداً بناءً على مؤشر واحد. يُحسب معامل القرابة بطريقة رايت الجدولية؛ وتمييز الخصوبة بين مواسم التلقيح المسجلة (مثبت) والدورات المستنتجة من التلقيحات (تقديري). عتبات النمو الإرشادية مستندة إلى INRA (2018) وNRC (2007) للأنظمة extensive في شمال إفريقيا؛ وأي هدف نمو مسجل للسلالة له الأولوية دائماً. حالة الجسم: انظر التبويب المخصص في وحدة النمو. البنية الجسمانية: غير مسجلة في التطبيق (نقص مُبلّغ عنه).</string>
+    <string name="dec_method_title">المنهجية والمصادر</string>
+    <string name="dec_method_body">درجة متعددة المعايير من 0 إلى 100 لكل حيوان. للنعاج غير الحلوب: التزاوج 30٪، صفات الأمومة 15٪، النمو 8٪، الصحة 12٪، الوراثة 15٪، الاقتصاد 10٪، حالة الجسم 10٪. للنعاج الحلوب: التزاوج 25٪، الأمومة 10٪، النمو 5٪، الصحة 12٪، الوراثة 12٪، الاقتصاد 8٪، حالة الجسم 8٪، الحليب 20٪. للكباش: الخصوبة 20٪، النمو 22٪، الصحة 18٪، الوراثة 25٪، الاقتصاد 7٪، حالة الجسم 8٪. للصغار يغلب النمو. المكوّنات دون بيانات تُستبعد وتُعاد معايرة الأوزان: تنخفض التغطية المعروضة بقدر ذلك. الاحتفاظ: درجة ≥ 70 وتغطية ≥ 60٪. البيع/الاستبعاد المقترح: درجة &lt; 45، تغطية ≥ 60٪، إشارتان سلبيتان مستقلتان على الأقل (ثنائي النمو/حالة الجسم وحده لا يكفي)، عمر ≥ 12 شهرًا، لا حامل ولا مرضع ولا حجر صحي ولا فترة انتظار لحم سارية. لا استبعاد أبدًا على مؤشر واحد. تُحسب القرابة بطريقة Wright الجدولية؛ الخصوبة تميّز المواسم المسجّلة (ثابت علميًا) عن الدورات المستنتجة من التزاوج (مقدّر)، مع انكماش بايزي نحو متوسط القطيع عند صغر العيّنة. عتبات النمو الإرشادية تستند إلى INRA (2018) وNRC (2007) ومرجع السلالات الشمال-إفريقية؛ أي هدف نمو مسجّل للسلالة له الأولوية دائمًا. حالة الجسم تُقرأ من وحدة النمو (بلا ازدواج وظيفي). تكلفة العلف تُنسب لكل رأس (تقدير). التشكيل البنيوي غير مسجّل في التطبيق (فجوة معلنة).</string>
     <string name="dec_close">إغلاق</string>
-    <string name="dec_final_decision">هذه التوصيات مساعدة على القرار مبنية على بياناتك والمراجع العلمية. القرار النهائي بالاحتفاظ أو البيع أو الاستبعاد يبقى دائماً لك.</string>
+    <string name="dec_final_decision">هذه التوصيات مساعدة على القرار مبنية على بياناتك والمراجع العلمية. القرار النهائي بالاحتفاظ أو البيع أو الاستبعاد يعود لك دائمًا.</string>
     <string name="dec_why">التبرير العلمي</string>
     <string name="dec_benefit">الفوائد المتوقعة</string>
-    <string name="dec_risk">مخاطر عدم التدخل</string>
+    <string name="dec_risk">المخاطر عند عدم التدخل</string>
     <string name="dec_sources">المراجع:</string>
     <string name="dec_due">الاستحقاق: %1$s</string>
     <string name="dec_open_module">فتح الوحدة</string>
     <string name="dec_plan_task">تخطيط مهمة</string>
     <string name="dec_animals_concerned">الحيوانات المعنية:</string>
     <string name="dec_more_animals">… و%1$d أخرى</string>
-    <string name="dec_search">بحث (الرمز، القرط)</string>
-    <string name="dec_cull_guard">قاعدة أمان: لا يُقترح البيع/الاستبعاد إلا بمؤشرين سلبيين مستقلين على الأقل وبيانات كافية. أبداً بمعيار واحد، وأبداً للصغار أو النعاج الحوامل أو المرضعات.</string>
-    <string name="dec_coverage">تغطية البيانات: %1$d٪</string>
-    <string name="dec_weight">الوزن %1$d٪</string>
+    <string name="dec_search">بحث (الرمز، حلقة الأذن)</string>
+    <string name="dec_cull_guard">ضابط أمان: لا يُقترح البيع/الاستبعاد إلا بناءً على ≥ 2 مؤشرين سلبيين مستقلين (ثنائي النمو/حالة الجسم وحده لا يكفي)، مع بيانات كافية. أبدًا لصغير، أو نعجة حامل أو مرضع، أو حيوان في حجر صحي أو تحت فترة انتظار لحم سارية.</string>
+    <string name="dec_coverage">تغطية البيانات: %1$d %%</string>
+    <string name="dec_weight">الوزن %1$d %%</string>
     <string name="dec_missing">بيانات غير كافية</string>
-    <string name="dec_age_days">%1$d يوم</string>
-    <string name="dec_inbreeding">معامل القرابة (رايت): %1$s٪</string>
+    <string name="dec_age_days">%1$d يومًا</string>
+    <string name="dec_inbreeding">معامل القرابة (Wright): %1$s %%</string>
     <string name="dec_signals">إشارات سلبية (مستقلة):</string>
     <string name="dec_gaps">بيانات ناقصة أو غير كافية:</string>
     <string name="dec_open_fiche">فتح بطاقة الحيوان</string>
     <string name="dec_open_genetics">فتح وحدة الوراثة</string>
     <string name="dec_open_advice">فتح النصائح العلمية</string>
+
+    <!-- ══════════════ الآفاق / الأولويات / التصنيفات ══════════════ -->
     <string name="dec_horizon_immediate">إجراءات فورية</string>
-    <string name="dec_horizon_short">المدى القصير (أيام/أسابيع)</string>
-    <string name="dec_horizon_medium">المدى المتوسط (أشهر)</string>
-    <string name="dec_horizon_long">المدى الطويل (استراتيجية)</string>
+    <string name="dec_horizon_short">قصير المدى (أيام/أسابيع)</string>
+    <string name="dec_horizon_medium">متوسط المدى (أشهر)</string>
+    <string name="dec_horizon_long">بعيد المدى (استراتيجية)</string>
     <string name="dec_priority_critical">حرج</string>
     <string name="dec_priority_high">مرتفع</string>
     <string name="dec_priority_medium">متوسط</string>
     <string name="dec_priority_low">منخفض</string>
-    <string name="dec_class_keep">للاحتفاظ</string>
-    <string name="dec_class_watch">للمراقبة</string>
+    <string name="dec_class_keep">يُحتفظ به</string>
+    <string name="dec_class_watch">تحت المراقبة</string>
     <string name="dec_class_cull">بيع/استبعاد مقترح</string>
-    <string name="dec_evidence_established">مثبت</string>
-    <string name="dec_evidence_estimated">تقديري</string>
+    <string name="dec_evidence_established">ثابت علميًا</string>
+    <string name="dec_evidence_estimated">مقدّر</string>
     <string name="dec_evidence_insufficient">بيانات غير كافية</string>
     <string name="dec_domain_health">الصحة</string>
-    <string name="dec_domain_repro">التكاثر</string>
+    <string name="dec_domain_repro">التزاوج</string>
     <string name="dec_domain_nutrition">التغذية</string>
     <string name="dec_domain_growth">النمو</string>
     <string name="dec_domain_genetics">الوراثة</string>
     <string name="dec_domain_economics">الاقتصاد</string>
-    <string name="dec_domain_management">التسيير</string>
+    <string name="dec_domain_management">الإدارة</string>
     <string name="dec_domain_data">البيانات</string>
-    <string name="dec_comp_repro">التكاثر</string>
-    <string name="dec_comp_maternal">الصفات الأمومية</string>
+
+    <!-- ══════════════ مكوّنات الدرجة ══════════════ -->
+    <string name="dec_comp_repro">التزاوج</string>
+    <string name="dec_comp_maternal">صفات الأمومة</string>
     <string name="dec_comp_growth">النمو</string>
-    <string name="dec_comp_health">الصحة / المتانة</string>
+    <string name="dec_comp_health">الصحة/المتانة</string>
     <string name="dec_comp_genetics">الوراثة</string>
     <string name="dec_comp_economics">الاقتصاد الفردي</string>
-    <string name="dec_comp_fertility">الخصوبة (الكبش)</string>
+    <string name="dec_comp_fertility">الخصوبة (كبش)</string>
     <string name="dec_comp_dam">أداء الأم</string>
     <string name="dec_comp_other">أخرى</string>
-    <string name="dec_signal_infertility">عقم مؤكد (دورتان على الأقل)</string>
+    <string name="dec_comp_bcs">الاحتياطي الجسدي (NEC)</string>
+    <string name="dec_comp_milk">الإنتاج الحلبي</string>
+
+    <!-- ══════════════ الإشارات السلبية ══════════════ -->
+    <string name="dec_signal_infertility">عقم مؤكد (≥ 2 دورة)</string>
     <string name="dec_signal_disease">مشاكل صحية متكررة</string>
-    <string name="dec_signal_growth">نمو ضعيف مزمن (وزنات مقاسة)</string>
-    <string name="dec_signal_maternal">أداء أمومي ضعيف (ولادتان على الأقل)</string>
-    <string name="dec_signal_aged">تقدم السن مع تراجع الأداء</string>
-    <string name="dec_signal_margin">هامش فردي سلبي (12 شهراً)</string>
+    <string name="dec_signal_growth">نمو مزمن ضعيف (أوزان مقيسة)</string>
+    <string name="dec_signal_maternal">أداء أمومي ضعيف (≥ 2 ولادة)</string>
+    <string name="dec_signal_aged">تقدم العمر مع تراجع الأداء</string>
+    <string name="dec_signal_margin">هامش فردي سلبي (12 شهرًا)</string>
+    <string name="dec_signal_bcs">هزال مزمن (NEC ≤ 2 خلال ≥ 60 يومًا)</string>
+
+    <!-- ══════════════ الأعلام السياقية ══════════════ -->
     <string name="dec_flag_inbreeding">قرابة مرتفعة</string>
     <string name="dec_flag_aged">مسنّة (≥ 7 سنوات)</string>
-    <string name="dec_flag_young">صغيرة غير مقيّمة</string>
+    <string name="dec_flag_young">صغير غير مقيّم</string>
     <string name="dec_flag_pregnant">حامل</string>
     <string name="dec_flag_nursing">مرضع</string>
-    <string name="dec_flag_quarantine">حجر صحي نشط</string>
-    <string name="dec_flag_withdrawal">فترة انتظار نشطة</string>
+    <string name="dec_flag_quarantine">حجر صحي ساري</string>
+    <string name="dec_flag_withdrawal">فترة انتظار سارية</string>
     <string name="dec_flag_weightloss">فقدان وزن</string>
-    <string name="dec_flag_thin">نحافة</string>
+    <string name="dec_flag_thin">هزال</string>
     <string name="dec_flag_nohealth">لا متابعة صحية</string>
-    <string name="dec_gap_growth">وزنات غير كافية (وزنتان على الأقل)</string>
-    <string name="dec_gap_repro">لا دورة تلقيح/ولادة قابلة للاستغلال</string>
-    <string name="dec_gap_maternal">لا ولادة مسجلة</string>
-    <string name="dec_gap_sire">أقل من 5 تشخيصات مرتبطة بالتلقيحات</string>
-    <string name="dec_gap_health">لا متابعة صحية مسجلة</string>
-    <string name="dec_gap_genetics">نسب غير مكتمل</string>
-    <string name="dec_gap_economics">لا معاملة فردية (12 شهراً)</string>
-    <string name="dec_gap_dam">الأم مجهولة أو غير مقيّمة</string>
-    <string name="dec_gap_noscore">التقييم مستحيل: بيانات نادرة جداً</string>
-    <string name="dec_gap_conformation">البنية الجسمانية غير مسجلة في التطبيق</string>
-    <string name="dec_gap_other">بيانات ناقصة</string>
-    <string name="dec_herdgap_empty">لا حيوان نشط مسجل</string>
-    <string name="dec_herdgap_birth">تواريخ ميلاد ناقصة: الأعمار والتجديد غير موثوقين</string>
-    <string name="dec_herdgap_repro">لا تلقيح ولا ولادة: الخصوبة غير قابلة للتقييم</string>
-    <string name="dec_herdgap_weights">لا وزنة: النمو غير قابل للتقييم</string>
-    <string name="dec_herdgap_econ">لا معاملة: المردودية غير قابلة للتقييم</string>
-    <string name="dec_herdgap_campaigns">مواسم التلقيح غير مسجلة (الخصوبة تقديرية)</string>
-    <string name="dec_syn_classes">تصنيف القطيع</string>
-    <string name="dec_syn_counts">%1$d نشط · %2$d للاحتفاظ · %3$d للمراقبة · %4$d بيع/استبعاد مقترح</string>
-    <string name="dec_syn_coverage">متوسط تغطية البيانات: %1$s٪</string>
-    <string name="dec_syn_kpis">المؤشرات الرئيسية (90 يوماً للاقتصاد)</string>
-    <string name="dec_kpi_fertility">خصوبة القطيع</string>
-    <string name="dec_kpi_prolificacy">الغزارة (حملان/نعجة)</string>
-    <string name="dec_kpi_neonatal">نفوق حديثي الولادة (0–7 أيام)</string>
-    <string name="dec_kpi_margin">الهامش (90 يوماً)</string>
-    <string name="dec_kpi_feedshare">حصة العلف من المصاريف (90 يوماً)</string>
-    <string name="dec_kpi_commercial">جاهز للبيع ≤ 30 / ≤ 60 يوماً (تقديري)</string>
-    <string name="dec_syn_genetics">الإمكانات الوراثية</string>
-    <string name="dec_kpi_inbreeding">متوسط القرابة (الموالد)</string>
-    <string name="dec_kpi_pedigree">نسب مكتمل (الأبوان)</string>
-    <string name="dec_kpi_aged">نعاج ≥ 7 سنوات (أعمار معلومة)</string>
-    <string name="dec_syn_top">أفضل الحيوانات (للاحتفاظ)</string>
-    <string name="dec_syn_gaps">حدود تقييم القطيع</string>
+    <string name="dec_flag_lowbcs">حالة جسم منخفضة</string>
+    <string name="dec_flag_highbcs">حالة جسم مرتفعة</string>
+    <string name="dec_flag_bcsstale">يجب تجديد حالة الجسم</string>
+    <string name="dec_flag_lowmilk">انخفاض الحليب</string>
 
-    <string name="dec_withdrawal_t">فترات انتظار نشطة: منع البيع والحليب (%1$s حيوانات)</string>
-    <string name="dec_withdrawal_w">فترات انتظار اللحم/الحليب المسجلة ما زالت سارية: بقايا الأدوية ممنوعة في الغذاء (Merck؛ Pugh &amp; Baird؛ WOAH).</string>
-    <string name="dec_withdrawal_b">سلامة غذائية ومطابقة تنظيمية مضمونتان؛ لا حجز صحي.</string>
-    <string name="dec_withdrawal_r">لحم أو حليب ملوث: خطر على المستهلك وعقوبات وفقدان الثقة.</string>
-    <string name="dec_quarantine_t">حجر صحي متجاوز: اتخاذ قرار (%1$s)</string>
-    <string name="dec_quarantine_w">تجاوزت المدة المخططة نهايتها: الحجر يحمي فقط إذا قرر الفحص نهايته (WOAH؛ Sargison).</string>
-    <string name="dec_quarantine_b">إعادة إدماج آمنة أو عزل مبرر ممدد؛ أمن حيوي مضبوط.</string>
-    <string name="dec_quarantine_r">إدخال صامت لممرضات إلى القطيع أو عزل مطول بلا داعٍ.</string>
-    <string name="dec_cluster_t">بؤرة مشتبه بها: %1$s حيوانات بنفس التشخيص (30 يوماً)</string>
-    <string name="dec_cluster_w">عدة حالات بنفس التشخيص خلال 30 يوماً توحي بمرض معدٍ أو سبب مشترك (Sargison؛ Merck).</string>
-    <string name="dec_cluster_b">تشخيص بيطري مبكر وعزل موجه ووقف الانتشار.</string>
-    <string name="dec_cluster_r">تفشٍّ وبائي ونفوق وتكاليف صحية متصاعدة.</string>
-    <string name="dec_weightloss_t">فقدان وزن حديث: التحقيق (%1$s)</string>
-    <string name="dec_weightloss_w">متوسط النمو اليومي السلبي المقاس يدل على عجز طاقي أو تطفل أو مرض (INRA 2018؛ Sargison).</string>
-    <string name="dec_weightloss_b">تصحيح سريع: استعادة النمو وحالة الجسم قبل التفاقم.</string>
-    <string name="dec_weightloss_r">هزال وانخفاض الخصوبة والمناعة ونفوق محتمل.</string>
-    <string name="dec_runout_t">نفاد علف متوقع خلال %3$s أيام</string>
-    <string name="dec_runout_w">إسقاط مبني على الاستهلاك الملاحظ (30 يوماً): ينفد المخزون في التاريخ المبين (INRA؛ FAO).</string>
-    <string name="dec_runout_b">تموين استباقي بأفضل سعر وبلا انقطاع في الحصة.</string>
-    <string name="dec_runout_r">نقص مفاجئ: تراجع الاستهلاك وفقدان وزن وحماض عند الانتقال القسري.</string>
-    <string name="dec_kindling_t">ولادات وشيكة: التحضير (%1$s نعاج، يوم −%3$s)</string>
-    <string name="dec_kindling_w">تحضير حظيرة الولادة والنظافة واللبأ خلال 14 يوماً قبل الولادة يخفض نفوق المواليد (INRA؛ Pugh &amp; Baird؛ FAO).</string>
-    <string name="dec_kindling_b">ولادات مراقبة ولبأ مبكر وحملان قوية: بقاء أقصى.</string>
-    <string name="dec_kindling_r">عسر ولادة غير مُعالج وبرودة ونقص لبأ: نفوق مرتفع.</string>
-    <string name="dec_vaxover_t">تذكيرات تلقيح متأخرة (%1$s)</string>
-    <string name="dec_vaxover_w">تجاوز موعد التذكير: المناعة الواقية لم تعد مضمونة (WOAH؛ Pugh &amp; Baird).</string>
-    <string name="dec_vaxover_b">استعادة حماية القطيع ضد الأمراض القابلة للتلقيح (التسممات المعوية، الباستوريلا…).</string>
-    <string name="dec_vaxover_r">بؤر يمكن تفاديها ونفوق مفاجئ وتكاليف علاج تفوق التلقيح.</string>
-    <string name="dec_vaxdue_t">تذكيرات تلقيح خلال 30 يوماً (%1$s)</string>
-    <string name="dec_vaxdue_w">جدولة التذكير قبل استحقاقه تحافظ على مناعة متصلة (WOAH؛ Pugh &amp; Baird).</string>
-    <string name="dec_vaxdue_b">شراء وجلسة مجمعان: بلا تأخير وبمسك واحد.</string>
-    <string name="dec_vaxdue_r">نافذة قابلية بين تذكيرين متباعدين.</string>
-    <string name="dec_check_t">تشخيص حمل مطلوب (%1$s نعاج)</string>
-    <string name="dec_check_w">بين 45 و120 يوماً بعد التلقيح، يحدد التصوير بالصدى الحوامل والفارغات والتوائم لضبط التغذية والاستبعاد (Merck؛ Pugh &amp; Baird).</string>
-    <string name="dec_check_b">فرز النعاج الفارغة وحصص ملائمة لعدد الأجنة واستباق الولادات.</string>
-    <string name="dec_check_r">نعاج فارغة تُغذى كحوامل: كلفة ضائعة وولادات مفاجئة.</string>
-    <string name="dec_stale_t">وزنات قديمة: برمجة جلسة (%1$s صغار)</string>
-    <string name="dec_stale_w">بدون وزنة منذ 30 يوماً، لا يمكن ضبط النمو ولا موعد البيع (INRA؛ FAO).</string>
-    <string name="dec_stale_b">نمو مضبوط واكتشاف مبكر للشذوذ وبيع بالوزن المناسب.</string>
-    <string name="dec_stale_r">تأخر نمو خفي وبيع غير أمثل ونتائج غير موثوقة.</string>
-    <string name="dec_wean_t">فطام للتخطيط (%1$s حملان 60–90 يوماً)</string>
-    <string name="dec_wean_w">الفطام نحو 60–90 يوماً حسب حالة النعجة ووزن الحمل يحسّن دورة التكاثر واستغلال المراعي (INRA؛ NRC).</string>
-    <string name="dec_wean_b">استعادة حالة النعاج أسرع وحملان على حصة ملائمة وتلقيح تالٍ أسهل.</string>
-    <string name="dec_wean_r">إنهاك النعاج وتطاول فترات الولادة وتباطؤ نمو الحملان.</string>
-    <string name="dec_commercial_t">دفعة بيع جاهزة قريباً (%1$s حيوانات، تقديري)</string>
-    <string name="dec_commercial_w">إسقاط النمو الأخير نحو الوزن الهدف: نافذة بيع تقديرية خلال 60 يوماً (INRA؛ FAO). تحقق من فترات الانتظار قبل أي بيع.</string>
-    <string name="dec_commercial_b">بيع بالوزن الأمثل وسيولة متوقعة وأماكن محررة في الحظيرة.</string>
-    <string name="dec_commercial_r">وزن زائد أو ناقص عند البيع: هامش ضائع وتقييد بلا داعٍ.</string>
+    <!-- ══════════════ فجوات البيانات (فردي) ══════════════ -->
+    <string name="dec_gap_growth">أوزان غير كافية (≥ 2 مطلوبة)</string>
+    <string name="dec_gap_repro">لا دورة تزاوج/ولادة قابلة للاستغلال</string>
+    <string name="dec_gap_maternal">لا ولادة مسجّلة</string>
+    <string name="dec_gap_sire">أقل من 5 تشخيصات مرتبطة بالتزاوج</string>
+    <string name="dec_gap_health">لا متابعة صحية مسجّلة</string>
+    <string name="dec_gap_genetics">نسب ناقص</string>
+    <string name="dec_gap_economics">لا معاملات فردية (12 شهرًا)</string>
+    <string name="dec_gap_dam">أم مجهولة أو غير مقيّمة</string>
+    <string name="dec_gap_noscore">تعذّر حساب الدرجة: بيانات نادرة جدًا</string>
+    <string name="dec_gap_conformation">التشكيل البنيوي غير مسجّل في التطبيق</string>
+    <string name="dec_gap_other">بيانات ناقصة</string>
+    <string name="dec_gap_bcs">لا توجد درجة حالة جسم</string>
+    <string name="dec_gap_milk">لا يوجد تسجيل حليب حديث</string>
+
+    <!-- ══════════════ فجوات البيانات (القطيع) ══════════════ -->
+    <string name="dec_herdgap_empty">لا حيوان نشط مسجّل</string>
+    <string name="dec_herdgap_birth">تواريخ ميلاد ناقصة: الأعمار والإحلال غير موثوقين</string>
+    <string name="dec_herdgap_repro">لا تزاوج ولا ولادة: الخصوبة غير قابلة للتقييم</string>
+    <string name="dec_herdgap_weights">لا أوزان: النمو غير قابل للتقييم</string>
+    <string name="dec_herdgap_econ">لا معاملات: الربحية غير قابلة للتقييم</string>
+    <string name="dec_herdgap_campaigns">مواسم التزاوج غير مسجّلة (الخصوبة مقدّرة)</string>
+    <string name="dec_herdgap_bcs">لا توجد حالة جسم: الاحتياطي غير مقيّم</string>
+    <string name="dec_herdgap_milk">لا يوجد حلب مسجّل (وحدة الحليب مفعّلة)</string>
+    <string name="dec_herdgap_pedigree">نسب ناقص (&lt; 50٪ من الحيوانات)</string>
+
+    <!-- ══════════════ الخلاصة / المؤشرات ══════════════ -->
+    <string name="dec_syn_classes">ترتيب القطيع</string>
+    <string name="dec_syn_counts">%1$d نشط · %2$d يُحتفظ بها · %3$d تحت المراقبة · %4$d بيع/استبعاد مقترح</string>
+    <string name="dec_syn_coverage">متوسط تغطية البيانات: %1$s %%</string>
+    <string name="dec_syn_kpis">مؤشرات رئيسية (90 يومًا منزلقة للاقتصاد)</string>
+    <string name="dec_kpi_fertility">خصوبة القطيع</string>
+    <string name="dec_kpi_prolificacy">التعددية (حملان/نعجة)</string>
+    <string name="dec_kpi_neonatal">نفوق المواليد (0–7 أيام)</string>
+    <string name="dec_kpi_margin">الهامش (90 يومًا)</string>
+    <string name="dec_kpi_feedshare">حصة العلف من المصاريف (90 يومًا)</string>
+    <string name="dec_kpi_commercial">جاهزة للبيع ≤ 30 / ≤ 60 يومًا (مقدّر)</string>
+    <string name="dec_syn_genetics">الإمكان الوراثي</string>
+    <string name="dec_kpi_inbreeding">متوسط القرابة (المربّيات)</string>
+    <string name="dec_kpi_pedigree">نسب كامل (والدان)</string>
+    <string name="dec_kpi_aged">نعاج ≥ 7 سنوات (أعمار معروفة)</string>
+    <string name="dec_syn_top">أفضل الحيوانات (يُحتفظ بها)</string>
+    <string name="dec_syn_gaps">حدود تقييم القطيع</string>
+    <string name="dec_urgent_count">%1$d إجراء فوري مطلوب</string>
+    <string name="dec_data_section">بيانات يجب استكمالها لقرارات موثوقة</string>
+    <string name="dec_bcs_value">درجة حالة الجسم: %1$s / 5</string>
+    <string name="dec_milk_value">الحليب: %1$s لتر/يوم مسجّل</string>
+    <string name="dec_reliability">الموثوقية (العيّنة): %1$d %%</string>
+    <string name="dec_syn_body">حالة الجسم والإنتاج الحلبي</string>
+    <string name="dec_kpi_bcs">متوسط حالة الجسم للقطيع</string>
+    <string name="dec_kpi_thin">حيوانات هزيلة (دون الهدف)</string>
+    <string name="dec_kpi_milk">متوسط الحليب (90 يومًا، أيام مسجّلة)</string>
+    <string name="dec_kpi_numerical">الإنتاجية العددية (مفطومة/معرّضة)</string>
+    <string name="dec_kpi_weanedkg">كغ مفطوم لكل نعجة معرّضة (12 شهرًا)</string>
+    <string name="dec_kpi_trend">الاتجاه الوراثي (صغار − بالغون)</string>
+
+    <!-- ══════════════ الإجراءات الأصلية (22) ══════════════ -->
+    <string name="dec_withdrawal_t">فترات انتظار سارية: أوقف البيع والحليب (%1$s حيوان)</string>
+    <string name="dec_withdrawal_w">فترات انتظار اللحم/الحليب المسجّلة ما تزال سارية: بقايا الأدوية ممنوعة في الاستهلاك (Merck؛ Pugh &amp; Baird؛ WOAH).</string>
+    <string name="dec_withdrawal_b">ضمان السلامة الغذائية والامتثال التنظيمي؛ دون أي إدخال صحي.</string>
+    <string name="dec_withdrawal_r">بيع أو حليب ملوّث: خطر صحي على المستهلك، عقوبات وفقدان الثقة.</string>
+
+    <string name="dec_quarantine_t">حجر صحي تجاوز مدته: اتخذ قرارًا (%1$s)</string>
+    <string name="dec_quarantine_w">المدة المخططة تجاوزت: الحجر لا يحمي إلا إذا قُرّرت نهايته بناءً على فحص (WOAH؛ Sargison).</string>
+    <string name="dec_quarantine_b">إعادة إدماج آمنة أو تمديد عزل مبرّر؛ أمن حيوي مضبوط.</string>
+    <string name="dec_quarantine_r">إدخال صامت لمسببات الأمراض إلى القطيع أو عزل مطوّل بلا داعٍ.</string>
+
+    <string name="dec_cluster_t">بؤرة مشتبه بها: %1$s حيوان بالتشخيص نفسه (30 يومًا)</string>
+    <string name="dec_cluster_w">عدة حالات بالتشخيص نفسه خلال 30 يومًا توحي بمرض معدٍ أو سبب مشترك (Sargison؛ Merck).</string>
+    <string name="dec_cluster_b">تشخيص بيطري مبكر، عزل موجّه، وقف الانتشار.</string>
+    <string name="dec_cluster_r">تفشٍّ وبائي، نفوق وارتفاع حاد في التكاليف الصحية.</string>
+
+    <string name="dec_weightloss_t">فقدان وزن حديث: افحص الأسباب (%1$s)</string>
+    <string name="dec_weightloss_w">متوسط نمو يومي سلبي مقيس يدل على نقص طاقة أو طفيليات أو مرض (INRA 2018؛ Sargison).</string>
+    <string name="dec_weightloss_b">تصحيح سريع: استعادة النمو وحالة الجسم قبل التدهور.</string>
+    <string name="dec_weightloss_r">هزال، انخفاض الخصوبة والمناعة، احتمال النفوق.</string>
+
+    <string name="dec_runout_t">نفاد متوقع للعلف خلال %3$s يومًا</string>
+    <string name="dec_runout_w">إسقاط مبني على الاستهلاك الملاحظ (30 يومًا): ينفد المخزون في التاريخ المحدد (INRA؛ FAO).</string>
+    <string name="dec_runout_b">تموين مسبق بأفضل سعر، دون انقطاع في الحصة.</string>
+    <string name="dec_runout_r">انقطاع مفاجئ: هبوط الاستهلاك، فقدان وزن، حماض الكرش عند تغيير علفي قسري.</string>
+
+    <string name="dec_kindling_t">ولادات وشيكة: جهّز (%1$s نعجة، قبل %3$s يومًا)</string>
+    <string name="dec_kindling_w">تحضير حظيرة الولادة والنظافة واللبأ خلال 14 يومًا قبل الولادة يخفض نفوق المواليد (INRA؛ Pugh &amp; Baird؛ FAO).</string>
+    <string name="dec_kindling_b">ولادات مراقَبة، لبأ مبكر، حملان قوية: أقصى بقاء.</string>
+    <string name="dec_kindling_r">عسر ولادة غير مساعد، انخفاض حرارة، نقص لبأ: نفوق مواليد مرتفع.</string>
+
+    <string name="dec_vaxover_t">جرعات لقاح تنشيطية متأخرة (%1$s)</string>
+    <string name="dec_vaxover_w">تاريخ الجرعة التنشيطية تجاوز: المناعة الواقية لم تعد مضمونة (WOAH؛ Pugh &amp; Baird).</string>
+    <string name="dec_vaxover_b">استعادة حماية القطيع من الأمراض القابلة للتحصين (التسمم المعوي، الباستوريلا…).</string>
+    <string name="dec_vaxover_r">بؤر يمكن تفاديها، نفوق مفاجئ، تكاليف علاج أعلى من اللقاح.</string>
+
+    <string name="dec_vaxdue_t">جرعات تنشيطية مستحقة خلال 30 يومًا (%1$s)</string>
+    <string name="dec_vaxdue_w">التخطيط للجرعة قبل الاستحقاق يحافظ على مناعة مستمرة (WOAH؛ Pugh &amp; Baird).</string>
+    <string name="dec_vaxdue_b">شراء وجلسة مجمّعان: لا تأخير، تجميع واحد للحيوانات.</string>
+    <string name="dec_vaxdue_r">نافذة قابلية للإصابة بين جرعتين متباعدتين.</string>
+
+    <string name="dec_check_t">تشخيص حمل يجب إجراؤه (%1$s نعجة)</string>
+    <string name="dec_check_w">بين 45 و120 يومًا بعد التزاوج، يحدد الفحص بالأمواج فوق الصوتية الحوامل والفارغة والتوائم لضبط التغذية والاستبعاد (Merck؛ Pugh &amp; Baird).</string>
+    <string name="dec_check_b">فرز النعاج الفارغة، ضبط الحصة حسب عدد الأجنة، توقع الولادات.</string>
+    <string name="dec_check_r">تغذية الفارغة كحوامل: تكلفة بلا جدوى وولادات مفاجئة.</string>
+
+    <string name="dec_stale_t">عمليات وزن قديمة: برمجة جلسة (%1$s صغير)</string>
+    <string name="dec_stale_w">دون وزن منذ 30 يومًا، لا يمكن توجيه النمو اليومي وتاريخ البيع (INRA؛ FAO).</string>
+    <string name="dec_stale_b">نمو موجّه، كشف مبكر للاختلالات، بيع بالوزن الأمثل.</string>
+    <string name="dec_stale_r">تأخر نمو غير مرئي، مبيعات دون مثلى، درجات غير موثوقة.</string>
+
+    <string name="dec_wean_t">فطام يجب التخطيط له (%1$s حمل بعمر 60–90 يومًا)</string>
+    <string name="dec_wean_w">الفطام نحو 60–90 يومًا حسب حالة النعجة ووزن الحمل يحسّن دورة التزاوج واستغلال المراعي (INRA؛ NRC).</string>
+    <string name="dec_wean_b">استعادة حالة النعاج مبكرًا، حملان على حصة مناسبة، تزاوج تالٍ أسهل.</string>
+    <string name="dec_wean_r">إنهاك النعاج، إطالة فترات الولادة، تباطؤ نمو الحملان.</string>
+
+    <string name="dec_commercial_t">دفعة تجارية جاهزة قريبًا (%1$s حيوان، مقدّر)</string>
+    <string name="dec_commercial_w">إسقاط متوسط النمو الأخير نحو الوزن الهدف: نافذة بيع مقدّرة خلال 60 يومًا (INRA؛ FAO). تحقق من فترات الانتظار قبل أي بيع.</string>
+    <string name="dec_commercial_b">بيع بالوزن الأمثل، سيولة متوقعة، أماكن شاغرة في الحظيرة.</string>
+    <string name="dec_commercial_r">وزن زائد أو ناقص عند البيع: هامش ضائع وتجميد بلا داعٍ.</string>
+
     <string name="dec_lowstock_t">مخزونات تحت عتبة التنبيه (%1$s)</string>
-    <string name="dec_lowstock_w">بلغت العتبات الدنيا المسجلة: إعادة التموين قبل الضغط (INRA).</string>
-    <string name="dec_lowstock_b">استمرارية غذائية مضمونة ومشتريات مجمعة متفاوض عليها.</string>
-    <string name="dec_lowstock_r">مشتريات طارئة أغلى وانتقالات غذائية مفاجئة.</string>
-    <string name="dec_flushing_t">الدفع الغذائي قبل التلقيح: تهيئة النعاج (يوم −%3$s)</string>
-    <string name="dec_flushing_w">تحسين التغذية 2–3 أسابيع قبل التلقيح (حالة جسم هدف 3.0–3.5) يرفع معدل الإباضة والغزارة (INRA 2018؛ NRC 2007).</string>
-    <string name="dec_flushing_b">حملان أكثر لكل نعجة معرضة وولادات مجمعة.</string>
-    <string name="dec_flushing_r">إباضة منخفضة وغزارة ضائعة طوال الموسم.</string>
-    <string name="dec_heat_t">صيف شمال إفريقيا: الوقاية من الإجهاد الحراري</string>
-    <string name="dec_heat_w">جوان–سبتمبر في شمال إفريقيا: الظل والماء البارد دائماً والمناولة صباحاً باكراً تحد من فرط الحرارة (FAWC؛ Merck؛ FAO).</string>
-    <string name="dec_heat_b">الحفاظ على الاستهلاك وخصوبة الكباش وتفادي النفوق.</string>
-    <string name="dec_heat_r">تراجع الاستهلاك وعقم مؤقت للكباش وضربات شمس قاتلة.</string>
-    <string name="dec_fertility_t">خصوبة القطيع منخفضة: %2$s٪ (%1$s نعاج معرضة)</string>
-    <string name="dec_fertility_w">أقل من 80٪ ولادة لكل نعجة معرضة (عينة ≥ 5): تدقيق الكباش (فحص الأهلية) وحالة الجسم وتسيير التلقيح (FAO؛ INRA؛ Pugh &amp; Baird).</string>
-    <string name="dec_fertility_b">تأمين الموسم التالي: حملان أكثر ونعاج غير منتجة أقل.</string>
-    <string name="dec_fertility_r">ولادات مفقودة متكررة: قطيع متقادم ومردودية متهاوية.</string>
-    <string name="dec_neonatal_t">نفوق مرتفع لحديثي الولادة: %2$s٪ (0–7 أيام)</string>
-    <string name="dec_neonatal_w">فوق 5٪ (≥ 5 مواليد أحياء): تدقيق نظافة الولادة واللبأ خلال ساعتين والمراقبة (FAO؛ Pugh &amp; Baird؛ INRA).</string>
-    <string name="dec_neonatal_b">استعادة بقاء الحملان: تحسن مباشر للإنتاجية العددية.</string>
-    <string name="dec_neonatal_r">خسائر متكررة كل موسم: نقص دخل كبير.</string>
-    <string name="dec_feedcost_t">حصة علف مفرطة: %2$s٪ من المصاريف (90 يوماً)</string>
-    <string name="dec_feedcost_w">فوق ~75٪، تحسين الحصة (أعلاف محلية، توازن طاقة/آزوت) بدل تحمل سعر المركز (INRA؛ NRC).</string>
-    <string name="dec_feedcost_b">كلفة أقل لكل كغ نمو وهامش مستعاد دون خفض الأداء.</string>
-    <string name="dec_feedcost_r">هامش مسحوق بالعلف وارتهان بأسعار السوق.</string>
-    <string name="dec_margin_t">هامش سلبي خلال 90 يوماً: %2$s</string>
-    <string name="dec_margin_w">المصاريف تفوق المداخيل المسجلة: مراجعة الكلفة ورزنامة البيع وغير المنتجين (FAO).</string>
-    <string name="dec_margin_b">عودة للتوازن: قرارات بيع واستبعاد أدق.</string>
-    <string name="dec_margin_r">تدهور السيولة واستغلال غير قابل للاستمرار.</string>
-    <string name="dec_sire_t">تنوع وراثي: تناوب الكباش (%2$s٪)</string>
-    <string name="dec_sire_w">كبش مهيمن (&gt; 60٪ من الولادات خلال 24 شهراً) أو متوسط قرابة ≥ 6.25٪ يسرع الانجراف القرابي؛ تجديد/تناوب الذكور (FAO؛ Safari et al. 2005؛ Wageningen؛ Massey).</string>
-    <string name="dec_sire_b">ضبط زيادة القرابة والحفاظ على حيوية وخصوبة النسل وتقدم وراثي مستدام.</string>
-    <string name="dec_sire_r">تدهور قرابي: تراجع الخصوبة والبقاء والنمو.</string>
-    <string name="dec_renewal_t">تجديد للتخطيط: %2$s٪ من النعاج ≥ 7 سنوات</string>
-    <string name="dec_renewal_w">فوق 25٪ نعاج مسنة، تحضير نعاج بديلة من أفضل الأمهات (تجديد معتاد 15–20٪/سنة) (FAO؛ Safari et al. 2005؛ Massey).</string>
-    <string name="dec_renewal_b">بنية أعمار متوازنة وإمكانات وراثية متصاعدة واستبعاد مستبق ومثمن.</string>
-    <string name="dec_renewal_r">قطيع متقادم وإنتاجية وخصوبة متراجعة واستبعاد اضطراري.</string>
-    <string name="dec_data_t">استكمال البيانات لجعل القرارات موثوقة (%1$s ميلاد مجهول)</string>
-    <string name="dec_data_w">النتائج والتصنيفات تعتمد على البيانات: تواريخ الميلاد والوزنات المنتظمة والتلقيحات/الولادات والمواسم تحسن التغطية (FAO؛ ILRI).</string>
-    <string name="dec_data_b">تقييمات موثوقة واستبعاد عادل وانتقاء فعال: كل إدخال يحسّن النصيحة.</string>
-    <string name="dec_data_r">قرارات عمياء: استبعاد الجيد والإبقاء على الضعيف.</string>
+    <string name="dec_lowstock_w">العتبات الدنيا المسجّلة بلغت: أعد التموين قبل التوتر (INRA).</string>
+    <string name="dec_lowstock_b">استمرارية غذائية مضمونة، مشتريات مجمّعة تفاوضية.</string>
+    <string name="dec_lowstock_r">مشتريات طارئة أغلى، انتقالات غذائية مفاجئة.</string>
+
+    <string name="dec_flushing_t">التدعيم الغذائي قبل التزاوج: جهّز النعاج (قبل %3$s يومًا)</string>
+    <string name="dec_flushing_w">تحسين التغذية 2–3 أسابيع قبل التزاوج (حالة جسم هدف 3.0–3.5) يرفع معدل الإباضة والتعددية (INRA 2018؛ NRC 2007).</string>
+    <string name="dec_flushing_b">حملان أكثر لكل نعجة معرّضة، ولادات مجمّعة.</string>
+    <string name="dec_flushing_r">إباضة منخفضة، تعددية ضائعة على كامل الموسم.</string>
+
+    <string name="dec_heat_t">صيف شمال إفريقيا: اتقِ الإجهاد الحراري</string>
+    <string name="dec_heat_w">يونيو–سبتمبر في شمال إفريقيا: ظل، ماء بارد بلا حدود، وعمليات مبكرة صباحًا تحد من فرط الحرارة (FAWC؛ Merck؛ FAO).</string>
+    <string name="dec_heat_b">الحفاظ على الاستهلاك وخصوبة الكباش، تفادي النفوق.</string>
+    <string name="dec_heat_r">هبوط الاستهلاك، عقم مؤقت للكباش، ضربات شمس قاتلة.</string>
+
+    <string name="dec_fertility_t">خصوبة القطيع منخفضة: %2$s %% (%1$s نعجة معرّضة)</string>
+    <string name="dec_fertility_w">أقل من 80 %% نعاج والدة لكل معرّضة (عيّنة ≥ 5): افحص الكباش (اختبار الكفاءة) وحالة الجسم وإدارة التزاوج (FAO؛ INRA؛ Pugh &amp; Baird).</string>
+    <string name="dec_fertility_b">تأمين الموسم التالي: حملان أكثر، نعاج غير منتجة أقل.</string>
+    <string name="dec_fertility_r">ولادات مفقودة متكررة: قطيع متقادم وربحية متراجعة.</string>
+
+    <string name="dec_neonatal_t">نفوق مواليد مرتفع: %2$s %% (0–7 أيام)</string>
+    <string name="dec_neonatal_w">فوق 5 %% (≥ 5 مولود حي): افحص نظافة الولادة، اللبأ خلال ساعتين، والمراقبة (FAO؛ Pugh &amp; Baird؛ INRA).</string>
+    <string name="dec_neonatal_b">استعادة بقاء الحملان: ارتفاع مباشر في الإنتاجية العددية.</string>
+    <string name="dec_neonatal_r">خسائر حملان متكررة كل موسم: خسارة كبيرة.</string>
+
+    <string name="dec_feedcost_t">حصة العلف مفرطة: %2$s %% من المصاريف (90 يومًا)</string>
+    <string name="dec_feedcost_w">فوق ~75 %%، حسّن الحصة (أعلاف محلية، توازن طاقة/آزوت) بدل تحمّل سعر المركّز (INRA؛ NRC).</string>
+    <string name="dec_feedcost_b">خفض تكلفة كل كغ نمو، استعادة الهامش دون خفض الأداء.</string>
+    <string name="dec_feedcost_r">هامش مسحوق بالعلف، تبعية لأسعار السوق.</string>
+
+    <string name="dec_margin_t">هامش سلبي على 90 يومًا: %2$s</string>
+    <string name="dec_margin_w">المصاريف تتجاوز المداخيل المسجّلة: راجع التكاليف وجدول البيع وغير المنتجين (FAO).</string>
+    <string name="dec_margin_b">عودة إلى التوازن: قرارات بيع واستبعاد أدق.</string>
+    <string name="dec_margin_r">تدهور السيولة، استغلال غير قابل للاستمرار متوسط المدى.</string>
+
+    <string name="dec_sire_t">تنوع وراثي: تناوب الكباش (%2$s %%)</string>
+    <string name="dec_sire_w">كبش مهيمن (&gt; 60 %% من المواليد على 24 شهرًا) أو متوسط قرابة ≥ 6.25 %% يسرّع الانحراف القرابي؛ جدّد/ناوب الذكور (FAO؛ Safari et al. 2005؛ Wageningen؛ Massey).</string>
+    <string name="dec_sire_b">ضبط ΔF، الحفاظ على قوة وخصوبة النسل، تقدم وراثي مستدام.</string>
+    <string name="dec_sire_r">تدهور القرابة: انخفاض الخصوبة والبقاء والنمو.</string>
+
+    <string name="dec_renewal_t">إحلال يجب التخطيط له: %2$s %% من النعاج ≥ 7 سنوات</string>
+    <string name="dec_renewal_w">فوق 25 %% نعاج مسنّة، جهّز نعاجًا صغيرة للإحلال من أفضل الأمهات (إحلال معتاد 15–20 %%/سنة) (FAO؛ Safari et al. 2005؛ Massey).</string>
+    <string name="dec_renewal_b">هيكل عمري متوازن، إمكان وراثي متقدم، استبعادات متوقعة ومثمّنة.</string>
+    <string name="dec_renewal_r">قطيع متقادم، إنتاجية وخصوبة متراجعة، استبعادات طارئة.</string>
+
+    <string name="dec_data_t">أكمل البيانات لتوثيق القرارات (%1$s ميلاد مجهول)</string>
+    <string name="dec_data_w">الدرجات والترتيب يعتمدان على البيانات: تواريخ الميلاد، وزن منتظم، تزاوج/ولادات ومواسم تحسّن التغطية (FAO؛ ILRI).</string>
+    <string name="dec_data_b">تقييمات موثوقة، استبعادات عادلة، انتخاب فعّال: كل إدخال يحسّن النصيحة.</string>
+    <string name="dec_data_r">قرارات عمياء: استبعاد الجيدين وإبقاء الضعفاء.</string>
+
+    <!-- ══════════════ الإجراءات الجديدة (24) ══════════════ -->
+    <string name="dec_bcslate_t">نعاج هزيلة في أواخر الحمل: خطر تسمّم الحمل (%1$s)</string>
+    <string name="dec_bcslate_w">حالة جسم دون الهدف خلال 42 يومًا قبل الولادة تدل على نقص طاقة كبير: خطر تسمّم الحمل وحملان ضعيفة (INRA 2018؛ Pugh &amp; Baird؛ Thompson &amp; Meyer 1994).</string>
+    <string name="dec_bcslate_b">تدعيم طاقي موجّه: ولادة آمنة، حملان قوية، لبأ جيد.</string>
+    <string name="dec_bcslate_r">تسمّم حمل قاتل، عسر ولادة، حملان غير قابلة للحياة، خسائر فادحة.</string>
+
+    <string name="dec_bcslow_t">حيوانات هزيلة: صحّح التغذية (%1$s)</string>
+    <string name="dec_bcslow_w">حالة الجسم دون نطاق الهدف للمرحلة الفيزيولوجية: اضبط الحصة لاستعادة الاحتياطي (INRA 2018؛ Thompson &amp; Meyer 1994).</string>
+    <string name="dec_bcslow_b">استعادة الخصوبة والنمو والمناعة قبل التدهور.</string>
+    <string name="dec_bcslow_r">هزال مزمن، انخفاض الإنتاجية والخصوبة.</string>
+
+    <string name="dec_bcsloss_t">انخفاض سريع في حالة الجسم: افحص (%1$s)</string>
+    <string name="dec_bcsloss_w">فقدان ≥ 0.5 نقطة بين درجتين متقاربتين يكشف نقصًا حادًا أو طفيليات أو مرضًا (INRA؛ Sargison؛ Thompson &amp; Meyer).</string>
+    <string name="dec_bcsloss_b">تحديد السبب وتصحيحه مبكرًا: الحفاظ على حالة الجسم.</string>
+    <string name="dec_bcsloss_r">إنهاك، مرض ظاهر، احتمال النفوق.</string>
+
+    <string name="dec_bcsstale_t">درجات حالة الجسم تحتاج تجديدًا (%1$s من المربّيات)</string>
+    <string name="dec_bcsstale_w">بعد 60 يومًا لا تعكس الحالة الوضع الحالي: قيّم عند كل عملية إمساك (تزاوج، فحص، فطام) (INRA؛ Thompson &amp; Meyer).</string>
+    <string name="dec_bcsstale_b">توجيه تغذوي موثوق، ضبط التدعيم وأواخر الحمل.</string>
+    <string name="dec_bcsstale_r">قرارات تغذية مبنية على حالة قديمة.</string>
+
+    <string name="dec_bse_t">فحص كفاءة الكباش قبل التزاوج (%1$s، قبل %3$s يومًا)</string>
+    <string name="dec_bse_w">فحص تناسلي (خصيتان، قوائم، حالة جسم) 4–8 أسابيع قبل التزاوج يتجنّب الكباش العقيمة (Pugh &amp; Baird؛ Merck).</string>
+    <string name="dec_bse_b">تأمين خصوبة الموسم، ولادات مجمّعة.</string>
+    <string name="dec_bse_r">نعاج فارغة كثيرة، موسم فاشل، خسارة دخل كبيرة.</string>
+
+    <string name="dec_prevax_t">تحقق من اللقاح قبل الولادة (%1$s نعجة)</string>
+    <string name="dec_prevax_w">لقاح التسمّم المعوي/المطثيات 4–6 أسابيع قبل الولادة يمنّع اللبأ؛ لا يوجد لقاح حديث مسجّل (Pugh &amp; Baird؛ WOAH؛ INRA).</string>
+    <string name="dec_prevax_b">حماية الحملان عبر اللبأ، خفض نفوق المواليد.</string>
+    <string name="dec_prevax_r">تسمّم معوي ونفوق مفاجئ للحملان.</string>
+
+    <string name="dec_weanover_t">فطام متأخر: حملان &gt; 90 يومًا غير مفطومة (%1$s)</string>
+    <string name="dec_weanover_w">بعد 90 يومًا يُنهك الإرضاع المطوّل النعجة ويؤخر إعادة التزاوج (INRA؛ NRC).</string>
+    <string name="dec_weanover_b">استعادة حالة النعاج، تقصير فترة الولادة، حملان على حصة مناسبة.</string>
+    <string name="dec_weanover_r">إنهاك الأم، انخفاض الخصوبة، تباطؤ نمو الحملان.</string>
+
+    <string name="dec_checkover_t">تشخيص حمل متأخر (%1$s نعجة)</string>
+    <string name="dec_checkover_w">أكثر من 120 يومًا بعد التزاوج دون تشخيص أو ولادة: أكّد الحمل للفرز وضبط الإدارة (Merck؛ Pugh &amp; Baird).</string>
+    <string name="dec_checkover_b">تحديد النعاج الفارغة، توجيه التغذية والاستبعاد.</string>
+    <string name="dec_checkover_r">تغذية الفارغة كحوامل، ولادات مفاجئة، تكاليف ضائعة.</string>
+
+    <string name="dec_kindlest_t">ولادة مقدّرة وشيكة: جهّز (%1$s نعجة، قبل %3$s يومًا)</string>
+    <string name="dec_kindlest_w">دون تشخيص، يُقدّر التاريخ من التزاوج + مدة حمل السلالة: جهّز الحظيرة والنظافة واللبأ (INRA؛ Pugh &amp; Baird). أكّد بالفحص بالأمواج فوق الصوتية.</string>
+    <string name="dec_kindlest_b">ولادات متوقّعة ومراقَبة حتى دون تشخيص.</string>
+    <string name="dec_kindlest_r">ولادات مفاجئة، عسر ولادة غير مساعد، نفوق المواليد.</string>
+
+    <string name="dec_milkdrop_t">انخفاض حليب حديث: افحص (%1$s نعجة)</string>
+    <string name="dec_milkdrop_w">انخفاض &gt; 25 %% في الإنتاج المسجّل يوحي بالتهاب ضرع أو نقص تغذية أو إجهاد (INRA؛ Pugh &amp; Baird؛ FAO).</string>
+    <string name="dec_milkdrop_b">علاج السبب مبكرًا: استعادة الإنتاج وصحة الضرع.</string>
+    <string name="dec_milkdrop_r">التهاب ضرع مزمن، فقدان إرضاع، استبعاد قسري.</string>
+
+    <string name="dec_milkstale_t">الحلب غير مسجّل: أدخل الحليب (%1$s نعجة)</string>
+    <string name="dec_milkstale_w">نعاج مرضعة دون تسجيل منذ 14 يومًا: لا يمكن توجيه الإنتاج والتنبيهات (INRA؛ FAO).</string>
+    <string name="dec_milkstale_b">تتبّع حلبي موثوق، كشف مبكر للانخفاض، تثمين دخل الحليب.</string>
+    <string name="dec_milkstale_r">إنتاج غير مرئي، التهاب ضرع فائت، قرارات عمياء.</string>
+
+    <string name="dec_dryoff_t">تجفيف يجب التخطيط له (%1$s نعجة حلوب)</string>
+    <string name="dec_dryoff_w">بعد ~180 يوم إرضاع، خطّط للتجفيف 6–8 أسابيع قبل الولادة التالية لتجديد الضرع (INRA؛ Pugh &amp; Baird).</string>
+    <string name="dec_dryoff_b">ضرع مرتاح، لبأ جيد، إرضاع تالٍ محسّن.</string>
+    <string name="dec_dryoff_r">التهاب ضرع، انخفاض إنتاج مستقبلي، حملان أقل تغذية.</string>
+
+    <string name="dec_parasite_t">طفيليات موجّهة: عالج وراقب (%1$s)</string>
+    <string name="dec_parasite_w">OPG ≥ 500 أو FAMACHA ≥ 4: علاج انتقائي موجّه بدل الشامل للحد من المقاومة (Kaplan &amp; Vidyashankar 2012؛ van Wyk &amp; Bath 2002).</string>
+    <string name="dec_parasite_b">ضبط الحمل الطفيلي، الحفاظ على فعالية مضادات الطفيليات.</string>
+    <string name="dec_parasite_r">فقر دم، هزال، نفوق، مقاومة واسعة.</string>
+
+    <string name="dec_paracluster_t">بؤرة طفيلية: ≥ 3 حيوانات بحمل مرتفع (%1$s)</string>
+    <string name="dec_paracluster_w">عدة حيوانات بـ OPG/FAMACHA مرتفع: خطر تلوث المرعى، إجراء جماعي وفحص متابعة (Kaplan &amp; Vidyashankar؛ Sargison).</string>
+    <string name="dec_paracluster_b">وقف الانتشار، تنظيف المراعي، علاجات رشيدة.</string>
+    <string name="dec_paracluster_r">تفشّي طفيلي، خسائر نمو ونفوق في المجموعة.</string>
+
+    <string name="dec_cullreview_t">بتّ في مقترحات البيع/الاستبعاد (%1$s)</string>
+    <string name="dec_cullreview_w">تجمع هذه الحيوانات ≥ 2 إشارات سلبية مستقلة ببيانات كافية: راجع المقترح، القرار النهائي لك (FAO؛ Massey).</string>
+    <string name="dec_cullreview_b">استبعاد عادل ومثمّن، تركيز القطيع على المؤدّين.</string>
+    <string name="dec_cullreview_r">إبقاء غير المنتجين: تكلفة صيانة تحوّل الموارد عن الجيدين.</string>
+
+    <string name="dec_replace_t">اختيار نعاج صغيرة للإحلال (%1$s مرشّحة)</string>
+    <string name="dec_replace_w">من أفضل الأمهات وبترتيب جيد، هذه الصغيرات مرشّحات أولوية للإحلال (FAO؛ Safari et al. 2005؛ Massey).</string>
+    <string name="dec_replace_b">تقدّم وراثي دائم، هيكل عمري متوازن، خصوبة مستقبلية أعلى.</string>
+    <string name="dec_replace_r">إحلال قسري، ركود وراثي، قطيع متقادم.</string>
+
+    <string name="dec_matingrisk_t">تزاوجات قرابة يجب تجنّبها (%1$s)</string>
+    <string name="dec_matingrisk_w">تكشف خطة التزاوج نسلًا متوقعًا بـ F &gt; 12.5 %%: أعد توزيع الكباش لضبط القرابة (FAO؛ Safari et al. 2005؛ Wageningen؛ Massey).</string>
+    <string name="dec_matingrisk_b">ضبط ΔF، الحفاظ على قوة وخصوبة النسل.</string>
+    <string name="dec_matingrisk_r">تدهور القرابة: انخفاض البقاء والنمو والخصوبة.</string>
+
+    <string name="dec_crowd_t">حظيرة مكتظة: %4$s (%1$s رأس / %2$s مكان)</string>
+    <string name="dec_crowd_w">العدد يتجاوز السعة المسجّلة: كثافة مفرطة، إجهاد وخطر صحي (FAWC؛ FAO).</string>
+    <string name="dec_crowd_b">الحفاظ على الرفاهة والأمن الحيوي، تحسين النمو والصحة.</string>
+    <string name="dec_crowd_r">إجهاد، انتشار أمراض، انخفاض النمو والاستهلاك.</string>
+
+    <string name="dec_dbirth_t">أدخل تواريخ الميلاد (%1$s حيوان)</string>
+    <string name="dec_dbirth_w">دون تاريخ الميلاد، العمر والإحلال والدرجات حسب المرحلة غير موثوقة (FAO؛ ILRI).</string>
+    <string name="dec_dbirth_b">ترتيبات وخطط إحلال موثوقة.</string>
+    <string name="dec_dbirth_r">قرارات عمر واستبعاد عمياء.</string>
+
+    <string name="dec_dweight_t">برمج عمليات وزن (%1$s صغير دون وزن حديث)</string>
+    <string name="dec_dweight_w">يتطلب النمو اليومي وتاريخ البيع وزنًا منتظمًا (INRA؛ ILRI).</string>
+    <string name="dec_dweight_b">نمو موجّه، مبيعات مخططة، درجات موثوقة.</string>
+    <string name="dec_dweight_r">تأخيرات غير مرئية، مبيعات دون مثلى، درجات غير موثوقة.</string>
+
+    <string name="dec_dbcs_t">قيّم حالة جسم المربّيات (%1$s دون NEC)</string>
+    <string name="dec_dbcs_w">توجّه حالة الجسم التدعيم وأواخر الحمل والفطام: دون درجة هذه القرارات عمياء (Thompson &amp; Meyer؛ ILRI).</string>
+    <string name="dec_dbcs_b">تفعيل التوجيه التغذوي وتنبيهات التسمّم.</string>
+    <string name="dec_dbcs_r">تسمّم وهزال غير مكتشف، خصوبة غير موجّهة.</string>
+
+    <string name="dec_dpedigree_t">أكمل النسب (%1$s حيوان دون والدين)</string>
+    <string name="dec_dpedigree_w">دون والدين مسجّلين، لا يمكن حساب القرابة وخطة التزاوج (Safari et al. 2005؛ ILRI).</string>
+    <string name="dec_dpedigree_b">ضبط القرابة، اختيار وراثي مستنير.</string>
+    <string name="dec_dpedigree_r">تزاوجات قرابة غير مقصودة، انحراف وراثي.</string>
+
+    <string name="dec_drepro_t">سجّل التزاوج والولادات (%1$s حيوان)</string>
+    <string name="dec_drepro_w">دون تاريخ تناسلي، الخصوبة والتعددية وصفات الأمومة غير قابلة للتقييم (FAO؛ ILRI).</string>
+    <string name="dec_drepro_b">ترتيب تناسلي موثوق، استبعاد عادل.</string>
+    <string name="dec_drepro_r">إبقاء نعاج عقيمة، تعددية غير موجّهة.</string>
+
+    <string name="dec_decon_t">سجّل المداخيل والمصاريف (%1$s حيوان)</string>
+    <string name="dec_decon_w">دون معاملات، الهامش والربحية الفردية غير قابلين للتقييم (FAO؛ ILRI).</string>
+    <string name="dec_decon_b">قرارات بيع واستبعاد مبنية اقتصاديًا.</string>
+    <string name="dec_decon_r">ربحية غير مرئية، غير منتجين غير مكتشفين.</string>
 </resources>

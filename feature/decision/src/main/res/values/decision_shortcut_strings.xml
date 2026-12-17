@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decs_shortcuts">Raccourcis</string>
+    <string name="decs_enter">Saisir</string>
+    <string name="decs_sev_required">Obligatoire</string>
+    <string name="decs_sev_recommended">Recommandé</string>
+    <string name="decs_sev_optional">Facultatif</string>
+    <string name="decs_sc_fiche">Ouvrir la fiche</string>
+    <string name="decs_sc_animal_edit">Compléter la fiche animal</string>
+    <string name="decs_sc_weighing">Saisir la pesée</string>
+    <string name="decs_sc_bcs">Saisir la NEC</string>
+    <string name="decs_sc_health_care">Santé — soins</string>
+    <string name="decs_sc_vaccine">Santé — vaccins</string>
+    <string name="decs_sc_copro">Santé — coprologie</string>
+    <string name="decs_sc_mating">Reproduction — saillies</string>
+    <string name="decs_sc_check">Reproduction — diagnostic</string>
+    <string name="decs_sc_kindling">Enregistrer un agnelage</string>
+    <string name="decs_sc_weaning">Agnelages — sevrage</string>
+    <string name="decs_sc_milk">Production — lait</string>
+    <string name="decs_sc_tx">Économie — transactions</string>
+    <string name="decs_sc_feed">Nutrition — aliments</string>
+    <string name="decs_sc_stock">Nutrition — stocks</string>
+    <string name="decs_sc_distribution">Nutrition — distributions</string>
+    <string name="decs_sc_ration">Nutrition — rations</string>
+    <string name="decs_sc_pedigree">Compléter la généalogie</string>
+    <string name="decs_sc_plan">Planifier la tâche</string>
+    <string name="decs_sc_module">Ouvrir le module</string>
+    <string name="decs_method_scoring">Évolutions du score : prolificité évaluée relativement à la race ; poids de sevrage standardisé à 90 jours (portée et sexe) ; économie individuelle incluant 50 % des revenus de la descendance par parent connu ; aucun signal de marge sans activité économique documentée ; survie maternelle calculée uniquement à partir des fiches agneaux ; classement « à conserver » exigeant une fiabilité d\'échantillon suffisante. Chaque donnée manquante est classée obligatoire / recommandée / facultative et propose un raccourci de saisie.</string>
+</resources>

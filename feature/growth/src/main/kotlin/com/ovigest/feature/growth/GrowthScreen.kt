@@ -64,11 +64,24 @@ import java.util.Locale
  * overlay courbe (G2). L'onglet État corporel (G4) ajoute la NEC sans toucher aux trois autres.
  * G5 : estimation du poids SANS balance (barymétrie, modèles documentés + étalonnage)
  * et fenêtre de vente du lot (dates prévisionnelles cliquables → fiche animal).
+ *
+ * LOT DECISION RACCOURCIS — paramètres ADDITIFS (défauts = comportement historique strict) :
+ * [initialTab] onglet ouvert, [focusAnimalId] animal présélectionné (partagé par tous les
+ * onglets via le ViewModel), [autoOpenWeighing] ouvre le dialogue de pesée existant dès que
+ * l'animal est chargé (une seule fois). Aucun formulaire dupliqué.
  */
 @Composable
-fun GrowthScreen(viewModel: GrowthViewModel = hiltViewModel()) {
+fun GrowthScreen(
+    viewModel: GrowthViewModel = hiltViewModel(),
+    initialTab: Int = 0,
+    focusAnimalId: String? = null,
+    autoOpenWeighing: Boolean = false,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
+    LaunchedEffect(focusAnimalId) {
+        if (focusAnimalId != null) viewModel.select(focusAnimalId)
+    }
     val effectiveTab = tab.coerceIn(0, 3)
     Column(Modifier.fillMaxSize()) {
         ScrollableTabRow(selectedTabIndex = effectiveTab) {
@@ -98,7 +111,7 @@ fun GrowthScreen(viewModel: GrowthViewModel = hiltViewModel()) {
         }
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         when (effectiveTab) {
-            0 -> GrowthAnimalTab(state, viewModel, onOpenTargets = { tab = 3 })
+            0 -> GrowthAnimalTab(state, viewModel, onOpenTargets = { tab = 3 }, autoOpenWeighing = autoOpenWeighing)
             1 -> GrowthLotTab(state, viewModel, onOpenAnimal = { id -> viewModel.select(id); tab = 0 })
             2 -> BodyConditionTab(state, viewModel)
             else -> GrowthTargetsTab(state, viewModel)
@@ -113,6 +126,7 @@ private fun GrowthAnimalTab(
     state: GrowthUiState,
     viewModel: GrowthViewModel,
     onOpenTargets: () -> Unit,
+    autoOpenWeighing: Boolean = false,
 ) {
     val locale = Locale.getDefault()
     val barymetry by viewModel.barymetry.collectAsStateWithLifecycle()
@@ -121,6 +135,14 @@ private fun GrowthAnimalTab(
     var barymetryOpen by remember { mutableStateOf(false) }
     var editingWeighing by remember { mutableStateOf<Weighing?>(null) }
     var deletingWeighing by remember { mutableStateOf<Weighing?>(null) }
+    var autoOpened by rememberSaveable { mutableStateOf(false) }
+    // Raccourci Décision : ouvre le dialogue de pesée existant dès que l'animal ciblé est chargé.
+    LaunchedEffect(autoOpenWeighing, state.animal?.id) {
+        if (autoOpenWeighing && !autoOpened && state.animal != null) {
+            autoOpened = true
+            addingWeighing = true
+        }
+    }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {

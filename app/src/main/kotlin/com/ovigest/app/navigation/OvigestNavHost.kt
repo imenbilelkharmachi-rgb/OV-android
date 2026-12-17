@@ -25,6 +25,8 @@ import com.ovigest.feature.dashboard.DashboardQuickAction
 import com.ovigest.feature.dashboard.DashboardRoute
 import com.ovigest.feature.dashboard.dashboardScreen
 // LOT DECISION — enregistrement de la destination Décision (ajout strictement additif).
+import com.ovigest.feature.decision.DecisionShortcut
+import com.ovigest.feature.decision.DecisionShortcutKind
 import com.ovigest.feature.decision.DecisionTarget
 import com.ovigest.feature.decision.decisionScreen
 import com.ovigest.feature.economics.EconomicsRoute
@@ -37,6 +39,7 @@ import com.ovigest.feature.flock.animalEditScreen
 import com.ovigest.feature.flock.flockScreen
 import com.ovigest.feature.genetics.GeneticsRoute
 import com.ovigest.feature.genetics.geneticsScreen
+import com.ovigest.feature.growth.GrowthEntryRoute
 import com.ovigest.feature.growth.GrowthRoute
 import com.ovigest.feature.growth.growthScreen
 import com.ovigest.feature.health.HealthRoute
@@ -114,7 +117,11 @@ data object MoreRoute
  *
  * LOT DECISION — decisionScreen enregistré : accès direct aux fiches animaux et aux
  * modules métier via l'enum découplé DecisionTarget (même pattern que DashboardDomain).
- * Aucune route existante modifiée.
+ *
+ * LOT DECISION RACCOURCIS — onShortcut mappe les cibles typées du module Décision vers
+ * les écrans EXISTANTS : fiche/édition animal préremplie, entrée Croissance paramétrée
+ * (onglet + animal + dialogue de pesée), saisie d'agnelage, plan de tâche prérempli par
+ * clé catalogue, modules métier. Aucune route existante modifiée, aucun écran dupliqué.
  */
 @Composable
 fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
@@ -193,25 +200,18 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
         economicsScreen()
         infrastructureScreen()
 
-        // ── LOT DECISION : aide à la décision multicritère ────────────────────────
+        // ── LOT DECISION : aide à la décision multicritère + raccourcis contextuels ──
         decisionScreen(
             onOpenAnimal = { animalId ->
                 navController.navigate(AnimalDetailRoute(animalId)) { launchSingleTop = true }
             },
             onOpenTarget = { target ->
-                val route: Any = when (target) {
-                    DecisionTarget.HEALTH -> HealthRoute
-                    DecisionTarget.NUTRITION -> NutritionRoute
-                    DecisionTarget.REPRODUCTION -> ReproductionRoute
-                    DecisionTarget.GROWTH -> GrowthRoute
-                    DecisionTarget.GENETICS -> GeneticsRoute
-                    DecisionTarget.ECONOMICS -> EconomicsRoute
-                    DecisionTarget.FLOCK -> FlockRoute()
-                    DecisionTarget.LAMBING -> LambingRoute
-                    DecisionTarget.TASKS -> TaskAssistantRoute
-                    DecisionTarget.ADVICE -> AdviceRoute()
+                navController.navigate(target.toRoute()) { launchSingleTop = true }
+            },
+            onShortcut = { shortcut ->
+                shortcut.toRouteOrNull()?.let { route ->
+                    navController.navigate(route) { launchSingleTop = true }
                 }
-                navController.navigate(route) { launchSingleTop = true }
             },
         )
 
@@ -304,11 +304,8 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
 
 /**
  * Correspondance domaine du tableau de bord → route type-safe du module métier.
- *
- * Le dashboard ne connaît que son propre enum ([DashboardDomain]) : la traduction en
- * routes reste ici, dans l'app, pour garder les features découplées. `else -> null`
- * garantit qu'un domaine sans écran dédié (ou ajouté ultérieurement) ne casse ni la
- * compilation ni la navigation.
+ * `else -> null` garantit qu'un domaine sans écran dédié ne casse ni la compilation
+ * ni la navigation.
  */
 private fun DashboardDomain.toRouteOrNull(): Any? = when (this) {
     DashboardDomain.FLOCK -> FlockRoute()
@@ -318,4 +315,41 @@ private fun DashboardDomain.toRouteOrNull(): Any? = when (this) {
     DashboardDomain.GROWTH -> GrowthRoute
     DashboardDomain.ECONOMICS -> EconomicsRoute
     else -> null // domaine ajouté ultérieurement : navigation ignorée, aucun crash
+}
+
+/** Correspondance unique DecisionTarget → route (modules métier, pattern découplé). */
+private fun DecisionTarget.toRoute(): Any = when (this) {
+    DecisionTarget.HEALTH -> HealthRoute
+    DecisionTarget.NUTRITION -> NutritionRoute
+    DecisionTarget.REPRODUCTION -> ReproductionRoute
+    DecisionTarget.GROWTH -> GrowthRoute
+    DecisionTarget.GENETICS -> GeneticsRoute
+    DecisionTarget.ECONOMICS -> EconomicsRoute
+    DecisionTarget.FLOCK -> FlockRoute()
+    DecisionTarget.LAMBING -> LambingRoute
+    DecisionTarget.TASKS -> TaskAssistantRoute
+    DecisionTarget.ADVICE -> AdviceRoute()
+}
+
+/**
+ * LOT DECISION RACCOURCIS — cibles typées → écrans EXISTANTS (aucun doublon) :
+ * formulaire animal prérempli, pesée/NEC via l'entrée Croissance paramétrée, saisie
+ * d'agnelage, plan de tâche prérempli (clé catalogue), modules métier. `null` = cible
+ * sans identifiant requis : navigation ignorée, aucun crash.
+ */
+private fun DecisionShortcut.toRouteOrNull(): Any? = when (kind) {
+    DecisionShortcutKind.ANIMAL_FICHE -> animalId?.let { AnimalDetailRoute(it) }
+    DecisionShortcutKind.ANIMAL_EDIT, DecisionShortcutKind.PEDIGREE -> AnimalEditRoute(animalId)
+    DecisionShortcutKind.WEIGHING -> GrowthEntryRoute(initialTab = 0, animalId = animalId, openWeighing = true)
+    DecisionShortcutKind.BCS -> GrowthEntryRoute(initialTab = 2, animalId = animalId)
+    DecisionShortcutKind.HEALTH_CARE, DecisionShortcutKind.HEALTH_VACCINE, DecisionShortcutKind.HEALTH_COPRO -> HealthRoute
+    DecisionShortcutKind.MATING, DecisionShortcutKind.PREGNANCY_CHECK -> ReproductionRoute
+    DecisionShortcutKind.KINDLING_RECORD -> LambingRecordRoute
+    DecisionShortcutKind.WEANING -> LambingRoute
+    DecisionShortcutKind.MILK_RECORD -> ProductionRoute
+    DecisionShortcutKind.TRANSACTION -> EconomicsRoute
+    DecisionShortcutKind.FEED_EDITOR, DecisionShortcutKind.FEED_STOCK,
+    DecisionShortcutKind.FEED_DISTRIBUTION, DecisionShortcutKind.RATION -> NutritionRoute
+    DecisionShortcutKind.TASK_PLAN -> TaskPlanEditRoute(catalogKey = catalogKey)
+    DecisionShortcutKind.MODULE -> module?.toRoute()
 }

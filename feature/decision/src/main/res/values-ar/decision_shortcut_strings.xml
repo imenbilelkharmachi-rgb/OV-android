@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decs_shortcuts">اختصارات</string>
+    <string name="decs_enter">إدخال</string>
+    <string name="decs_sev_required">إلزامي</string>
+    <string name="decs_sev_recommended">مستحسن</string>
+    <string name="decs_sev_optional">اختياري</string>
+    <string name="decs_sc_fiche">فتح بطاقة الحيوان</string>
+    <string name="decs_sc_animal_edit">استكمال بطاقة الحيوان</string>
+    <string name="decs_sc_weighing">تسجيل الوزن</string>
+    <string name="decs_sc_bcs">تسجيل حالة الجسم</string>
+    <string name="decs_sc_health_care">الصحة — العلاجات</string>
+    <string name="decs_sc_vaccine">الصحة — التلاقيح</string>
+    <string name="decs_sc_copro">الصحة — تحليل البراز</string>
+    <string name="decs_sc_mating">التناسل — التلقيح</string>
+    <string name="decs_sc_check">التناسل — تشخيص الحمل</string>
+    <string name="decs_sc_kindling">تسجيل الولادة</string>
+    <string name="decs_sc_weaning">الولادات — الفطام</string>
+    <string name="decs_sc_milk">الإنتاج — الحليب</string>
+    <string name="decs_sc_tx">الاقتصاد — المعاملات</string>
+    <string name="decs_sc_feed">التغذية — الأعلاف</string>
+    <string name="decs_sc_stock">التغذية — المخزون</string>
+    <string name="decs_sc_distribution">التغذية — التوزيعات</string>
+    <string name="decs_sc_ration">التغذية — الحصص</string>
+    <string name="decs_sc_pedigree">استكمال النسب</string>
+    <string name="decs_sc_plan">جدولة المهمة</string>
+    <string name="decs_sc_module">فتح الوحدة</string>
+    <string name="decs_method_scoring">تحسينات التقييم: تقييم الخصوبة نسبةً إلى السلالة؛ توحيد وزن الفطام عند 90 يومًا (حجم البطن والجنس)؛ الاقتصاد الفردي يشمل 50٪ من مداخيل النسل لكل أصل معروف؛ لا إشارة هامش سلبي دون نشاط اقتصادي موثّق؛ حساب بقاء الحملان فقط من بطاقاتها الفردية؛ تصنيف «للاحتفاظ» يتطلب موثوقية عينة كافية. كل بيان ناقص مصنّف إلزامي / مستحسن / اختياري مع اختصار لإدخاله فورًا.</string>
+</resources>

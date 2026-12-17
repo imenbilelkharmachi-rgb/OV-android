@@ -16,11 +16,16 @@ enum class DecisionTarget {
     HEALTH, NUTRITION, REPRODUCTION, GROWTH, GENETICS, ECONOMICS, FLOCK, LAMBING, TASKS, ADVICE,
 }
 
+/**
+ * LOT DECISION RACCOURCIS — [onShortcut] reçoit des cibles typées (fiche animal, formulaire
+ * prérempli, plan de tâche…). Défaut no-op : tout appelant existant compile sans changement.
+ */
 fun NavGraphBuilder.decisionScreen(
     onOpenAnimal: (String) -> Unit,
     onOpenTarget: (DecisionTarget) -> Unit,
+    onShortcut: (DecisionShortcut) -> Unit = {},
 ) {
     composable<DecisionRoute> {
-        DecisionScreen(onOpenAnimal = onOpenAnimal, onOpenTarget = onOpenTarget)
+        DecisionScreen(onOpenAnimal = onOpenAnimal, onOpenTarget = onOpenTarget, onShortcut = onShortcut)
     }
 }

@@ -24,21 +24,30 @@ import kotlin.math.roundToInt
 /**
  * Évaluation multicritère individuelle — fonctions PURES.
  *
- * Nouveautés vs version dddb10c :
- *  - composante NEC (réserves corporelles) stade-dépendante (BodyConditionMetrics réutilisé) ;
- *  - composante lait pour brebis laitières (milkEnabled) ;
- *  - ancrage racial nord-africain (BreedReference) quand aucun GrowthTarget ;
- *  - régression bayésienne de la fertilité vers la moyenne du troupeau (faible héritabilité) ;
- *  - qualité maternelle enrichie du GMQ pré-sevrage des agneaux (proxy lait) ;
- *  - économie individuelle = transactions − coût aliment attribué par tête ;
- *  - garde-fou réforme : délai d'attente viande actif BLOQUANT + exclusion du couple
- *    énergétique {croissance, NEC} comme unique paire de signaux.
+ * Nouveautés vs version 3afdf80 (lot DECISION INTELLIGENCE) :
+ *  - prolificité évaluée RELATIVEMENT à la race (BreedReference : Barbarine ≈ 1,15 vs D'man ≈ 2,1 ;
+ *    une même prolificité absolue n'a pas la même valeur sélective selon la race — Safari 2005, FAO) ;
+ *  - poids de sevrage STANDARDISÉ à 90 j équivalent-femelle (GMQ pré-sevrage si poids de naissance
+ *    connu, sinon proportionnel documenté ; facteurs portée 1,00/1,10/1,20 et sexe ♂ 0,91 ;
+ *    bornes ±60 % anti-extrapolation ; repli brut honnête si âge de sevrage inconnu) ;
+ *  - économie individuelle : revenus des DESCENDANTS attribués 50 % par parent connu (généalogie) ;
+ *    le signal de marge négative exige une activité économique documentée (transactions directes
+ *    ou revenus de descendance) — un coût aliment seul ne produit JAMAIS de signal ni de score ;
+ *  - survie maternelle / qualité de la mère calculées UNIQUEMENT si des fiches agneaux existent
+ *    (agnelages seuls → lacune honnête, jamais une survie nulle inventée) ;
+ *  - KEEP exige une fiabilité d'échantillon ≥ 0,45 (éviter « à conserver » insuffisamment documenté) ;
+ *  - WEIGHT_LOSS exige deux pesées MESURÉES espacées ≥ 7 j (la barymétrie ne déclenche plus l'alerte) ;
+ *  - pénalités parasitaires (OPG/FAMACHA) seulement si le test date de ≤ 120 j.
+ *
+ * Garde-fous réforme INCHANGÉS : ≥ 2 signaux indépendants, jamais sous délai d'attente/quarantaine,
+ * jamais gestante/allaitante/jeune, couple énergétique {croissance, NEC} exclu comme paire unique.
  */
 internal object AnimalScoring {
 
     const val KEEP_THRESHOLD = 70.0
     const val CULL_THRESHOLD = 45.0
     const val MIN_COVERAGE = 0.60
+    const val MIN_KEEP_RELIABILITY = 0.45
     const val MIN_CULL_AGE_DAYS = 365
     const val AGED_EWE_DAYS = 7 * 365
     const val RECURRENT_TREATMENTS = 3
@@ -46,6 +55,8 @@ internal object AnimalScoring {
     const val HIGH_FAMACHA = 4
     const val CHRONIC_BCS_MAX = 2.0
     const val CHRONIC_BCS_SPAN_DAYS = 60L
+    const val COPRO_FRESH_DAYS = 120L
+    const val WEAN_ADJ_TARGET_DAYS = 90.0
 
     private val youngCategories = setOf(
         AnimalCategory.LAMB, AnimalCategory.GROWING, AnimalCategory.FATTENING,
@@ -80,8 +91,12 @@ internal object AnimalScoring {
         val weighings = ctx.weighingsByAnimal[animal.id].orEmpty()
         val summary = GrowthMetrics.summarize(weighings.map { it.toWeightPoint() })
         val gmq = summary.recentGmqKgPerDay ?: summary.overallGmqKgPerDay
-        val recentGmq = summary.recentGmqKgPerDay
-        if (recentGmq != null && recentGmq < 0.0) flags += AnimalFlag.WEIGHT_LOSS
+        // Perte de poids : deux dernières pesées MESURÉES, espacées ≥ 7 j (pas d'alerte sur estimation).
+        val lastTwo = weighings.sortedBy { it.weighingDate }.takeLast(2)
+        if (lastTwo.size == 2 && lastTwo.all { it.kind == WeightKind.MEASURED } &&
+            ChronoUnit.DAYS.between(lastTwo[0].weighingDate, lastTwo[1].weighingDate) >= 7 &&
+            lastTwo[1].weightKg < lastTwo[0].weightKg
+        ) flags += AnimalFlag.WEIGHT_LOSS
 
         val dairy = ctx.milkEnabled && animal.sex == Sex.FEMALE && ctx.milkByAnimal[animal.id]?.isNotEmpty() == true
 
@@ -127,7 +142,7 @@ internal object AnimalScoring {
         if (genetics.score == null) gaps += genetics.gapKey ?: "gap_genetics"
         if (f != null && f > 0.125) flags += AnimalFlag.HIGH_INBREEDING
 
-        // ---- Économie individuelle (transactions − aliment attribué) ----
+        // ---- Économie individuelle (transactions + part descendance − aliment attribué) ----
         val economics = economicsComponent(animal, ctx)
         if (economics.weightKey != null && economics.score == null) gaps += economics.gapKey ?: "gap_economics"
         if (economics.net != null && economics.net < 0.0) signals += NegativeSignal.NEGATIVE_ANIMAL_MARGIN
@@ -204,7 +219,8 @@ internal object AnimalScoring {
             animal.id !in ctx.activeWithdrawalIds // sécurité alimentaire : jamais vendre sous délai d'attente
         val classification = when {
             cullEligible -> AnimalClass.SELL_OR_CULL
-            global != null && global >= KEEP_THRESHOLD && coverage >= MIN_COVERAGE && signals.size < 2 -> AnimalClass.KEEP
+            global != null && global >= KEEP_THRESHOLD && coverage >= MIN_COVERAGE &&
+                reliability >= MIN_KEEP_RELIABILITY && signals.size < 2 -> AnimalClass.KEEP
             else -> AnimalClass.WATCH
         }
         if (global == null) gaps += "gap_no_score"
@@ -294,12 +310,17 @@ internal object AnimalScoring {
         if (kindlings.isNotEmpty()) {
             val prol = ReproductionMetrics.prolificacy(kindlings.sumOf { it.bornAliveCount }, kindlings.size).valueOrNull()
             if (prol != null) {
+                // Barème RELATIF à la race : ratio prolificité observée / prolificité raciale typique.
+                // Une Barbarine à 1,15 est dans sa norme ; une D'man à 1,4 est nettement en dessous.
+                val profile = BreedReference.match(ctx.breedNames[a.breedId]) ?: BreedReference.generic
+                val r = if (profile.prolificacy > 0.0) prol / profile.prolificacy else 1.0
                 val s = when {
-                    prol >= 1.8 -> 100.0
-                    prol >= 1.4 -> lerp(prol, 1.4, 1.8, 80.0, 100.0)
-                    prol >= 1.0 -> lerp(prol, 1.0, 1.4, 60.0, 80.0)
-                    prol >= 0.8 -> lerp(prol, 0.8, 1.0, 30.0, 60.0)
-                    else -> 20.0
+                    r >= 1.25 -> 100.0
+                    r >= 1.00 -> lerp(r, 1.00, 1.25, 80.0, 100.0)
+                    r >= 0.85 -> lerp(r, 0.85, 1.00, 60.0, 80.0)
+                    r >= 0.65 -> lerp(r, 0.65, 0.85, 35.0, 60.0)
+                    r >= 0.45 -> lerp(r, 0.45, 0.65, 15.0, 35.0)
+                    else -> 10.0
                 }
                 parts += s to 0.3
             }
@@ -327,19 +348,56 @@ internal object AnimalScoring {
         val born = kindlings.sumOf { it.bornAliveCount }
         if (born == 0) return Component("maternal", null, EvidenceLevel.INSUFFICIENT, "gap_maternal")
         val lambs = kindlings.flatMap { ctx.lambsByKindling[it.id].orEmpty() }.filter { it.outcome == LambOutcome.LIVE }
-        val survived = lambs.count { l ->
-            l.weaningDate != null ||
-                (l.deathDate == null && ctx.kindlingDates[l.kindlingId]?.let { !ctx.today.isBefore(it.plusDays(90)) } == true)
+        val parts = mutableListOf<Pair<Double, Double>>()
+        // Survie calculée SEULEMENT si des fiches agneaux existent (jamais 0 inventé).
+        var survival: Double? = null
+        if (lambs.isNotEmpty()) {
+            val survived = lambs.count { l ->
+                l.weaningDate != null ||
+                    (l.deathDate == null && ctx.kindlingDates[l.kindlingId]?.let { !ctx.today.isBefore(it.plusDays(90)) } == true)
+            }
+            survival = survived.toDouble() / born
+            parts += (survival * 100.0).coerceIn(0.0, 100.0) to 0.5
         }
-        val survival = survived.toDouble() / born
-        val parts = mutableListOf((survival * 100.0).coerceIn(0.0, 100.0) to 0.5)
-        val weaningWeights = lambs.mapNotNull { it.weaningWeightKg }
-        if (weaningWeights.isNotEmpty()) {
-            val mean = weaningWeights.average()
+        // Poids de sevrage standardisé 90 j équivalent-femelle (comparaison équitable entre brebis).
+        val adjusted = mutableListOf<Double>()
+        val raw = mutableListOf<Double>()
+        for (k in kindlings) {
+            val litterFactor = when {
+                k.bornAliveCount >= 3 -> 1.20
+                k.bornAliveCount == 2 -> 1.10
+                else -> 1.00
+            }
+            for (l in ctx.lambsByKindling[k.id].orEmpty()) {
+                if (l.outcome != LambOutcome.LIVE) continue
+                val w = l.weaningWeightKg ?: continue
+                raw += w
+                val kd = ctx.kindlingDates[l.kindlingId] ?: continue
+                val wd = l.weaningDate ?: continue
+                val age = ChronoUnit.DAYS.between(kd, wd).toInt()
+                if (age !in 30..150) continue
+                val bw = l.birthWeightKg
+                val w90 = if (bw != null && bw > 0.0) {
+                    val adg = (w - bw) / age
+                    w + adg * (WEAN_ADJ_TARGET_DAYS - age)
+                } else {
+                    w * WEAN_ADJ_TARGET_DAYS / age // approximation proportionnelle documentée
+                }
+                val sexFactor = when (l.sex) {
+                    Sex.MALE -> 0.91
+                    Sex.FEMALE -> 1.00
+                    else -> 0.95
+                }
+                val adj = (w90 * litterFactor * sexFactor).coerceIn(w * 0.6, w * 1.6)
+                if (adj > 0.0) adjusted += adj
+            }
+        }
+        val meanWeaning = adjusted.takeIf { it.isNotEmpty() }?.average() ?: raw.takeIf { it.isNotEmpty() }?.average()
+        if (meanWeaning != null) {
             val s = when {
-                mean >= 20.0 -> 95.0
-                mean >= 16.0 -> lerp(mean, 16.0, 20.0, 70.0, 95.0)
-                mean >= 12.0 -> lerp(mean, 12.0, 16.0, 45.0, 70.0)
+                meanWeaning >= 20.0 -> 95.0
+                meanWeaning >= 16.0 -> lerp(meanWeaning, 16.0, 20.0, 70.0, 95.0)
+                meanWeaning >= 12.0 -> lerp(meanWeaning, 12.0, 16.0, 45.0, 70.0)
                 else -> 30.0
             }
             parts += s to 0.3
@@ -354,6 +412,7 @@ internal object AnimalScoring {
         if (lambGmq.size >= 2 && herdLamb != null && herdLamb > 0) {
             parts += (50.0 * (lambGmq.average() / herdLamb)).coerceIn(0.0, 100.0) to 0.2
         }
+        if (parts.isEmpty()) return Component("maternal", null, EvidenceLevel.INSUFFICIENT, "gap_maternal", kindlings = kindlings.size)
         val score = parts.sumOf { it.first * it.second } / parts.sumOf { it.second }
         return Component("maternal", score, EvidenceLevel.ESTABLISHED,
             kindlings = kindlings.size, survival = survival,
@@ -385,10 +444,12 @@ internal object AnimalScoring {
         val diag = records.filter { !it.recordDate.isBefore(ctx.today.minusDays(365)) && !it.diagnosis.isNullOrBlank() }
             .groupingBy { it.diagnosis!!.trim().lowercase() }.eachCount()
         if (diag.values.any { it >= 2 }) score -= 20.0
+        // Parasitisme : pénalités seulement sur test récent (≤ 120 j) — un vieux test ne condamne pas.
         val lastCopro = copro.maxByOrNull { it.testDate }
-        val epg = lastCopro?.epg
+        val coproFresh = lastCopro != null && !lastCopro.testDate.isBefore(ctx.today.minusDays(COPRO_FRESH_DAYS))
+        val epg = if (coproFresh) lastCopro?.epg else null
         if (epg != null && epg >= HIGH_EPG) score -= 15.0
-        val famacha = lastCopro?.famachaScore
+        val famacha = if (coproFresh) lastCopro?.famachaScore else null
         if (famacha != null && famacha >= HIGH_FAMACHA) score -= 10.0
         if (a.id in ctx.activeQuarantineIds) score -= 10.0
         return Component("health", score.coerceIn(0.0, 100.0), EvidenceLevel.ESTABLISHED)
@@ -414,16 +475,32 @@ internal object AnimalScoring {
         return Component("genetics", score, EvidenceLevel.ESTABLISHED, reliability = if (f != null) 1.0 else 0.7)
     }
 
+    /**
+     * Économie individuelle : transactions directes + 50 % des revenus de chaque descendant
+     * (par parent connu via la généalogie) − coût aliment attribué. Sans AUCUNE activité
+     * économique documentée, pas de score ni de signal (lacune honnête) : un coût aliment
+     * seul ne doit jamais condamner un reproducteur.
+     */
     private fun economicsComponent(a: Animal, ctx: ScoringContext): Component {
-        val tx = ctx.transactionsByAnimal[a.id].orEmpty()
-            .filter { !it.transactionDate.isBefore(ctx.today.minusDays(365)) }
+        val from = ctx.today.minusDays(365)
+        val tx = ctx.transactionsByAnimal[a.id].orEmpty().filter { !it.transactionDate.isBefore(from) }
         val feedCost = ctx.feedCostByAnimal[a.id] ?: 0.0
-        if (tx.isEmpty() && feedCost <= 0.0) return Component("economics", null, EvidenceLevel.INSUFFICIENT, "gap_economics")
-        val txNet = tx.sumOf { if (it.type == TransactionType.INCOME) it.amount else -it.amount }
-        val net = txNet - feedCost
+        val directNet = tx.sumOf { if (it.type == TransactionType.INCOME) it.amount else -it.amount }
+        val offspringIncome = ctx.offspringIds[a.id].orEmpty().sumOf { childId ->
+            val link = ctx.pedigreeById[childId]
+            val isParent = link != null && (link.motherId == a.id || link.fatherId == a.id)
+            if (!isParent) 0.0
+            else ctx.transactionsByAnimal[childId].orEmpty()
+                .filter { it.type == TransactionType.INCOME && !it.transactionDate.isBefore(from) }
+                .sumOf { it.amount } * 0.5
+        }
+        val hasActivity = tx.isNotEmpty() || offspringIncome > 0.0
+        if (!hasActivity) return Component("economics", null, EvidenceLevel.INSUFFICIENT, "gap_economics")
+        val net = directNet + offspringIncome - feedCost
         val scale = ctx.herdMedianAbsNet ?: 1.0
         val score = (50.0 + 50.0 * (net / (scale + 1e-9))).coerceIn(0.0, 100.0)
-        return Component("economics", score, EvidenceLevel.ESTIMATED, net = net, reliability = 0.6)
+        return Component("economics", score, EvidenceLevel.ESTIMATED, net = net,
+            reliability = if (tx.isNotEmpty()) 0.6 else 0.5)
     }
 
     private fun bcsComponent(a: Animal, ctx: ScoringContext, flags: MutableSet<AnimalFlag>): Component {
@@ -470,10 +547,21 @@ internal object AnimalScoring {
         return Component("milk", score, EvidenceLevel.ESTIMATED, reliability = 0.7, litersPerDay = mean)
     }
 
+    /** Qualité de la mère (agnelles) : survie réelle des agneaux, uniquement si fiches agneaux. */
     private fun damComponent(a: Animal, ctx: ScoringContext): Component {
         val motherId = a.motherId ?: return Component("dam", null, EvidenceLevel.INSUFFICIENT, "gap_dam")
-        val damEval = ctx.damScores[motherId] ?: return Component("dam", null, EvidenceLevel.INSUFFICIENT, "gap_dam")
-        return Component("dam", damEval, EvidenceLevel.ESTABLISHED, reliability = 0.8)
+        val kindlings = ctx.kindlingsByMother[motherId].orEmpty()
+        if (kindlings.isEmpty()) return Component("dam", null, EvidenceLevel.INSUFFICIENT, "gap_dam")
+        val born = kindlings.sumOf { it.bornAliveCount }
+        if (born == 0) return Component("dam", null, EvidenceLevel.INSUFFICIENT, "gap_dam")
+        val lambs = kindlings.flatMap { ctx.lambsByKindling[it.id].orEmpty() }.filter { it.outcome == LambOutcome.LIVE }
+        if (lambs.isEmpty()) return Component("dam", null, EvidenceLevel.INSUFFICIENT, "gap_dam")
+        val survived = lambs.count { l ->
+            l.weaningDate != null ||
+                (l.deathDate == null && ctx.kindlingDates[l.kindlingId]?.let { !ctx.today.isBefore(it.plusDays(90)) } == true)
+        }
+        val score = (survived.toDouble() / born * 100.0).coerceIn(0.0, 100.0)
+        return Component("dam", score, EvidenceLevel.ESTABLISHED, reliability = 0.8)
     }
 
     private fun lerp(x: Double, x0: Double, x1: Double, y0: Double, y1: Double): Double =

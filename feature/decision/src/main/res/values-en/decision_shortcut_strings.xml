@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decs_shortcuts">Shortcuts</string>
+    <string name="decs_enter">Enter data</string>
+    <string name="decs_sev_required">Required</string>
+    <string name="decs_sev_recommended">Recommended</string>
+    <string name="decs_sev_optional">Optional</string>
+    <string name="decs_sc_fiche">Open animal record</string>
+    <string name="decs_sc_animal_edit">Complete animal record</string>
+    <string name="decs_sc_weighing">Record weighing</string>
+    <string name="decs_sc_bcs">Record body condition</string>
+    <string name="decs_sc_health_care">Health — treatments</string>
+    <string name="decs_sc_vaccine">Health — vaccines</string>
+    <string name="decs_sc_copro">Health — faecal egg count</string>
+    <string name="decs_sc_mating">Reproduction — matings</string>
+    <string name="decs_sc_check">Reproduction — pregnancy check</string>
+    <string name="decs_sc_kindling">Record lambing</string>
+    <string name="decs_sc_weaning">Lambing — weaning</string>
+    <string name="decs_sc_milk">Production — milk</string>
+    <string name="decs_sc_tx">Economics — transactions</string>
+    <string name="decs_sc_feed">Nutrition — feedstuffs</string>
+    <string name="decs_sc_stock">Nutrition — stocks</string>
+    <string name="decs_sc_distribution">Nutrition — distributions</string>
+    <string name="decs_sc_ration">Nutrition — rations</string>
+    <string name="decs_sc_pedigree">Complete pedigree</string>
+    <string name="decs_sc_plan">Schedule the task</string>
+    <string name="decs_sc_module">Open module</string>
+    <string name="decs_method_scoring">Scoring upgrades: prolificacy assessed relative to the breed; weaning weight standardised to 90 days (litter and sex); individual economics including 50% of offspring revenue per known parent; no margin signal without documented economic activity; maternal survival computed only from individual lamb records; “keep” classification requires sufficient sample reliability. Every missing datum is labelled required / recommended / optional and offers a data-entry shortcut.</string>
+</resources>

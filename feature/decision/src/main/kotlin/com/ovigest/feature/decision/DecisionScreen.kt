@@ -34,9 +34,11 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,44 +62,47 @@ import java.util.Locale
 fun DecisionScreen(
     onOpenAnimal: (String) -> Unit,
     onOpenTarget: (DecisionTarget) -> Unit,
+    onShortcut: (DecisionShortcut) -> Unit = {},
     viewModel: DecisionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var showMethod by rememberSaveable { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.dec_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = { showMethod = true }) {
-                Icon(Icons.Filled.Info, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.dec_method_button))
+    CompositionLocalProvider(LocalDecisionShortcut provides onShortcut) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.dec_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = { showMethod = true }) {
+                    Icon(Icons.Filled.Info, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.dec_method_button))
+                }
+            }
+            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+                listOf(
+                    R.string.decplus_tab_program, R.string.dec_tab_actions, R.string.decplus_tab_feed,
+                    R.string.dec_tab_ranking, R.string.dec_tab_synthesis,
+                ).forEachIndexed { index, res ->
+                    Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(res)) })
+                }
+            }
+            val report = state.report
+            when {
+                state.loading || report == null -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.dec_loading))
+                }
+                tab == 0 -> DecisionProgramTab(report, onOpenAnimal, onOpenTarget)
+                tab == 1 -> ActionsTab(report, onOpenAnimal, onOpenTarget)
+                tab == 2 -> DecisionFeedTab(report, onOpenTarget)
+                tab == 3 -> RankingTab(state.search, state.classFilter, report, viewModel::setSearch, viewModel::setClassFilter, onOpenAnimal)
+                else -> SynthesisTab(report, onOpenAnimal, onOpenTarget)
             }
         }
-        ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-            listOf(
-                R.string.decplus_tab_program, R.string.dec_tab_actions, R.string.decplus_tab_feed,
-                R.string.dec_tab_ranking, R.string.dec_tab_synthesis,
-            ).forEachIndexed { index, res ->
-                Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(res)) })
-            }
-        }
-        val report = state.report
-        when {
-            state.loading || report == null -> Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.dec_loading))
-            }
-            tab == 0 -> DecisionProgramTab(report, onOpenAnimal, onOpenTarget)
-            tab == 1 -> ActionsTab(report, onOpenAnimal, onOpenTarget)
-            tab == 2 -> DecisionFeedTab(report, onOpenTarget)
-            tab == 3 -> RankingTab(state.search, state.classFilter, report, viewModel::setSearch, viewModel::setClassFilter, onOpenAnimal)
-            else -> SynthesisTab(report, onOpenAnimal, onOpenTarget)
-        }
+        if (showMethod) MethodologyDialog(onDismiss = { showMethod = false })
     }
-    if (showMethod) MethodologyDialog(onDismiss = { showMethod = false })
 }
 
 @Composable
@@ -142,6 +147,8 @@ private fun ActionsTab(report: DecisionReport, onOpenAnimal: (String) -> Unit, o
 internal fun ActionCard(rec: Recommendation, report: DecisionReport, onOpenAnimal: (String) -> Unit, onOpenTarget: (DecisionTarget) -> Unit) {
     var expanded by rememberSaveable(rec.id) { mutableStateOf(false) }
     val texts = rec.kind.texts()
+    val onShortcut = LocalDecisionShortcut.current
+    val shortcuts = remember(rec.id, report.today) { DecisionShortcutMap.forRecommendation(rec, report) }
     ElevatedCard(Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -166,6 +173,12 @@ internal fun ActionCard(rec: Recommendation, report: DecisionReport, onOpenAnima
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.dec_due, it.toString()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (shortcuts.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.decs_shortcuts), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(4.dp))
+                ShortcutChips(shortcuts)
+            }
             if (expanded) {
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.dec_why), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
@@ -188,7 +201,12 @@ internal fun ActionCard(rec: Recommendation, report: DecisionReport, onOpenAnima
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { onOpenTarget(rec.domain.target()) }) { Text(stringResource(R.string.dec_open_module)) }
-                    TextButton(onClick = { onOpenTarget(DecisionTarget.TASKS) }) { Text(stringResource(R.string.dec_plan_task)) }
+                    // « Planifier » préremplit le plan via la clé du catalogue Assistant si connue.
+                    val catalogKey = DecisionShortcutMap.catalogKeyFor(rec.kind)
+                    TextButton(onClick = {
+                        if (catalogKey != null) onShortcut(DecisionShortcut(DecisionShortcutKind.TASK_PLAN, catalogKey = catalogKey))
+                        else onOpenTarget(DecisionTarget.TASKS)
+                    }) { Text(stringResource(R.string.dec_plan_task)) }
                 }
                 if (rec.animalIds.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
@@ -291,7 +309,7 @@ private fun AnimalCard(e: AnimalEvaluation, onOpenAnimal: (String) -> Unit) {
                 if (e.dataGapKeys.isNotEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(R.string.dec_gaps), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
-                    e.dataGapKeys.forEach { Text("• " + stringResource(gapLabel(it)), style = MaterialTheme.typography.bodySmall) }
+                    GapRows(e.dataGapKeys, e.animalId)
                 }
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = { onOpenAnimal(e.animalId) }) {
@@ -380,6 +398,7 @@ private fun SynthesisTab(report: DecisionReport, onOpenAnimal: (String) -> Unit,
                 ElevatedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text(formatted(rec, rec.kind.texts().title), style = MaterialTheme.typography.bodyMedium)
+                        ShortcutChips(DecisionShortcutMap.forRecommendation(rec, report))
                         TextButton(onClick = { onOpenTarget(rec.domain.target()) }) { Text(stringResource(R.string.dec_open_module)) }
                     }
                 }
@@ -402,7 +421,7 @@ private fun SynthesisTab(report: DecisionReport, onOpenAnimal: (String) -> Unit,
                     Column(Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.dec_syn_gaps), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(6.dp))
-                        report.herdGapKeys.forEach { Text("• " + stringResource(gapLabel(it)), style = MaterialTheme.typography.bodySmall) }
+                        GapRows(report.herdGapKeys, animalId = null, report = report)
                     }
                 }
             }
@@ -439,6 +458,8 @@ private fun MethodologyDialog(onDismiss: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.dec_method_body), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.decs_method_scoring), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
                 Text(stringResource(R.string.decplus_method_feed), style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))

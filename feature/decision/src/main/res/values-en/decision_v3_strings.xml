@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decv3_how">How to do it</string>
+
+    <string name="decv3_colostrum_t">Colostrum: %1$s lamb(s) born today without confirmed colostrum</string>
+    <string name="decv3_colostrum_w">A lamb is born without immunity: it must receive 50 ml/kg of colostrum within the first 6 hours, then 200 ml/kg over 24 h (Teagasc). Estimated first feed: %2$s ml.</string>
+    <string name="decv3_colostrum_b">Neonatal survival and growth get started; less mortality and fewer weak lambs.</string>
+    <string name="decv3_colostrum_r">Failure of passive immunity transfer: mortality, poor growth, infections.</string>
+    <string name="decv3_how_colostrum">Check the lamb suckles; otherwise give its dam\'s colostrum (or a freshly lambed ewe\'s) by tube/bottle: 50 ml/kg first feed, then top up to 200 ml/kg over 24 h. Clean hands and equipment. Record \"colostrum received\".</string>
+
+    <string name="decv3_how_flushing">Target flushing at ewes BCS 2–4 (greatest effect). BCS ≤ 2: rebuild condition first, do not flush (risk of multiples in thin ewes). BCS ≥ 4: no benefit. Barbarine/QFO: aim BCS 2.0–3.0 and BW ≥ 35 kg before mating (Atti 2001). Raise nutrition 2–3 weeks before mating.</string>
+    <string name="decv3_how_bse">Examine each ram ~8 weeks before mating: testicles (tone, circumference), feet, teeth, body condition, libido; semen evaluation if possible. Cull or replace a subfertile ram BEFORE turnout (Teagasc; AHDB).</string>
+    <string name="decv3_how_prevax">Clostridial booster in ewes 4–6 weeks before lambing to protect lambs via colostrum, per veterinary prescription and local schedule. Keep the cold chain and withdrawal periods.</string>
+    <string name="decv3_how_transition">Introduce any new feed gradually over 10–14 days (progressive increase) so the rumen adapts; watch appetite and transit.</string>
+    <string name="decv3_how_parasite">Targeted selective treatment: treat only at-risk animals (FAMACHA ≥ 4, high EPG, low BCS), leave refugia to slow resistance. Confirm by faecal egg count and vet advice; never treat on an outdated test.</string>
+    <string name="decv3_how_withdrawal">Strictly observe meat/milk withdrawal periods before any sale or consumption. Identify treated animals, log dates, block exit until the period ends.</string>
+    <string name="decv3_how_quarantine">Keep incoming animals separate at least 21 days, inspect and treat on arrival, update vaccinations before mixing with the flock (AHDB/SCOPS).</string>
+    <string name="decv3_how_bcslate">In late pregnancy raise dietary energy/protein density (70% of fetal growth in the last 6 weeks). Group by litter size and BCS; avoid excessive mobilisation (pregnancy toxaemia). Vet advice if a ewe is down.</string>
+    <string name="decv3_how_wean">Wean around 12 weeks (~90 d) to let the ewe rebuild condition before mating; weigh lambs and ewes, dry off cleanly, check udders.</string>
+    <string name="decv3_how_check">Pregnancy scanning ~70–90 days after mating: identifies empties and litter size (90–95% accuracy) to group and feed by litter (AHDB).</string>
+    <string name="decv3_how_water">In heat (North Africa, June–September) provide clean water ad libitum, shade and enough troughs; monitor intake (higher needs in lactation).</string>
+
+    <string name="decv3_litter_single">Single litter</string>
+    <string name="decv3_litter_multiple">Multiple litter</string>
+    <string name="decv3_litter_unknown">Litter not confirmed</string>
+
+    <string name="decv3_delta_f">ΔF / generation</string>
+    <string name="decv3_ne">Effective size (Ne)</string>
+    <string name="decv3_delta_alert">High inbreeding rate (&gt; 1%/generation): rotate/renew sires (FAO).</string>
+    <string name="decv3_delta_method">Estimated by regressing mean inbreeding on birth cohorts (≥ 2 cohorts, ≥ 5 animals); generation interval 2.5 years. Reassess each campaign.</string>
+
+    <string name="decv3_flush_thin">Thin ewes: rebuild condition before flushing</string>
+    <string name="decv3_flush_fat">Fat ewes: no flushing benefit</string>
+</resources>

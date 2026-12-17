@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decv3_how">Comment faire</string>
+
+    <string name="decv3_colostrum_t">Colostrum : %1$s agneau(x) né(s) aujourd\'hui sans colostrum confirmé</string>
+    <string name="decv3_colostrum_w">Un agneau naît sans immunité : il doit recevoir 50 ml/kg de colostrum dans les 6 premières heures, puis 200 ml/kg sur 24 h (Teagasc). Volume 1er repas estimé : %2$s ml.</string>
+    <string name="decv3_colostrum_b">Survie néonatale et croissance démarrent ; moins de mortalité et d\'agneaux faibles.</string>
+    <string name="decv3_colostrum_r">Défaut de transfert d\'immunité : mortalité, retard de croissance, infections.</string>
+    <string name="decv3_how_colostrum">Vérifier que l\'agneau tète ; sinon donner le colostrum de sa mère (ou d\'une brebis fraîchement agnelée) à la sonde/au biberon : 50 ml/kg au 1er repas, puis compléter à 200 ml/kg sur 24 h. Hygiène des mains et du matériel. Enregistrer « colostrum reçu ».</string>
+
+    <string name="decv3_how_flushing">Cibler le flushing sur les brebis NEC 2–4 (effet maximal). NEC ≤ 2 : reconstituer l\'état d\'abord, ne pas flusher (risque de portées multiples chez des brebis maigres). NEC ≥ 4 : pas de bénéfice. Barbarine/QFO : viser NEC 2,0–3,0 et PV ≥ 35 kg avant lutte (Atti 2001). Augmenter le plan nutritionnel 2–3 semaines avant la lutte.</string>
+    <string name="decv3_how_bse">Examiner chaque bélier ~8 semaines avant la lutte : testicules (tonus, circonférence), pieds, dents, état corporel, libido ; examen de semence si possible. Réformer ou remplacer un bélier sous-fertile AVANT la mise en lutte (Teagasc ; AHDB).</string>
+    <string name="decv3_how_prevax">Rappel clostridien des brebis 4–6 semaines avant l\'agnelage pour protéger les agneaux via le colostrum, selon la prescription vétérinaire et le calendrier local. Respecter la chaîne du froid et les délais d\'attente.</string>
+    <string name="decv3_how_transition">Introduire tout nouvel aliment progressivement sur 10–14 jours (augmentation graduelle de la part) pour laisser le rumen s\'adapter ; surveiller appétit et transit.</string>
+    <string name="decv3_how_parasite">Traitement ciblé (TST) : ne traiter que les animaux à risque (FAMACHA ≥ 4, OPG élevé, NEC basse), laisser un refuge pour ralentir la résistance. Confirmer par coproscopie et avis vétérinaire ; ne pas traiter sur un diagnostic périmé.</string>
+    <string name="decv3_how_withdrawal">Respecter strictement les délais d\'attente viande/lait avant toute vente ou consommation. Identifier les animaux traités, consigner les dates, bloquer la sortie jusqu\'à la fin du délai.</string>
+    <string name="decv3_how_quarantine">Maintenir les entrants à l\'écart au moins 21 jours, inspecter et traiter à l\'arrivée, mettre à jour les vaccinations avant mélange au troupeau (AHDB/SCOPS).</string>
+    <string name="decv3_how_bcslate">En fin de gestation, augmenter la densité énergétique/protéique de la ration (70 % de la croissance fœtale sur les 6 dernières semaines). Grouper par portée et NEC ; éviter la mobilisation excessive (toxémie). Avis vétérinaire si brebis abattue.</string>
+    <string name="decv3_how_wean">Sevrer vers 12 semaines (~90 j) pour laisser la brebis reconstituer son état avant la lutte ; peser agneaux et brebis, tarir proprement, surveiller les mamelles.</string>
+    <string name="decv3_how_check">Échographie de gestation ~70–90 jours après la lutte : identifie les vides et le nombre de fœtus (90–95 % de précision) pour grouper et alimenter par portée (AHDB).</string>
+    <string name="decv3_how_water">En chaleur (Afrique du Nord, juin–sept), assurer eau propre à volonté, ombre et abreuvoirs suffisants ; surveiller la consommation (besoins accrus en lactation).</string>
+
+    <string name="decv3_litter_single">Portée simple</string>
+    <string name="decv3_litter_multiple">Portée multiple</string>
+    <string name="decv3_litter_unknown">Portée non confirmée</string>
+
+    <string name="decv3_delta_f">ΔF / génération</string>
+    <string name="decv3_ne">Taille efficace (Ne)</string>
+    <string name="decv3_delta_alert">Vitesse de consanguinité élevée (&gt; 1 %/génération) : renouveler/alterner les mâles (FAO).</string>
+    <string name="decv3_delta_method">Estimé par régression de la consanguinité moyenne sur les cohortes de naissance (≥ 2 cohortes, ≥ 5 animaux) ; intervalle de génération 2,5 ans. À réévaluer à chaque campagne.</string>
+
+    <string name="decv3_flush_thin">Brebis maigres : reconstituer l\'état avant flushing</string>
+    <string name="decv3_flush_fat">Brebis grasses : pas de bénéfice au flushing</string>
+</resources>

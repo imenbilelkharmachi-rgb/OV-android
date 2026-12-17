@@ -176,8 +176,13 @@ object DecisionEngine {
         val prolificacy = if (kindlings.isNotEmpty())
             ReproductionMetrics.prolificacy(kindlings.sumOf { it.bornAliveCount }, kindlings.size).valueOrNull() else null
         val bornAlive = kindlings.sumOf { it.bornAliveCount }
+        // CORRECTIF F (AUDIT 88c8325) : ne compter QUE les agneaux nés VIVANTS.
+        // MortalityMetrics.neonatalMortalityPercent est défini « morts 0–7 j / nés vivants »
+        // et refuse deaths > bornAlive (INVALID_INPUT). Sans ce filtre, un mort-né portant
+        // une deathDate pouvait faire disparaître silencieusement le KPI.
         val neonatalDeaths = lambs.count { l ->
-            l.deathDate != null && kindlingDates[l.kindlingId]?.let { ChronoUnit.DAYS.between(it, l.deathDate) in 0..7 } == true
+            l.outcome == LambOutcome.LIVE && l.deathDate != null &&
+                kindlingDates[l.kindlingId]?.let { ChronoUnit.DAYS.between(it, l.deathDate) in 0..7 } == true
         }
         val neonatal = if (bornAlive >= 5) MortalityMetrics.neonatalMortalityPercent(neonatalDeaths, bornAlive).valueOrNull() else null
         val meanF = inbreeding.values.takeIf { it.isNotEmpty() }?.average()?.times(100.0)

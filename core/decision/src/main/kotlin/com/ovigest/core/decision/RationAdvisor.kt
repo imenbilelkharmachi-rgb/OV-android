@@ -19,6 +19,7 @@ import com.ovigest.core.zootech.valueOrNull
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.max
 
 /**
  * LOT DECISION+ — conseiller alimentaire PAR GROUPE (pur, JVM, déterministe, borné).
@@ -37,6 +38,10 @@ import kotlin.math.ceil
  *  5. quantités arrondies au gramme supérieur, évaluation RECALCULÉE via evaluateRation (réutilisé) ;
  *  6. transition : aliment nouveau ≥ 15 % MS vs distributions tracées 14 j → adaptation 10–14 j ;
  *  7. coûts null si un prix manque (jamais inventés) ; coût observé 30 j publié pour comparaison.
+ *
+ * AUDIT 88c8325 — deux correctifs ciblés, aucun autre changement de comportement :
+ *  - C1 : correction minérale dirigée par simulation (voir mineralImbalanceScore) ;
+ *  - C2 : portée du groupe laitier = médiane des derniers agnelages des membres.
  */
 internal object RationAdvisor {
 
@@ -170,8 +175,18 @@ internal object RationAdvisor {
         var zootechReq: NutrientRequirements? = null
         if (weight != null && weight > 0.0) {
             val litter = when (stage) {
-                GroupStage.LACTATION -> kindlingsByMother[members.first().id]?.maxByOrNull { it.kindlingDate }
-                    ?.bornAliveCount?.coerceAtLeast(1) ?: 1
+                GroupStage.LACTATION -> {
+                    // CORRECTIF C2 (AUDIT 88c8325) : médiane des portées du DERNIER agnelage
+                    // de CHAQUE membre. L'ancien code lisait members.first() uniquement, ce
+                    // qui dimensionnait tout le groupe sur un seul agnelage (souvent simple)
+                    // et sous-estimait les besoins des brebis allaitant des jumeaux.
+                    // Repli 1 UNIQUEMENT si aucun agnelage n'est tracé (convention documentée,
+                    // aucune portée inventée animal par animal).
+                    val litters = members.mapNotNull { m ->
+                        kindlingsByMother[m.id]?.maxByOrNull { it.kindlingDate }?.bornAliveCount?.coerceAtLeast(1)
+                    }
+                    median(litters.map { it.toDouble() })?.toInt()?.coerceAtLeast(1) ?: 1
+                }
                 GroupStage.EARLY_GESTATION, GroupStage.LATE_GESTATION -> {
                     val r = members.mapNotNull { checksByAnimal[it.id]?.maxByOrNull { c -> c.checkDate }?.result }
                     when {
@@ -418,6 +433,15 @@ internal object RationAdvisor {
             }
         }
         // 4) Minéral (si données complètes et déficit / ratio hors plage)
+        // CORRECTIF C1 (AUDIT 88c8325) : correction minérale DIRIGÉE par simulation.
+        // L'ancien code ajoutait un minéral CALCIQUE dès que le ratio Ca:P était hors
+        // [1,2 ; 2,5], y compris quand il était TROP HAUT (> 2,5) — l'ajout de calcium
+        // aggravait alors le déséquilibre — et le déficit de phosphore n'était jamais
+        // traité. Désormais : simulation de l'ajout de MINERAL_ALLOWANCE_KG de chaque
+        // minéral candidat (Ca ET P renseignés), choix du candidat qui RÉDUIT le score
+        // de déséquilibre (déficits Ca/P + pénalité de ratio) ; aucun ajout si aucun
+        // candidat n'améliore (jamais de composition supposée : les alertes existantes
+        // RATION_IMBALANCE / DATA_FEED_ANALYSIS prennent le relais).
         run {
             val used = q.keys.mapNotNull { id -> feeds.firstOrNull { it.id == id } }
             if (used.isNotEmpty() && used.all { it.calciumPctDm != null && it.phosphorusPctDm != null }) {
@@ -428,18 +452,52 @@ internal object RationAdvisor {
                     ca += d * (f.calciumPctDm ?: 0.0) * 10.0; p += d * (f.phosphorusPctDm ?: 0.0) * 10.0
                 }
                 val ratio = if (p > 0.0) ca / p else null
-                if (ca < req.calciumGPerDay * 0.9 || (ratio != null && (ratio < 1.2 || ratio > 2.5))) {
-                    val mineral = feeds.filter { it.category == FeedCategory.MINERAL && it.calciumPctDm != null }
-                        .sortedWith(compareBy({ inStockFirst(it) }, { it.name })).firstOrNull()
-                    if (mineral != null) add(mineral, MINERAL_ALLOWANCE_KG)
+                val unbalanced = ca < req.calciumGPerDay * 0.9 || p < req.phosphorusGPerDay * 0.9 ||
+                    (ratio != null && (ratio < 1.2 || ratio > 2.5))
+                if (unbalanced) {
+                    val before = mineralImbalanceScore(ca, p, req)
+                    val candidates = feeds.filter {
+                        it.category == FeedCategory.MINERAL && it.calciumPctDm != null && it.phosphorusPctDm != null
+                    }.sortedWith(compareBy({ inStockFirst(it) }, { it.name }))
+                    val best = candidates.mapNotNull { m ->
+                        val d = MINERAL_ALLOWANCE_KG * (m.dryMatterPct / 100.0)
+                        val after = mineralImbalanceScore(
+                            ca + d * m.calciumPctDm!! * 10.0,
+                            p + d * m.phosphorusPctDm!! * 10.0,
+                            req,
+                        )
+                        val gain = before - after
+                        if (gain > 1e-9) m to gain else null
+                    }.maxByOrNull { it.second }?.first
+                    if (best != null) add(best, MINERAL_ALLOWANCE_KG)
                 }
             }
         }
+
         // Arrondi au gramme supérieur (pattern optimiseur Nutrition).
         return q.mapValues { (_, raw) ->
             val grams = ceil(raw * 1000.0 - 1e-6)
             if (grams < 1.0) 0.0 else grams / 1000.0
         }.filterValues { it > 0.0 }
+    }
+
+    /**
+     * CORRECTIF C1 — score de déséquilibre minéral (convention interne DOCUMENTÉE, pas un
+     * fait scientifique) : déficits relatifs Ca et P sous 90 % du besoin + pénalité de
+     * ratio hors [1,2 ; 2,5] (plage Ca:P ovins usuelle, NRC/INRA simplifié). Un ajout de
+     * minéral n'est retenu que s'il RÉDUIT ce score — jamais s'il l'aggrave.
+     */
+    private fun mineralImbalanceScore(caG: Double, pG: Double, req: NutrientRequirements): Double {
+        val caDef = max(0.0, req.calciumGPerDay * 0.9 - caG) / max(req.calciumGPerDay, 1e-9)
+        val pDef = max(0.0, req.phosphorusGPerDay * 0.9 - pG) / max(req.phosphorusGPerDay, 1e-9)
+        val ratio = if (pG > 0.0) caG / pG else null
+        val ratioPenalty = when {
+            ratio == null -> 0.0
+            ratio < 1.2 -> (1.2 - ratio) / 1.2
+            ratio > 2.5 -> (ratio - 2.5) / 2.5
+            else -> 0.0
+        }
+        return caDef + pDef + ratioPenalty
     }
 
     private fun totalsOf(q: Map<String, Double>, feedsById: Map<String, Feedstuff>): Pair<Double, Double> {

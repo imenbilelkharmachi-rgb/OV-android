@@ -1,6 +1,7 @@
 package com.ovigest.core.zootech
 
 import com.ovigest.core.domain.model.Animal
+import com.ovigest.core.domain.model.AnimalCategory
 import com.ovigest.core.domain.model.CoprologyTest
 import com.ovigest.core.domain.model.FeedDistribution
 import com.ovigest.core.domain.model.FeedStock
@@ -281,20 +282,29 @@ object DashboardDomainMetrics {
     }
 
     /**
-     * Besoins du cheptel vivant (ESTIMÉS, modèle indicatif). Poids = dernière pesée connue,
-     * sinon poids de naissance ; animal sans poids → exclu et signalé via [HerdRequirements.sampleSize].
+     * Besoins du cheptel vivant (ESTIMÉS, modèle indicatif).
+     * Poids = dernière pesée connue. Repli sur le poids de NAISSANCE uniquement pour
+     * les jeunes (LAMB, EWE_LAMB, RAM_LAMB) : un adulte sans pesée n'est JAMAIS estimé
+     * à son poids de naissance (3–5 kg), ce qui sous-estimerait massivement les besoins.
+     * Les animaux sans poids exploitable sont exclus et signalés via sampleSize < eligibleCount.
+     * Limite documentée : fin de gestation / portée non prises en compte ici (le module
+     * Décision les affine par groupe à partir des diagnostics réels).
      */
     fun herdDailyRequirements(
         animals: List<Animal>,
         latestWeightByAnimal: Map<String, Double>,
     ): HerdRequirements {
         val alive = animals.filter { it.deletedAt == null && it.lifeStatus == LifeStatus.ALIVE }
+        val youngCategories = setOf(
+            AnimalCategory.LAMB, AnimalCategory.EWE_LAMB, AnimalCategory.RAM_LAMB,
+        )
         var dm = 0.0
         var me = 0.0
         var sample = 0
         alive.forEach { animal ->
-            val weight = latestWeightByAnimal[animal.id] ?: animal.birthWeightKg
-            if (weight == null || weight <= 0.0) return@forEach
+            val weight = latestWeightByAnimal[animal.id]
+                ?: animal.birthWeightKg.takeIf { animal.category in youngCategories }
+            if (weight == null || !weight.isFinite() || weight <= 0.0) return@forEach
             val requirements = NutritionRequirements.estimate(
                 RequirementsInput(
                     weightKg = weight,

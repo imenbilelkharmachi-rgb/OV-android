@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LOT DECISION COPILOT — prévisions -->
+    <string name="decc_forecast_title">Prévisions à %1$d jours</string>
+    <string name="decc_forecast_kindlings">Agnelages attendus</string>
+    <string name="decc_forecast_lambs">Agneaux attendus (estimé)</string>
+    <string name="decc_forecast_weanings">Sevrages à planifier</string>
+    <string name="decc_forecast_peak">Semaine la plus chargée</string>
+    <string name="decc_forecast_empty">Aucun événement prévisible sur l\'horizon. Complétez la reproduction pour anticiper.</string>
+    <string name="decc_forecast_workload">%1$d interventions prévues</string>
+    <string name="decc_forecast_method">Prévisions dérivées des données enregistrées (diagnostics, saillies, agnelages, rappels, stocks, pesées). Les dates estimées sont signalées ; aucune donnée manquante n\'est inventée.</string>
+    <string name="decc_week_range">%1$s → %2$s</string>
+    <string name="decc_kind_kindling">Agnelage confirmé</string>
+    <string name="decc_kind_kindling_est">Agnelage estimé</string>
+    <string name="decc_kind_weaning">Sevrage</string>
+    <string name="decc_kind_dryoff">Tarissement</string>
+    <string name="decc_kind_booster">Rappel vaccinal</string>
+    <string name="decc_kind_check">Diagnostic de gestation</string>
+    <string name="decc_kind_runout">Rupture de stock</string>
+    <string name="decc_kind_commercial">Prêt à vendre</string>
+    <string name="decc_kind_campaign">Campagne de lutte</string>
+    <string name="decc_kind_quarantine_end">Fin de quarantaine</string>
+    <string name="decc_kind_withdrawal_end">Fin de délai d\'attente</string>
+
+    <!-- Stratégie d'élevage -->
+    <string name="decc_strategy_title">Stratégie d\'élevage &amp; renouvellement</string>
+    <string name="decc_strategy_ewes">Brebis reproductrices</string>
+    <string name="decc_strategy_aged">Brebis âgées (≥ 7 ans)</string>
+    <string name="decc_strategy_culls">Réformes proposées</string>
+    <string name="decc_strategy_need">Besoin de renouvellement / an</string>
+    <string name="decc_strategy_candidates">Agnelles candidates (à conserver)</string>
+    <string name="decc_strategy_deficit">Déficit d\'agnelles</string>
+    <string name="decc_strategy_surplus">Agnelles excédentaires (vendables)</string>
+    <string name="decc_strategy_method">Besoin = réformes + brebis âgées (plancher 15 % de l\'effectif, FAO/Massey). Gain génétique ≈ différentiel de sélection × héritabilité (Safari 2005) ; intervalle de génération 2,5 ans — projection linéaire prudente, à réévaluer chaque campagne.</string>
+    <string name="decc_strategy_gains">Progrès génétique attendu</string>
+    <string name="decc_gain_differential">Différentiel de sélection</string>
+    <string name="decc_gain_h2">Héritabilité (h²)</string>
+    <string name="decc_gain_per_gen">Gain / génération</string>
+    <string name="decc_gain_projected">Projection cumulée</string>
+    <string name="decc_gain_horizon">%1$d générations ≈ %2$s ans</string>
+    <string name="decc_trait_gmq">GMQ (croissance)</string>
+    <string name="decc_trait_prolificacy">Prolificité</string>
+    <string name="decc_trait_weaning">Poids au sevrage</string>
+    <string name="decc_unit_kg_day">kg/j</string>
+    <string name="decc_unit_lamb">agneau/brebis</string>
+    <string name="decc_unit_kg">kg</string>
+    <string name="decc_assignments">Plan d\'accouplement (consanguinité minimale)</string>
+    <string name="decc_assignments_mean">Consanguinité moyenne attendue des produits</string>
+    <string name="decc_ram_capacity">Béliers actifs / nécessaires (35 brebis/bélier)</string>
+    <string name="decc_rotation_due">Rotation de bélier recommandée : un père domine la généalogie récente.</string>
+    <string name="decc_assignments_more">+ %1$d autres affectations (module Génétique)</string>
+    <string name="decc_risk_low">Risque faible</string>
+    <string name="decc_risk_moderate">Risque modéré</string>
+    <string name="decc_risk_high">Risque élevé</string>
+    <string name="decc_risk_unknown">Généalogie inconnue</string>
+
+    <!-- Scénarios économiques -->
+    <string name="decc_scenarios_title">Scénarios économiques comparés</string>
+    <string name="decc_market_price">Prix de marché observé (vif)</string>
+    <string name="decc_market_sample">Ventes appariées à un poids</string>
+    <string name="decc_market_median">Vente médiane par tête</string>
+    <string name="decc_market_method">Prix médian des ventes enregistrées appariées à une pesée (±30 j). Échantillon &lt; 3 : aucun prix utilisé — complétez vos ventes.</string>
+    <string name="decc_scenario_sell">Fenêtre de vente</string>
+    <string name="decc_scenario_cull">Réforme : partir ou garder</string>
+    <string name="decc_opt_sell_now">Vendre maintenant</string>
+    <string name="decc_opt_finish">Engraisser jusqu\'à %1$s kg</string>
+    <string name="decc_opt_reform">Réformer maintenant</string>
+    <string name="decc_opt_keep30">Garder 30 jours</string>
+    <string name="decc_scenario_weight">Poids actuel</string>
+    <string name="decc_scenario_target">Poids cible</string>
+    <string name="decc_scenario_days">Jours jusqu\'au poids cible</string>
+    <string name="decc_scenario_best">Meilleure option</string>
+    <string name="decc_scenario_advantage">Avantage net : %1$s %2$s</string>
+    <string name="decc_scenario_blocked">Vente bloquée (sanitaire) jusqu\'au %1$s</string>
+    <string name="decc_scenario_no_comparison">Comparaison impossible : données insuffisantes (prix, coût aliment ou GMQ).</string>
+    <string name="decc_risk_price_estimate">Prix de marché estimé (médiane des ventes récentes)</string>
+    <string name="decc_risk_weight_estimate">Poids actuel projeté depuis la dernière pesée</string>
+    <string name="decc_risk_gmq_extrapolation">GMQ extrapolé — à confirmer par une pesée</string>
+    <string name="decc_risk_feed_estimate">Coût alimentaire estimé (ration conseillée ou distributions)</string>
+    <string name="decc_risk_cull_price">Prix de réforme souvent inférieur au prix marché — avantage réel probablement supérieur</string>
+
+    <!-- Lacunes nouvelles (raccourci de saisie obligatoire) -->
+    <string name="decc_gap_sale_price">Prix de vente réel manquant : enregistrer une vente avec pesée</string>
+    <string name="decc_gap_feed_cost">Coût alimentaire journalier inconnu : renseigner le prix des aliments</string>
+    <string name="decc_gap_replacement_candidates">Aucune agnelle candidate évaluée « à conserver »</string>
+    <string name="decc_gap_ram">Aucun bélier actif enregistré</string>
+    <string name="decc_gap_ram_capacity">Capacité de saillie insuffisante (béliers)</string>
+</resources>

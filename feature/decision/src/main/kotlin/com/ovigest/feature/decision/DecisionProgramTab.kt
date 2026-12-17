@@ -37,6 +37,12 @@ import java.util.Locale
  * Retards + aujourd'hui + 7 jours + routines (quotidiennes → annuelles/saisonnières).
  * Les recommandations déjà couvertes par un plan de l'Assistant tâches n'apparaissent pas
  * deux fois : seule l'occurrence planifiée est listée (déduplication côté moteur).
+ *
+ * LOT DECISION COPILOT — trois sections additives montées ici (aucun changement de
+ * DecisionScreen ni de navigation) : prévisions 90 jours, stratégie d'élevage
+ * (renouvellement + gain génétique + accouplements), scénarios économiques comparés.
+ * Chaque lacune nouvelle dispose d'un raccourci de saisie fonctionnel (réutilisation
+ * des cibles existantes ; clés historiques déléguées à DecisionShortcutMap/GapRows).
  */
 @Composable
 internal fun DecisionProgramTab(
@@ -103,6 +109,10 @@ internal fun DecisionProgramTab(
                 }
             }
         }
+        // ---- LOT DECISION COPILOT : anticipation, stratégie, scénarios (sections additives) ----
+        forecastSection(report, onOpenAnimal)
+        strategySection(report, onOpenAnimal, onOpenTarget)
+        scenariosSection(report, onOpenAnimal, onOpenTarget)
         item(key = "open-tasks") {
             TextButton(onClick = { onOpenTarget(DecisionTarget.TASKS) }) { Text(stringResource(R.string.decplus_open_tasks)) }
         }

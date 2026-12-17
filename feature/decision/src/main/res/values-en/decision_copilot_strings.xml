@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decc_forecast_title">%1$d-day forecast</string>
+    <string name="decc_forecast_kindlings">Expected lambings</string>
+    <string name="decc_forecast_lambs">Expected lambs (estimated)</string>
+    <string name="decc_forecast_weanings">Weanings to schedule</string>
+    <string name="decc_forecast_peak">Busiest week</string>
+    <string name="decc_forecast_empty">No predictable event within the horizon. Complete reproduction records to anticipate.</string>
+    <string name="decc_forecast_workload">%1$d planned interventions</string>
+    <string name="decc_forecast_method">Forecasts derived from recorded data (pregnancy checks, matings, lambings, boosters, stocks, weighings). Estimated dates are flagged; missing data is never invented.</string>
+    <string name="decc_week_range">%1$s → %2$s</string>
+    <string name="decc_kind_kindling">Confirmed lambing</string>
+    <string name="decc_kind_kindling_est">Estimated lambing</string>
+    <string name="decc_kind_weaning">Weaning</string>
+    <string name="decc_kind_dryoff">Drying off</string>
+    <string name="decc_kind_booster">Vaccine booster</string>
+    <string name="decc_kind_check">Pregnancy check</string>
+    <string name="decc_kind_runout">Stock run-out</string>
+    <string name="decc_kind_commercial">Ready to sell</string>
+    <string name="decc_kind_campaign">Mating campaign</string>
+    <string name="decc_kind_quarantine_end">Quarantine end</string>
+    <string name="decc_kind_withdrawal_end">Withdrawal period end</string>
+
+    <string name="decc_strategy_title">Breeding strategy &amp; renewal</string>
+    <string name="decc_strategy_ewes">Breeding ewes</string>
+    <string name="decc_strategy_aged">Aged ewes (≥ 7 years)</string>
+    <string name="decc_strategy_culls">Proposed culls</string>
+    <string name="decc_strategy_need">Replacement need / year</string>
+    <string name="decc_strategy_candidates">Candidate ewe lambs (keep)</string>
+    <string name="decc_strategy_deficit">Ewe-lamb deficit</string>
+    <string name="decc_strategy_surplus">Surplus ewe lambs (sellable)</string>
+    <string name="decc_strategy_method">Need = culls + aged ewes (floor 15% of the breeding flock, FAO/Massey). Genetic gain ≈ selection differential × heritability (Safari 2005); generation interval 2.5 years — cautious linear projection, reassess each campaign.</string>
+    <string name="decc_strategy_gains">Expected genetic progress</string>
+    <string name="decc_gain_differential">Selection differential</string>
+    <string name="decc_gain_h2">Heritability (h²)</string>
+    <string name="decc_gain_per_gen">Gain / generation</string>
+    <string name="decc_gain_projected">Cumulative projection</string>
+    <string name="decc_gain_horizon">%1$d generations ≈ %2$s years</string>
+    <string name="decc_trait_gmq">ADG (growth)</string>
+    <string name="decc_trait_prolificacy">Prolificacy</string>
+    <string name="decc_trait_weaning">Weaning weight</string>
+    <string name="decc_unit_kg_day">kg/day</string>
+    <string name="decc_unit_lamb">lamb/ewe</string>
+    <string name="decc_unit_kg">kg</string>
+    <string name="decc_assignments">Mating plan (minimum inbreeding)</string>
+    <string name="decc_assignments_mean">Expected mean offspring inbreeding</string>
+    <string name="decc_ram_capacity">Active / required rams (35 ewes per ram)</string>
+    <string name="decc_rotation_due">Sire rotation recommended: one father dominates the recent pedigree.</string>
+    <string name="decc_assignments_more">+ %1$d more assignments (Genetics module)</string>
+    <string name="decc_risk_low">Low risk</string>
+    <string name="decc_risk_moderate">Moderate risk</string>
+    <string name="decc_risk_high">High risk</string>
+    <string name="decc_risk_unknown">Unknown pedigree</string>
+
+    <string name="decc_scenarios_title">Compared economic scenarios</string>
+    <string name="decc_market_price">Observed market price (live)</string>
+    <string name="decc_market_sample">Sales matched to a weighing</string>
+    <string name="decc_market_median">Median sale per head</string>
+    <string name="decc_market_method">Median price of recorded sales matched to a weighing (±30 days). Sample &lt; 3: no price used — complete your sales records.</string>
+    <string name="decc_scenario_sell">Sale window</string>
+    <string name="decc_scenario_cull">Cull: sell or keep</string>
+    <string name="decc_opt_sell_now">Sell now</string>
+    <string name="decc_opt_finish">Finish to %1$s kg</string>
+    <string name="decc_opt_reform">Cull now</string>
+    <string name="decc_opt_keep30">Keep 30 days</string>
+    <string name="decc_scenario_weight">Current weight</string>
+    <string name="decc_scenario_target">Target weight</string>
+    <string name="decc_scenario_days">Days to target weight</string>
+    <string name="decc_scenario_best">Best option</string>
+    <string name="decc_scenario_advantage">Net advantage: %1$s %2$s</string>
+    <string name="decc_scenario_blocked">Sale blocked (health) until %1$s</string>
+    <string name="decc_scenario_no_comparison">Comparison impossible: insufficient data (price, feed cost or ADG).</string>
+    <string name="decc_risk_price_estimate">Estimated market price (median of recent sales)</string>
+    <string name="decc_risk_weight_estimate">Current weight projected from the last weighing</string>
+    <string name="decc_risk_gmq_extrapolation">Extrapolated ADG — confirm with a weighing</string>
+    <string name="decc_risk_feed_estimate">Estimated feed cost (suggested ration or distributions)</string>
+    <string name="decc_risk_cull_price">Cull price usually below market price — real advantage likely higher</string>
+
+    <string name="decc_gap_sale_price">Missing actual sale price: record a sale with a weighing</string>
+    <string name="decc_gap_feed_cost">Unknown daily feed cost: enter feed prices</string>
+    <string name="decc_gap_replacement_candidates">No candidate ewe lamb rated “keep”</string>
+    <string name="decc_gap_ram">No active ram recorded</string>
+    <string name="decc_gap_ram_capacity">Insufficient mating capacity (rams)</string>
+</resources>

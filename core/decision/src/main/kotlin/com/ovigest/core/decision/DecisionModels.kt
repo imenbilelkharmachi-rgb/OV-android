@@ -103,8 +103,13 @@ data class Recommendation(
     val materials: List<MaterialKind> = emptyList(),
     val alreadyPlanned: Boolean = false,
 ) {
-    /** Identifiant stable et UNIQUE (inclut le libellé : évite les collisions de clés LazyColumn). */
-    val id: String get() = kind.name + ":" + (animalIds.firstOrNull() ?: lotId ?: "-") + ":" + (params["label"] ?: "")
+    /**
+     * Identifiant stable et UNIQUE (inclut le libellé : évite les collisions de clés LazyColumn).
+     * CORRECTIF COPILOT A1 : horizon + échéance inclus — deux actions de même kind sur le même
+     * animal (ex. deux rappels vaccinaux à des dates différentes) ne partagent plus la même clé.
+     */
+    val id: String get() = kind.name + ":" + horizon.name + ":" +
+        (animalIds.firstOrNull() ?: lotId ?: "-") + ":" + (dueDate?.toString() ?: "-") + ":" + (params["label"] ?: "")
 }
 
 data class HerdKpis(
@@ -309,6 +314,11 @@ data class DecisionReport(
     val groupRations: List<GroupRationAdvice> = emptyList(),
     val program: WorkProgram? = null,
     val routines: List<RoutineSuggestion> = emptyList(),
+    // ---- LOT DECISION COPILOT (défauts = compatibilité ascendante intégrale) ----
+    val market: MarketPrice? = null,
+    val scenarios: List<AnimalScenario> = emptyList(),
+    val strategy: BreedingStrategy? = null,
+    val forecast: ForecastTimeline? = null,
 )
 
 data class DecisionInput(

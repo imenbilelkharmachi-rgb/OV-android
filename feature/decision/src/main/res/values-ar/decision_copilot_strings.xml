@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decc_forecast_title">توقعات على %1$d يومًا</string>
+    <string name="decc_forecast_kindlings">ولادات متوقعة</string>
+    <string name="decc_forecast_lambs">حملان متوقعة (تقدير)</string>
+    <string name="decc_forecast_weanings">فطامات يجب جدولتها</string>
+    <string name="decc_forecast_peak">أكثر أسبوع ازدحامًا</string>
+    <string name="decc_forecast_empty">لا أحداث متوقعة ضمن الأفق. أكمل بيانات التكاثر للاستباق.</string>
+    <string name="decc_forecast_workload">%1$d تدخلات مبرمجة</string>
+    <string name="decc_forecast_method">توقعات مستمدة من البيانات المسجلة (تشخيصات الحمل، التلقيحات، الولادات، التذكيرات، المخزون، الأوزان). التواريخ التقديرية موسومة؛ لا يتم اختلاق أي بيانات ناقصة.</string>
+    <string name="decc_week_range">%1$s ← %2$s</string>
+    <string name="decc_kind_kindling">ولادة مؤكدة</string>
+    <string name="decc_kind_kindling_est">ولادة مقدّرة</string>
+    <string name="decc_kind_weaning">فطام</string>
+    <string name="decc_kind_dryoff">تجفيف</string>
+    <string name="decc_kind_booster">جرعة لقاح منشطة</string>
+    <string name="decc_kind_check">تشخيص الحمل</string>
+    <string name="decc_kind_runout">نفاد المخزون</string>
+    <string name="decc_kind_commercial">جاهز للبيع</string>
+    <string name="decc_kind_campaign">موسم التلقيح</string>
+    <string name="decc_kind_quarantine_end">نهاية الحجر الصحي</string>
+    <string name="decc_kind_withdrawal_end">نهاية فترة التحريم</string>
+
+    <string name="decc_strategy_title">استراتيجية التربية والتجديد</string>
+    <string name="decc_strategy_ewes">نعاج التربية</string>
+    <string name="decc_strategy_aged">نعاج مسنة (≥ 7 سنوات)</string>
+    <string name="decc_strategy_culls">استبعادات مقترحة</string>
+    <string name="decc_strategy_need">حاجة التجديد / سنة</string>
+    <string name="decc_strategy_candidates">نعاج صغيرة مرشحة (للإبقاء)</string>
+    <string name="decc_strategy_deficit">عجز في النعاج الصغيرة</string>
+    <string name="decc_strategy_surplus">نعاج صغيرة فائضة (قابلة للبيع)</string>
+    <string name="decc_strategy_method">الحاجة = الاستبعادات + النعاج المسنة (حد أدنى 15٪ من القطيع، فاو/ماسي). التقدم الوراثي ≈ فارق الانتخاب × التوريث (سفاري 2005)؛ فترة الجيل 2.5 سنة — إسقاط خطي حذر يعاد تقييمه كل موسم.</string>
+    <string name="decc_strategy_gains">التقدم الوراثي المتوقع</string>
+    <string name="decc_gain_differential">فارق الانتخاب</string>
+    <string name="decc_gain_h2">معامل التوريث (h²)</string>
+    <string name="decc_gain_per_gen">الكسب / جيل</string>
+    <string name="decc_gain_projected">الإسقاط التراكمي</string>
+    <string name="decc_gain_horizon">%1$d أجيال ≈ %2$s سنوات</string>
+    <string name="decc_trait_gmq">متوسط الزيادة اليومية (النمو)</string>
+    <string name="decc_trait_prolificacy">الخصوبة (عدد المواليد)</string>
+    <string name="decc_trait_weaning">وزن الفطام</string>
+    <string name="decc_unit_kg_day">كغ/يوم</string>
+    <string name="decc_unit_lamb">حمل/نعجة</string>
+    <string name="decc_unit_kg">كغ</string>
+    <string name="decc_assignments">خطة التلقيح (أدنى قرابة)</string>
+    <string name="decc_assignments_mean">متوسط قرابة النسل المتوقع</string>
+    <string name="decc_ram_capacity">كباش نشطة / مطلوبة (35 نعجة لكل كبش)</string>
+    <string name="decc_rotation_due">يوصى بتبديل الكبش: أب واحد يهيمن على النسب الحديث.</string>
+    <string name="decc_assignments_more">+ %1$d تعيينات أخرى (وحدة الوراثة)</string>
+    <string name="decc_risk_low">خطر منخفض</string>
+    <string name="decc_risk_moderate">خطر متوسط</string>
+    <string name="decc_risk_high">خطر مرتفع</string>
+    <string name="decc_risk_unknown">نسب غير معروف</string>
+
+    <string name="decc_scenarios_title">سيناريوهات اقتصادية مقارنة</string>
+    <string name="decc_market_price">سعر السوق الملاحظ (حي)</string>
+    <string name="decc_market_sample">مبيعات مقترنة بوزن</string>
+    <string name="decc_market_median">وسيط البيع للرأس</string>
+    <string name="decc_market_method">وسيط أسعار المبيعات المسجلة المقترنة بوزن (±30 يومًا). عينة &lt; 3: لا يُستعمل أي سعر — أكمل تسجيل مبيعاتك.</string>
+    <string name="decc_scenario_sell">نافذة البيع</string>
+    <string name="decc_scenario_cull">الاستبعاد: بيع أم إبقاء</string>
+    <string name="decc_opt_sell_now">البيع الآن</string>
+    <string name="decc_opt_finish">التسمين حتى %1$s كغ</string>
+    <string name="decc_opt_reform">الاستبعاد الآن</string>
+    <string name="decc_opt_keep30">الإبقاء 30 يومًا</string>
+    <string name="decc_scenario_weight">الوزن الحالي</string>
+    <string name="decc_scenario_target">الوزن المستهدف</string>
+    <string name="decc_scenario_days">أيام حتى الوزن المستهدف</string>
+    <string name="decc_scenario_best">الخيار الأفضل</string>
+    <string name="decc_scenario_advantage">الميزة الصافية: %1$s %2$s</string>
+    <string name="decc_scenario_blocked">البيع ممنوع (صحي) حتى %1$s</string>
+    <string name="decc_scenario_no_comparison">المقارنة مستحيلة: بيانات غير كافية (السعر، كلفة العلف أو النمو).</string>
+    <string name="decc_risk_price_estimate">سعر سوق مقدّر (وسيط المبيعات الأخيرة)</string>
+    <string name="decc_risk_weight_estimate">الوزن الحالي مُسقط من آخر وزنة</string>
+    <string name="decc_risk_gmq_extrapolation">نمو مُستقرَأ — يؤكَّد بوزنة جديدة</string>
+    <string name="decc_risk_feed_estimate">كلفة علف مقدّرة (عليقة مقترحة أو توزيعات)</string>
+    <string name="decc_risk_cull_price">سعر الاستبعاد غالبًا أدنى من سعر السوق — الميزة الفعلية على الأرجح أكبر</string>
+
+    <string name="decc_gap_sale_price">سعر البيع الفعلي ناقص: سجّل عملية بيع مع وزنة</string>
+    <string name="decc_gap_feed_cost">كلفة العلف اليومية غير معروفة: أدخل أسعار الأعلاف</string>
+    <string name="decc_gap_replacement_candidates">لا توجد نعجة صغيرة مرشحة مصنفة «للإبقاء»</string>
+    <string name="decc_gap_ram">لا يوجد كبش نشط مسجل</string>
+    <string name="decc_gap_ram_capacity">قدرة التلقيح غير كافية (الكباش)</string>
+</resources>

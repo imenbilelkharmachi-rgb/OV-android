@@ -145,7 +145,15 @@ object DecisionEngine {
         val feedPlan = FeedInventoryPlanner.plan(input, groupRations)
         val extraRecommendations =
             FeedInventoryPlanner.recommendations(input, feedPlan) + RationAdvisor.recommendations(input, groupRations)
-        val organized = TaskProgramPlanner.organize(input, baseRecommendations + extraRecommendations)
+        // COPILOT A2/A3 : cohérence AVANT organisation (programme et actions restent alignés).
+        val coherent = coherence(input, alive, baseRecommendations + extraRecommendations, ctx)
+        val organized = TaskProgramPlanner.organize(input, coherent)
+
+        // ---- LOT DECISION COPILOT : scénarios économiques, stratégie génétique, prévisions 90 j ----
+        val market = ScenarioPlanner.marketPrice(input)
+        val scenarios = ScenarioPlanner.plan(input, alive, evaluations, ctx, groupRations, market)
+        val strategy = BreedingStrategyPlanner.plan(input, alive, evaluations, ctx)
+        val forecast = ForecastPlanner.plan(input, alive, feedPlan)
 
         // ---- KPIs ----
         val cycles = eweCycles.values.filter { it.exposed > 0 }
@@ -226,7 +234,47 @@ object DecisionEngine {
             kpis = kpis, herdGapKeys = herdGaps, currency = input.currency,
             feedPlan = feedPlan, groupRations = groupRations,
             program = organized.program, routines = organized.routines,
+            market = market, scenarios = scenarios, strategy = strategy, forecast = forecast,
         )
+    }
+
+    /**
+     * COPILOT — passe de cohérence (anti-contradictions / anti-redondances, A2/A3) :
+     *  - DATA_WEIGHING retiré si WEIGHING_STALE couvre déjà la même demande (une seule action) ;
+     *  - COMMERCIAL_READY : jamais d'animal sous délai d'attente ou quarantaine ACTIVE
+     *    (sécurité alimentaire — la recommandation « vendre » ne contredit plus « ne pas vendre ») ;
+     *    effectif et échéance recalculés sur les animaux restants via le moteur zootech existant.
+     */
+    private fun coherence(
+        input: DecisionInput,
+        alive: List<com.ovigest.core.domain.model.Animal>,
+        recs: List<Recommendation>,
+        ctx: ScoringContext,
+    ): List<Recommendation> {
+        val hasStaleWeighing = recs.any { it.kind == ActionKind.WEIGHING_STALE }
+        val blocked = ctx.activeQuarantineIds + ctx.activeWithdrawalIds
+        return recs.mapNotNull { rec ->
+            when {
+                rec.kind == ActionKind.DATA_WEIGHING && hasStaleWeighing -> null
+                rec.kind == ActionKind.COMMERCIAL_READY && rec.animalIds.any { it in blocked } -> {
+                    val ids = rec.animalIds.filterNot { it in blocked }
+                    if (ids.isEmpty()) null
+                    else {
+                        val pipeline = DashboardIntelligence.commercialPipeline(
+                            alive.filter { it.id in ids },
+                            input.weighings.filter { it.deletedAt == null },
+                            input.today,
+                        )
+                        rec.copy(
+                            animalIds = ids,
+                            dueDate = pipeline.items.minOfOrNull { it.date },
+                            params = rec.params + ("count" to ids.size.toString()),
+                        )
+                    }
+                }
+                else -> rec
+            }
+        }
     }
 
     /**

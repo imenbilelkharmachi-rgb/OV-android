@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decv2_anomaly_t">Corriger les données incohérentes</string>
+    <string name="decv2_anomaly_w">Des enregistrements impossibles ont été détectés (naissance dans le futur, mort avant la naissance, généalogie cyclique). Ils faussent les scores, la consanguinité et les prévisions.</string>
+    <string name="decv2_anomaly_b">Des analyses fiables et des décisions justes : chaque fiche corrigée améliore immédiatement les recommandations.</string>
+    <string name="decv2_anomaly_r">Tant que ces anomalies persistent, les indicateurs génétiques et de croissance peuvent être erronés.</string>
+    <string name="decv2_swap_t">Substituer un aliment moins coûteux</string>
+    <string name="decv2_swap_w">Un aliment en stock apporte la même énergie (base MS) et une protéine équivalente (±3 points) pour un coût inférieur d\'au moins 20 %.</string>
+    <string name="decv2_swap_b">Économie quotidienne chiffrée sans déséquilibrer la ration ; le stock disponible couvre la substitution.</string>
+    <string name="decv2_swap_r">Estimation iso-énergie : vérifier l\'appétence et effectuer une transition de 10–14 jours. L\'optimiseur complet reste dans le module Nutrition.</string>
+</resources>

@@ -30,6 +30,9 @@ import com.ovigest.core.decision.Recommendation
  *
  * [LocalDecisionShortcut] est fourni par DecisionScreen : ActionCard, les lignes de
  * lacunes et l'onglet Programme héritent ainsi des raccourcis SANS changement de signature.
+ *
+ * LOT COPILOT v2 : raccourcis des nouvelles actions DATA_ANOMALY (fiche à corriger) et
+ * RATION_COST_SWAP (ration + stock). Aucune route existante modifiée.
  */
 
 enum class DecisionShortcutKind {
@@ -76,7 +79,7 @@ internal object DecisionShortcutMap {
         ActionKind.VACCINE_OVERDUE, ActionKind.VACCINE_DUE, ActionKind.PRE_LAMBING_VACCINE -> "health_vaccine"
         ActionKind.PARASITE_WATCH, ActionKind.PARASITE_CLUSTER -> "health_deworm"
         ActionKind.LOW_STOCK, ActionKind.STOCK_RUNOUT, ActionKind.STOCK_ORDER, ActionKind.DATA_STOCK_USAGE -> "nutrition_stock"
-        ActionKind.RATION_IMBALANCE, ActionKind.RATION_TRANSITION -> "nutrition_ration"
+        ActionKind.RATION_IMBALANCE, ActionKind.RATION_TRANSITION, ActionKind.RATION_COST_SWAP -> "nutrition_ration"
         ActionKind.KINDLING_SOON, ActionKind.KINDLING_ESTIMATED -> "lambing_prep"
         ActionKind.WITHDRAWAL_ACTIVE -> "health_withdrawal_end"
         ActionKind.QUARANTINE_OVERDUE -> "health_quarantine_release"
@@ -143,6 +146,12 @@ internal object DecisionShortcutMap {
             ActionKind.DATA_FEED_PRICES, ActionKind.DATA_FEED_ANALYSIS ->
                 listOf(DecisionShortcut(DecisionShortcutKind.FEED_EDITOR))
             ActionKind.DATA_STOCK_USAGE -> listOf(DecisionShortcut(DecisionShortcutKind.FEED_DISTRIBUTION))
+            // ---- LOT COPILOT v2 ----
+            ActionKind.DATA_ANOMALY -> listOfNotNull(first?.let { edit(it) })
+            ActionKind.RATION_COST_SWAP -> listOf(
+                DecisionShortcut(DecisionShortcutKind.RATION),
+                DecisionShortcut(DecisionShortcutKind.FEED_STOCK),
+            )
         }
         return primary.filter { it.kind != DecisionShortcutKind.ANIMAL_FICHE || it.animalId != null }
     }

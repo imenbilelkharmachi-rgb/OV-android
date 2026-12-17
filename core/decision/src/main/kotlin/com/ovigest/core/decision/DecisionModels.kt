@@ -79,6 +79,11 @@ enum class ActionKind {
     // ---- LOT DECISION+ : alimentation, stocks, programme (ajout pur en fin d'enum) ----
     STOCK_ORDER, STOCK_OVERSTOCK, STORAGE_CHECK, RATION_IMBALANCE, RATION_TRANSITION,
     WATER_SUPPLY, DATA_FEED_PRICES, DATA_FEED_ANALYSIS, DATA_STOCK_USAGE, DATA_EXPIRY,
+    // ---- LOT COPILOT v2 (ajout pur en fin d'enum : contrats sync/Room intacts) ----
+    /** Anomalies de saisie détectées (naissance future, mort avant naissance, généalogie cyclique…). */
+    DATA_ANOMALY,
+    /** Substitution d'aliment iso-énergie moins coûteuse, chiffrée (économie/jour). */
+    RATION_COST_SWAP,
 }
 
 /** Matériel nécessaire à l'intervention (libellés traduits côté feature). */
@@ -99,7 +104,6 @@ data class Recommendation(
     val evidence: EvidenceLevel,
     val sourceIds: List<String>,
     val params: Map<String, String> = emptyMap(),
-    // ---- Ajouts (défauts = compatibilité ascendante intégrale) ----
     val materials: List<MaterialKind> = emptyList(),
     val alreadyPlanned: Boolean = false,
 ) {
@@ -135,13 +139,10 @@ data class HerdKpis(
     val milkAvgLitersPerDay: Double? = null,
     val youngMeanScore: Double? = null,
     val adultMeanScore: Double? = null,
-    // ---- LOT DECISION+ ----
     val feedAutonomyDays: Double? = null,
     val dailyFeedCostProjected: Double? = null,
     val waterLitersPerDay: Double? = null,
 )
-
-// ================= LOT DECISION+ : ALIMENTATION (types du module, aucun type zootech exposé) =================
 
 /** Stade physiologique de groupe pour les besoins et rations. */
 enum class GroupStage {
@@ -250,6 +251,26 @@ data class FeedStockStatus(
     val evidence: EvidenceLevel,
 )
 
+/**
+ * LOT COPILOT v2 — substitution d'aliment ISO-ÉNERGIE moins coûteuse (ESTIMATED, heuristique
+ * documentée). Quantité substituée calculée en base MS puis reconvertie tel quel.
+ * Garde-fous : même catégorie, PB à ±3 points, prix connus, alternatif EN STOCK ≥ 7 jours,
+ * gain ≥ 20 % du coût de l'ingrédient remplacé. Ce n'est PAS une formulation complète :
+ * l'optimiseur exact reste dans le module Nutrition.
+ */
+data class FeedSwapSuggestion(
+    val groupKey: String,
+    val fromFeedstuffId: String,
+    val fromFeedName: String,
+    val toFeedstuffId: String,
+    val toFeedName: String,
+    val fromQuantityKgPerDay: Double,
+    val toQuantityKgPerDay: Double,
+    val dailySaving: Double,
+    val availableDaysAtSwapRate: Double,
+    val evidence: EvidenceLevel,
+)
+
 /** Plan alimentaire global du troupeau (stocks, achats, eau, comparaisons, lacunes). */
 data class FeedPlan(
     val today: LocalDate,
@@ -265,14 +286,21 @@ data class FeedPlan(
     val totalOrderCost: Double?,
     val unpricedFeedCount: Int,
     val dataGapKeys: List<String>,
+    // ---- LOT COPILOT v2 (défaut = compatibilité ascendante intégrale) ----
+    val swapSuggestions: List<FeedSwapSuggestion> = emptyList(),
 )
-
-// ================= LOT DECISION+ : PROGRAMME & ROUTINES =================
 
 enum class ProgramItemSource { RECOMMENDATION, TASK_OCCURRENCE }
 enum class RoutineCadence { DAILY, WEEKLY, MONTHLY, QUARTERLY, SEMIANNUAL, ANNUAL, SEASONAL }
 
-/** Élément du programme : recommandation datée OU occurrence de tâche déjà planifiée (Assistant). */
+/**
+ * Élément du programme : recommandation datée OU occurrence de tâche déjà planifiée (Assistant).
+ * LOT COPILOT v2 : [planId]/[occurrenceId] permettent l'ouverture DIRECTE de l'exécution de la
+ * tâche côté UI (navigation à câbler au lot suivant). [estimatedMinutes] est un placeholder
+ * documenté (null tant que la source n'est pas vérifiée) — aucune donnée inventée.
+ * LOT COPILOT v2 (correctif A1) : une recommandation COURT TERME sans échéance est datée
+ * d'aujourd'hui (« à faire dès que possible ») — elle n'est plus invisible du programme.
+ */
 data class ProgramItem(
     val id: String,
     val date: LocalDate,
@@ -282,12 +310,18 @@ data class ProgramItem(
     val taskDomain: DecisionDomain? = null,
     val taskStatusKey: String? = null,
     val overdue: Boolean = false,
+    val planId: String? = null,
+    val occurrenceId: String? = null,
+    val estimatedMinutes: Int? = null,
 )
 
 data class WorkProgram(
     val overdue: List<ProgramItem>,
     val today: List<ProgramItem>,
     val week: List<ProgramItem>,
+    // ---- LOT COPILOT v2 : charge estimée (minutes). Null tant que la source n'est pas câblée. ----
+    val todayEstimatedMinutes: Int? = null,
+    val weekEstimatedMinutes: Int? = null,
 )
 
 /**
@@ -309,12 +343,10 @@ data class DecisionReport(
     val kpis: HerdKpis,
     val herdGapKeys: List<String>,
     val currency: String,
-    // ---- LOT DECISION+ (défauts = compatibilité ascendante) ----
     val feedPlan: FeedPlan? = null,
     val groupRations: List<GroupRationAdvice> = emptyList(),
     val program: WorkProgram? = null,
     val routines: List<RoutineSuggestion> = emptyList(),
-    // ---- LOT DECISION COPILOT (défauts = compatibilité ascendante intégrale) ----
     val market: MarketPrice? = null,
     val scenarios: List<AnimalScenario> = emptyList(),
     val strategy: BreedingStrategy? = null,
@@ -351,7 +383,6 @@ data class DecisionInput(
     val milkEnabled: Boolean,
     val bcsScores: List<com.ovigest.core.domain.model.BodyConditionScore> = emptyList(),
     val feedstuffs: List<com.ovigest.core.domain.model.Feedstuff> = emptyList(),
-    // ---- LOT DECISION+ (défauts = l'ancien appel compile toujours) ----
     val taskPlans: List<TaskPlan> = emptyList(),
     val taskOccurrences: List<TaskOccurrence> = emptyList(),
     val locations: List<FarmLocation> = emptyList(),

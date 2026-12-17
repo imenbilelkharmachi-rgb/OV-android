@@ -24,20 +24,13 @@ import kotlin.math.roundToInt
 /**
  * Évaluation multicritère individuelle — fonctions PURES.
  *
- * Nouveautés vs version 3afdf80 (lot DECISION INTELLIGENCE) :
- *  - prolificité évaluée RELATIVEMENT à la race (BreedReference : Barbarine ≈ 1,15 vs D'man ≈ 2,1 ;
- *    une même prolificité absolue n'a pas la même valeur sélective selon la race — Safari 2005, FAO) ;
- *  - poids de sevrage STANDARDISÉ à 90 j équivalent-femelle (GMQ pré-sevrage si poids de naissance
- *    connu, sinon proportionnel documenté ; facteurs portée 1,00/1,10/1,20 et sexe ♂ 0,91 ;
- *    bornes ±60 % anti-extrapolation ; repli brut honnête si âge de sevrage inconnu) ;
- *  - économie individuelle : revenus des DESCENDANTS attribués 50 % par parent connu (généalogie) ;
- *    le signal de marge négative exige une activité économique documentée (transactions directes
- *    ou revenus de descendance) — un coût aliment seul ne produit JAMAIS de signal ni de score ;
- *  - survie maternelle / qualité de la mère calculées UNIQUEMENT si des fiches agneaux existent
- *    (agnelages seuls → lacune honnête, jamais une survie nulle inventée) ;
- *  - KEEP exige une fiabilité d'échantillon ≥ 0,45 (éviter « à conserver » insuffisamment documenté) ;
- *  - WEIGHT_LOSS exige deux pesées MESURÉES espacées ≥ 7 j (la barymétrie ne déclenche plus l'alerte) ;
- *  - pénalités parasitaires (OPG/FAMACHA) seulement si le test date de ≤ 120 j.
+ * LOT COPILOT v2 (correctifs d'intelligence, barèmes INCHANGÉS) :
+ *  - A2 : le drapeau PREGNANT ne persiste plus après un agnelage ni après dépassement de la
+ *    date prévisionnelle de mise bas ; dernier diagnostic choisi PAR DATE (et non par ordre
+ *    d'arrivée) ; repli saillie + gestation de la race (150 j par défaut, même convention
+ *    qu'ActionPlanner/ForecastPlanner). Une brebis vide redevenue ouverte peut être réformée
+ *    si ses signaux le justifient — la protection des gestantes RÉELLES est intacte ;
+ *  - A9 : THIN_DATA émis quand la couverture est sous le seuil (données insuffisantes visibles).
  *
  * Garde-fous réforme INCHANGÉS : ≥ 2 signaux indépendants, jamais sous délai d'attente/quarantaine,
  * jamais gestante/allaitante/jeune, couple énergétique {croissance, NEC} exclu comme paire unique.
@@ -57,6 +50,8 @@ internal object AnimalScoring {
     const val CHRONIC_BCS_SPAN_DAYS = 60L
     const val COPRO_FRESH_DAYS = 120L
     const val WEAN_ADJ_TARGET_DAYS = 90.0
+    const val DEFAULT_GESTATION_DAYS = 150L
+    const val KINDLING_TOLERANCE_DAYS = 14L
 
     private val youngCategories = setOf(
         AnimalCategory.LAMB, AnimalCategory.GROWING, AnimalCategory.FATTENING,
@@ -91,7 +86,6 @@ internal object AnimalScoring {
         val weighings = ctx.weighingsByAnimal[animal.id].orEmpty()
         val summary = GrowthMetrics.summarize(weighings.map { it.toWeightPoint() })
         val gmq = summary.recentGmqKgPerDay ?: summary.overallGmqKgPerDay
-        // Perte de poids : deux dernières pesées MESURÉES, espacées ≥ 7 j (pas d'alerte sur estimation).
         val lastTwo = weighings.sortedBy { it.weighingDate }.takeLast(2)
         if (lastTwo.size == 2 && lastTwo.all { it.kind == WeightKind.MEASURED } &&
             ChronoUnit.DAYS.between(lastTwo[0].weighingDate, lastTwo[1].weighingDate) >= 7 &&
@@ -100,7 +94,6 @@ internal object AnimalScoring {
 
         val dairy = ctx.milkEnabled && animal.sex == Sex.FEMALE && ctx.milkByAnimal[animal.id]?.isNotEmpty() == true
 
-        // ---- Croissance ----
         val growth = growthComponent(animal, ageDays, gmq, weighings.size, ctx)
         if (growth.score == null) gaps += growth.gapKey ?: "gap_growth"
         if (gmq != null && gmq <= 0.05 && weighings.size >= 3 &&
@@ -108,7 +101,6 @@ internal object AnimalScoring {
             weighings.all { it.kind == WeightKind.MEASURED }
         ) signals += NegativeSignal.CHRONIC_LOW_GROWTH
 
-        // ---- Reproduction / maternelles ----
         val repro = reproComponent(animal, ctx)
         val maternal = maternalComponent(animal, ctx)
         if (repro.weightKey != null && repro.score == null) gaps += repro.gapKey ?: "gap_repro"
@@ -120,11 +112,9 @@ internal object AnimalScoring {
             signals += NegativeSignal.LOW_MATERNAL_PERFORMANCE
         }
 
-        // ---- Fertilité bélier ----
         val fertility = sireFertilityComponent(animal, ctx)
         if (fertility.weightKey != null && fertility.score == null) gaps += fertility.gapKey ?: "gap_sire_fertility"
 
-        // ---- Santé ----
         val health = healthComponent(animal, ctx, flags)
         if (health.score == null) gaps += health.gapKey ?: "gap_health"
         val treatments12mo = ctx.treatmentsByAnimal[animal.id].orEmpty()
@@ -136,18 +126,15 @@ internal object AnimalScoring {
             signals += NegativeSignal.RECURRENT_DISEASE
         }
 
-        // ---- Génétique ----
         val f = ctx.inbreeding[animal.id]
         val genetics = geneticsComponent(animal, f, ctx)
         if (genetics.score == null) gaps += genetics.gapKey ?: "gap_genetics"
         if (f != null && f > 0.125) flags += AnimalFlag.HIGH_INBREEDING
 
-        // ---- Économie individuelle (transactions + part descendance − aliment attribué) ----
         val economics = economicsComponent(animal, ctx)
         if (economics.weightKey != null && economics.score == null) gaps += economics.gapKey ?: "gap_economics"
         if (economics.net != null && economics.net < 0.0) signals += NegativeSignal.NEGATIVE_ANIMAL_MARGIN
 
-        // ---- NEC (réserves corporelles) ----
         val bcs = bcsComponent(animal, ctx, flags)
         if (bcs.weightKey != null && bcs.score == null) gaps += bcs.gapKey ?: "gap_bcs"
         val orderedBcs = BodyConditionMetrics.orderedScores(ctx.bcsByAnimal[animal.id].orEmpty())
@@ -158,15 +145,12 @@ internal object AnimalScoring {
             spanDays(orderedBcs.map { it.scoreDate }) >= CHRONIC_BCS_SPAN_DAYS
         ) signals += NegativeSignal.CHRONIC_LOW_BCS
 
-        // ---- Lait ----
         val milk = milkComponent(animal, ctx, flags, dairy)
         if (milk.weightKey != null && milk.score == null) gaps += milk.gapKey ?: "gap_milk"
 
-        // ---- Mère (agnelles) ----
         val dam = damComponent(animal, ctx)
         if (dam.weightKey != null && dam.score == null) gaps += dam.gapKey ?: "gap_dam"
 
-        // ---- Assemblage pondéré + couverture + fiabilité ----
         val weights = weightsFor(animal, dairy)
         val byKey = listOf(growth, repro, maternal, fertility, health, genetics, economics, bcs, milk, dam)
             .filter { it.weightKey != null }
@@ -189,34 +173,34 @@ internal object AnimalScoring {
         val global = if (coveredWeight > 0) available.sumOf { it.score!! * it.weight } / coveredWeight else null
         val reliability = if (coveredWeight > 0) available.sumOf { it.reliability * it.weight } / coveredWeight else 0.0
 
-        // ---- Drapeaux de contexte ----
         if (ageDays != null && ageDays >= AGED_EWE_DAYS && animal.sex == Sex.FEMALE) flags += AnimalFlag.AGED
         val isYoung = ageDays != null && ageDays < MIN_CULL_AGE_DAYS
         if (isYoung && animal.category !in setOf(AnimalCategory.LAMB, AnimalCategory.GROWING, AnimalCategory.FATTENING)) {
             flags += AnimalFlag.YOUNG_UNPROVEN
         }
-        val lastCheckResult = ctx.pregnancyChecksByAnimal[animal.id].orEmpty().lastOrNull()?.result
-        val pregnant = animal.physiologicalStatus == PhysiologicalStatus.PREGNANT ||
-            lastCheckResult in setOf(PregnancyResult.SINGLE, PregnancyResult.DOUBLE, PregnancyResult.MULTIPLE)
+        // COPILOT v2 (A2) : gestation RÉELLE — statut saisi, ou dernier diagnostic positif
+        // PAR DATE non suivi d'un agnelage et dont l'échéance n'est pas dépassée (tolérance
+        // 14 j, convention prudente), ou saillie récente sans diagnostic (gestation race).
+        val pregnant = isPregnant(animal, ctx)
         if (pregnant) flags += AnimalFlag.PREGNANT
         val nursing = animal.physiologicalStatus == PhysiologicalStatus.LACTATING && ctx.dependentLambs[animal.id] == true
         if (nursing) flags += AnimalFlag.NURSING
         if (animal.id in ctx.activeQuarantineIds) flags += AnimalFlag.ACTIVE_QUARANTINE
         if (animal.id in ctx.activeWithdrawalIds) flags += AnimalFlag.ACTIVE_WITHDRAWAL
+        // COPILOT v2 (A9) : données insuffisantes rendues visibles (libellé existant réutilisé).
+        if (coverage < MIN_COVERAGE) flags += AnimalFlag.THIN_DATA
 
         if (ageDays != null && ageDays >= AGED_EWE_DAYS && animal.sex == Sex.FEMALE &&
             ((repro.score != null && repro.score < 45.0) || (health.score != null && health.score < 40.0))
         ) signals += NegativeSignal.AGED_WITH_DECLINE
 
-        // ---- Classement avec garde-fous ABSOLUS ----
-        // Le couple énergétique {croissance faible, NEC basse} ne suffit PAS à lui seul (corrélation).
         val energyPairOnly = signals.size == 2 &&
             signals == setOf(NegativeSignal.CHRONIC_LOW_GROWTH, NegativeSignal.CHRONIC_LOW_BCS)
         val cullEligible = global != null && global < CULL_THRESHOLD &&
             coverage >= MIN_COVERAGE && signals.size >= 2 && !energyPairOnly &&
             !isYoung && ageDays != null && !pregnant && !nursing &&
             animal.id !in ctx.activeQuarantineIds &&
-            animal.id !in ctx.activeWithdrawalIds // sécurité alimentaire : jamais vendre sous délai d'attente
+            animal.id !in ctx.activeWithdrawalIds
         val classification = when {
             cullEligible -> AnimalClass.SELL_OR_CULL
             global != null && global >= KEEP_THRESHOLD && coverage >= MIN_COVERAGE &&
@@ -250,7 +234,36 @@ internal object AnimalScoring {
         )
     }
 
-    // ---------- Composantes ----------
+    /**
+     * COPILOT v2 (A2) — gestation vérifiée, jamais supposée :
+     *  1. statut physiologique PREGNANT saisi par l'éleveur → respect du fait enregistré ;
+     *  2. dernier diagnostic (par DATE) positif, aucun agnelage postérieur, EKD non dépassée
+     *     (+14 j de tolérance) — même logique que BreedingStrategyPlanner/RationAdvisor ;
+     *  3. à défaut de diagnostic : saillie la plus récente sans agnelage postérieur, dans la
+     *     fenêtre gestation de la race (+14 j) — même convention qu'ActionPlanner.
+     */
+    private fun isPregnant(a: Animal, ctx: ScoringContext): Boolean {
+        if (a.sex != Sex.FEMALE) return false
+        if (a.physiologicalStatus == PhysiologicalStatus.PREGNANT) return true
+        val today = ctx.today
+        val kindlings = ctx.kindlingsByMother[a.id].orEmpty()
+        val latest = ctx.pregnancyChecksByAnimal[a.id].orEmpty().maxByOrNull { it.checkDate }
+        if (latest != null) {
+            val kindledAfter = kindlings.any { !it.kindlingDate.isBefore(latest.checkDate) }
+            val positive = latest.result in setOf(PregnancyResult.SINGLE, PregnancyResult.DOUBLE, PregnancyResult.MULTIPLE)
+            if (!kindledAfter && positive) {
+                val ekd = latest.expectedKindlingDate
+                return ekd == null || !today.isAfter(ekd.plusDays(KINDLING_TOLERANCE_DAYS))
+            }
+            return false
+        }
+        val g = ctx.breedOfAnimal[a.id]?.let { ctx.gestationByBreed[it] }?.toLong() ?: DEFAULT_GESTATION_DAYS
+        val lastMating = ctx.matings.filter { it.eweId == a.id }.maxByOrNull { it.matingDate } ?: return false
+        val kindledAfterMating = kindlings.any { !it.kindlingDate.isBefore(lastMating.matingDate) }
+        if (kindledAfterMating) return false
+        val ekd = lastMating.expectedKindlingDate ?: lastMating.matingDate.plusDays(g)
+        return !today.isAfter(ekd.plusDays(KINDLING_TOLERANCE_DAYS))
+    }
 
     internal data class Component(
         val weightKey: String?, val score: Double?, val evidence: EvidenceLevel,
@@ -298,7 +311,6 @@ internal object AnimalScoring {
         if (cycles != null && cycles.exposed > 0) {
             val raw = cycles.lambed.toDouble() / cycles.exposed
             fertility = raw
-            // Régression bayésienne (prior = fertilité troupeau, k = 2) si petit échantillon.
             val prior = ctx.herdFertilityPrior
             val displayed = if (prior != null && cycles.exposed < 3) {
                 (cycles.lambed + 2.0 * prior) / (cycles.exposed + 2.0)
@@ -310,8 +322,6 @@ internal object AnimalScoring {
         if (kindlings.isNotEmpty()) {
             val prol = ReproductionMetrics.prolificacy(kindlings.sumOf { it.bornAliveCount }, kindlings.size).valueOrNull()
             if (prol != null) {
-                // Barème RELATIF à la race : ratio prolificité observée / prolificité raciale typique.
-                // Une Barbarine à 1,15 est dans sa norme ; une D'man à 1,4 est nettement en dessous.
                 val profile = BreedReference.match(ctx.breedNames[a.breedId]) ?: BreedReference.generic
                 val r = if (profile.prolificacy > 0.0) prol / profile.prolificacy else 1.0
                 val s = when {
@@ -349,7 +359,6 @@ internal object AnimalScoring {
         if (born == 0) return Component("maternal", null, EvidenceLevel.INSUFFICIENT, "gap_maternal")
         val lambs = kindlings.flatMap { ctx.lambsByKindling[it.id].orEmpty() }.filter { it.outcome == LambOutcome.LIVE }
         val parts = mutableListOf<Pair<Double, Double>>()
-        // Survie calculée SEULEMENT si des fiches agneaux existent (jamais 0 inventé).
         var survival: Double? = null
         if (lambs.isNotEmpty()) {
             val survived = lambs.count { l ->
@@ -359,7 +368,6 @@ internal object AnimalScoring {
             survival = survived.toDouble() / born
             parts += (survival * 100.0).coerceIn(0.0, 100.0) to 0.5
         }
-        // Poids de sevrage standardisé 90 j équivalent-femelle (comparaison équitable entre brebis).
         val adjusted = mutableListOf<Double>()
         val raw = mutableListOf<Double>()
         for (k in kindlings) {
@@ -381,7 +389,7 @@ internal object AnimalScoring {
                     val adg = (w - bw) / age
                     w + adg * (WEAN_ADJ_TARGET_DAYS - age)
                 } else {
-                    w * WEAN_ADJ_TARGET_DAYS / age // approximation proportionnelle documentée
+                    w * WEAN_ADJ_TARGET_DAYS / age
                 }
                 val sexFactor = when (l.sex) {
                     Sex.MALE -> 0.91
@@ -402,7 +410,6 @@ internal object AnimalScoring {
             }
             parts += s to 0.3
         }
-        // Proxy laitier : GMQ pré-sevrage des agneaux vs médiane troupeau.
         val lambGmq = lambs.mapNotNull { l ->
             val aid = l.animalId ?: return@mapNotNull null
             val w = ctx.weighingsByAnimal[aid].orEmpty()
@@ -444,7 +451,6 @@ internal object AnimalScoring {
         val diag = records.filter { !it.recordDate.isBefore(ctx.today.minusDays(365)) && !it.diagnosis.isNullOrBlank() }
             .groupingBy { it.diagnosis!!.trim().lowercase() }.eachCount()
         if (diag.values.any { it >= 2 }) score -= 20.0
-        // Parasitisme : pénalités seulement sur test récent (≤ 120 j) — un vieux test ne condamne pas.
         val lastCopro = copro.maxByOrNull { it.testDate }
         val coproFresh = lastCopro != null && !lastCopro.testDate.isBefore(ctx.today.minusDays(COPRO_FRESH_DAYS))
         val epg = if (coproFresh) lastCopro?.epg else null
@@ -477,9 +483,9 @@ internal object AnimalScoring {
 
     /**
      * Économie individuelle : transactions directes + 50 % des revenus de chaque descendant
-     * (par parent connu via la généalogie) − coût aliment attribué. Sans AUCUNE activité
-     * économique documentée, pas de score ni de signal (lacune honnête) : un coût aliment
-     * seul ne doit jamais condamner un reproducteur.
+     * (par parent connu via la généalogie — Y COMPRIS les descendants vendus, correctif A3)
+     * − coût aliment attribué. Sans AUCUNE activité économique documentée, pas de score ni de
+     * signal (lacune honnête) : un coût aliment seul ne doit jamais condamner un reproducteur.
      */
     private fun economicsComponent(a: Animal, ctx: ScoringContext): Component {
         val from = ctx.today.minusDays(365)
@@ -538,7 +544,6 @@ internal object AnimalScoring {
             ?: return Component("milk", null, EvidenceLevel.INSUFFICIENT, "gap_milk")
         val herd = ctx.herdMedianMilk
         val score = if (herd != null && herd > 0) (50.0 * (mean / herd)).coerceIn(0.0, 100.0) else 70.0
-        // Tendance : chute > 25 % entre les 7 derniers jours et les 30 précédents.
         val recent = records.filter { !it.recordDate.isBefore(ctx.today.minusDays(7)) }
         val previous = records.filter { it.recordDate.isBefore(ctx.today.minusDays(7)) }
         val rMean = ProductionMetrics.summarizeMilk(recent)?.averagePerRecordedDayLiters
@@ -547,7 +552,6 @@ internal object AnimalScoring {
         return Component("milk", score, EvidenceLevel.ESTIMATED, reliability = 0.7, litersPerDay = mean)
     }
 
-    /** Qualité de la mère (agnelles) : survie réelle des agneaux, uniquement si fiches agneaux. */
     private fun damComponent(a: Animal, ctx: ScoringContext): Component {
         val motherId = a.motherId ?: return Component("dam", null, EvidenceLevel.INSUFFICIENT, "gap_dam")
         val kindlings = ctx.kindlingsByMother[motherId].orEmpty()
@@ -596,7 +600,6 @@ internal class ScoringContext(
     val activeWithdrawalIds: Set<String>,
     val dependentLambs: Map<String, Boolean>,
     val damScores: Map<String, Double>,
-    // ---- Ajouts ----
     val milkEnabled: Boolean,
     val bcsByAnimal: Map<String, List<com.ovigest.core.domain.model.BodyConditionScore>>,
     val lateGestationIds: Set<String>,
@@ -605,6 +608,9 @@ internal class ScoringContext(
     val herdMedianLambGmq: Double?,
     val herdFertilityPrior: Double?,
     val feedCostByAnimal: Map<String, Double>,
+    // ---- LOT COPILOT v2 (défauts = tout appelant existant compile sans changement) ----
+    val gestationByBreed: Map<String, Int> = emptyMap(),
+    val breedOfAnimal: Map<String, String?> = emptyMap(),
 )
 
 internal fun median(values: List<Double>): Double? {

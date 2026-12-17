@@ -78,7 +78,9 @@ class DecisionViewModel @Inject constructor(
 
     private val withdrawals = day.flatMapLatest { d -> healthRepository.observeActiveWithdrawals(d) }
     private val vaccinesDue = day.flatMapLatest { d -> healthRepository.observeVaccinationsDue(d.plusDays(60)) }
-    private val checks = day.flatMapLatest { d -> reproductionRepository.observePregnancyChecksBetween(d.minusDays(420), d.plusDays(170)) }
+    // COPILOT v2 (A7) : fenêtre élargie à 730 j — le dernier diagnostic d'une brebis reste
+    // visible même ancien (la détection de gestation ne dépend plus d'une fenêtre courte).
+    private val checks = day.flatMapLatest { d -> reproductionRepository.observePregnancyChecksBetween(d.minusDays(730), d.plusDays(170)) }
 
     private data class Refs(
         val breeds: List<com.ovigest.core.domain.model.Breed>,
@@ -149,14 +151,15 @@ class DecisionViewModel @Inject constructor(
 
     private val econ = combine(economicsRepository.observeTransactions(), productionRepository.observeAllMilk()) { t, m -> EconData(t, m) }
 
-    // ---- LOT DECISION+ : plans/occurrences de l'Assistant tâches + emplacements (dédup, programme, stockage) ----
     private data class TaskData(
         val plans: List<com.ovigest.core.domain.model.TaskPlan>,
         val occurrences: List<com.ovigest.core.domain.model.TaskOccurrence>,
         val locations: List<com.ovigest.core.domain.model.FarmLocation>,
     )
 
-    private val occurrences = day.flatMapLatest { d -> taskAssistantRepository.observeOccurrences(d.minusDays(30), d.plusDays(7)) }
+    // COPILOT v2 (A7) : fenêtre de retards élargie à 90 j — les tâches oubliées depuis plus
+    // de 30 jours restent visibles dans « Retards » (objectif « ne rien oublier »).
+    private val occurrences = day.flatMapLatest { d -> taskAssistantRepository.observeOccurrences(d.minusDays(90), d.plusDays(7)) }
     private val tasks = combine(
         taskAssistantRepository.observePlans(), occurrences, flockRepository.observeLocations(),
     ) { p, o, l -> TaskData(p, o, l) }

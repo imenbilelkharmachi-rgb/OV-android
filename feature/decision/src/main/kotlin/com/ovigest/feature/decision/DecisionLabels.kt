@@ -69,7 +69,6 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     ActionKind.DATA_PEDIGREE -> ActionTexts(R.string.dec_dpedigree_t, R.string.dec_dpedigree_w, R.string.dec_dpedigree_b, R.string.dec_dpedigree_r)
     ActionKind.DATA_REPRO -> ActionTexts(R.string.dec_drepro_t, R.string.dec_drepro_w, R.string.dec_drepro_b, R.string.dec_drepro_r)
     ActionKind.DATA_ECON -> ActionTexts(R.string.dec_decon_t, R.string.dec_decon_w, R.string.dec_decon_b, R.string.dec_decon_r)
-    // ---- LOT DECISION+ ----
     ActionKind.STOCK_ORDER -> ActionTexts(R.string.decplus_order_t, R.string.decplus_order_w, R.string.decplus_order_b, R.string.decplus_order_r)
     ActionKind.STOCK_OVERSTOCK -> ActionTexts(R.string.decplus_overstock_t, R.string.decplus_overstock_w, R.string.decplus_overstock_b, R.string.decplus_overstock_r)
     ActionKind.STORAGE_CHECK -> ActionTexts(R.string.decplus_storage_t, R.string.decplus_storage_w, R.string.decplus_storage_b, R.string.decplus_storage_r)
@@ -80,6 +79,9 @@ internal fun ActionKind.texts(): ActionTexts = when (this) {
     ActionKind.DATA_FEED_ANALYSIS -> ActionTexts(R.string.decplus_danalysis_t, R.string.decplus_danalysis_w, R.string.decplus_danalysis_b, R.string.decplus_danalysis_r)
     ActionKind.DATA_STOCK_USAGE -> ActionTexts(R.string.decplus_dusage_t, R.string.decplus_dusage_w, R.string.decplus_dusage_b, R.string.decplus_dusage_r)
     ActionKind.DATA_EXPIRY -> ActionTexts(R.string.decplus_dexpiry_t, R.string.decplus_dexpiry_w, R.string.decplus_dexpiry_b, R.string.decplus_dexpiry_r)
+    // ---- LOT COPILOT v2 ----
+    ActionKind.DATA_ANOMALY -> ActionTexts(R.string.decv2_anomaly_t, R.string.decv2_anomaly_w, R.string.decv2_anomaly_b, R.string.decv2_anomaly_r)
+    ActionKind.RATION_COST_SWAP -> ActionTexts(R.string.decv2_swap_t, R.string.decv2_swap_w, R.string.decv2_swap_b, R.string.decv2_swap_r)
 }
 
 @StringRes internal fun DecisionHorizon.label(): Int = when (this) {
@@ -203,8 +205,6 @@ internal fun DecisionDomain.target(): DecisionTarget = when (this) {
     DecisionDomain.MANAGEMENT -> DecisionTarget.FLOCK
     DecisionDomain.DATA -> DecisionTarget.FLOCK
 }
-
-// ================= LOT DECISION+ : libellés =================
 
 @StringRes internal fun MaterialKind.label(): Int = when (this) {
     MaterialKind.WEIGHING_SCALE -> R.string.decplus_mat_scale

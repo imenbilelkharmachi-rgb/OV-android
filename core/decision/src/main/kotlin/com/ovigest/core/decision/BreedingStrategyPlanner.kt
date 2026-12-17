@@ -27,6 +27,9 @@ import kotlin.math.ceil
  *  - rotation : même seuil de domination paternelle que ActionPlanner (60 % des agnelages
  *    récents), calculé via HerdGenetics.herdSummary (réutilisé).
  *
+ * LOT COPILOT v2 : classement multicritère des béliers (sireEvaluations) + candidates de
+ * renouvellement « à confirmer » (watchCandidateIds) pour les petits troupeaux.
+ *
  * Échantillons minimaux : ≥ 3 sélectionnés et ≥ 5 population, sinon AUCUNE projection
  * (lacune honnête). Les brebis gestantes et candidates à la réforme sont exclues du plan.
  */
@@ -44,6 +47,8 @@ internal object BreedingStrategyPlanner {
     const val MIN_SELECTED = 3
     const val MIN_POPULATION = 5
     const val MAX_ASSIGNMENTS = 40
+    const val WATCH_CANDIDATE_MIN_SCORE = 55.0
+    const val SIRE_KEEP_COMPONENT_MIN = 60.0
 
     fun plan(
         input: DecisionInput,
@@ -103,6 +108,60 @@ internal object BreedingStrategyPlanner {
             weaningWeightGain(eweIds, evals, ctx),
         )
 
+        // ---- COPILOT v2 : classement multicritère des béliers + candidates « à confirmer » ----
+        val usageBySire = summary.sireUsage.associateBy { it.sireId }
+        val sireEvals = rams.mapNotNull { ram ->
+            val e = evalById[ram.id] ?: return@mapNotNull null
+            val matingIds = ctx.matings.filter { it.ramId == ram.id }.map { it.id }.toSet()
+            val ramChecks = ctx.pregnancyChecks.filter { it.matingId in matingIds }
+            val pos = ramChecks.count { it.result in setOf(PregnancyResult.SINGLE, PregnancyResult.DOUBLE, PregnancyResult.MULTIPLE) }
+            val neg = ramChecks.count { it.result == PregnancyResult.NEGATIVE }
+            val children = ctx.offspringIds[ram.id].orEmpty()
+            val childGmq = children.mapNotNull { id ->
+                val w = ctx.weighingsByAnimal[id].orEmpty()
+                if (w.size >= 2) GrowthMetrics.summarize(w.map { it.toWeightPoint() }).recentGmqKgPerDay else null
+            }
+            val mateF = openEweIds.mapNotNull { eweId ->
+                val entry = matingPlan.entries.firstOrNull { it.eweId == eweId && it.sireId == ram.id }
+                entry?.offspringInbreeding
+            }
+            val growthScore = e.components.firstOrNull { it.key == "growth" }?.score
+            val healthScore = e.components.firstOrNull { it.key == "health" }?.score
+            val usage = usageBySire[ram.id]?.share?.times(100.0)
+            val key = when {
+                usage != null && usage > SIRE_ROTATION_SHARE * 100.0 -> "sire_rotate"
+                growthScore != null && healthScore != null &&
+                    growthScore >= SIRE_KEEP_COMPONENT_MIN && healthScore >= SIRE_KEEP_COMPONENT_MIN &&
+                    (e.globalScore ?: 0.0) >= AnimalScoring.KEEP_THRESHOLD -> "sire_keep"
+                else -> "sire_watch"
+            }
+            SireEvaluation(
+                ramId = ram.id, code = e.code, ageDays = e.ageDays, globalScore = e.globalScore,
+                fertilityPercent = if (pos + neg > 0) pos.toDouble() / (pos + neg) * 100.0 else null,
+                fertilitySample = pos + neg,
+                offspringCount = children.size,
+                offspringMeanGmqKgPerDay = childGmq.takeIf { it.isNotEmpty() }?.average(),
+                herdMedianGmqKgPerDay = ctx.herdMedianGmq,
+                meanMateInbreedingPercent = mateF.takeIf { it.isNotEmpty() }?.average()?.times(100.0),
+                usageSharePercent = usage,
+                recommendationKey = key,
+                dataGapKeys = buildList {
+                    if (pos + neg < 5) add("gap_sire_fertility")
+                    if (childGmq.isEmpty()) add("gap_growth")
+                },
+                evidence = EvidenceLevel.ESTIMATED,
+            )
+        }.sortedWith(compareByDescending<SireEvaluation> { it.globalScore ?: -1.0 }.thenBy { it.code })
+
+        val watchCandidates = evals
+            .filter {
+                it.category == AnimalCategory.EWE_LAMB && it.classification == AnimalClass.WATCH &&
+                    (it.globalScore ?: 0.0) >= WATCH_CANDIDATE_MIN_SCORE
+            }
+            .sortedByDescending { it.globalScore ?: 0.0 }
+            .take(10)
+            .map { it.animalId }
+
         val gaps = buildList {
             if (rams.isEmpty() && openEweIds.isNotEmpty()) add("gap_ram")
             if (capacityNeeded != null && rams.size < capacityNeeded) add("gap_ram_capacity")
@@ -117,11 +176,11 @@ internal object BreedingStrategyPlanner {
             ramCapacityNeeded = capacityNeeded, ramCapacityPerRam = RAM_CAPACITY,
             sireRotationDue = topShare != null && topShare > SIRE_ROTATION_SHARE,
             topSireSharePercent = topShare?.times(100.0),
+            sireEvaluations = sireEvals,
+            watchCandidateIds = watchCandidates,
             dataGapKeys = gaps.distinct(), evidence = EvidenceLevel.ESTIMATED,
         )
     }
-
-    // ---------- Différentiels de sélection ----------
 
     private fun gmqGain(evals: List<AnimalEvaluation>, candidateIds: List<String>, ctx: ScoringContext): GeneticGainProjection? {
         val youngIds = evals.filter { it.ageDays != null && it.ageDays!! < 365 }.map { it.animalId }.toSet()

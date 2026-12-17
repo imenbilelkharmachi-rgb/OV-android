@@ -11,6 +11,7 @@ import com.ovigest.core.zootech.DashboardIntelligence
 import com.ovigest.core.zootech.EconomicsMetrics
 import com.ovigest.core.zootech.GeneticsMetrics
 import com.ovigest.core.zootech.GrowthMetrics
+import com.ovigest.core.zootech.HerdGenetics
 import com.ovigest.core.zootech.MortalityMetrics
 import com.ovigest.core.zootech.PedigreeAnimal
 import com.ovigest.core.zootech.ProductionMetrics
@@ -39,7 +40,8 @@ object DecisionEngine {
         val lambs = input.lambs.filter { it.deletedAt == null }
         val lambsByKindling = lambs.groupBy { it.kindlingId }
         val matings = input.matings.filter { it.deletedAt == null }
-        val checks = input.pregnancyChecks.filter { it.deletedAt == null }
+        // COPILOT v2 : diagnostics TRIÉS par date (le drapeau gestation ne dépend plus de l'ordre d'arrivée).
+        val checks = input.pregnancyChecks.filter { it.deletedAt == null }.sortedBy { it.checkDate }
         val treatments = input.treatments.filter { it.deletedAt == null }
         val records = input.healthRecords.filter { it.deletedAt == null }
         val copro = input.coprology.filter { it.deletedAt == null }
@@ -71,9 +73,26 @@ object DecisionEngine {
                 kindlingDates[l.kindlingId]?.let { ChronoUnit.DAYS.between(it, today) < 60 } == true
         }.mapNotNull { l -> kindlings.firstOrNull { it.id == l.kindlingId }?.motherId }.toSet()
 
-        val offspring = alive.flatMap { a ->
-            listOfNotNull(a.motherId?.let { it to a.id }, a.fatherId?.let { it to a.id })
-        }.groupBy({ it.first }, { it.second })
+        // COPILOT v2 (correctif A3) : descendance construite depuis la GÉNÉALOGIE COMPLÈTE
+        // (PedigreeLink inclut les animaux sortis/vendus) — les revenus d'un agneau vendu
+        // restent attribués à 50 % à chaque parent connu. Complétée par les fiches vivantes
+        // pour les lignées non encore projetées dans pedigree.
+        val offspring = buildMap<String, MutableList<String>> {
+            input.pedigree.forEach { link ->
+                link.motherId?.let { getOrPut(it) { mutableListOf() }.add(link.id) }
+                link.fatherId?.let { getOrPut(it) { mutableListOf() }.add(link.id) }
+            }
+            alive.forEach { a ->
+                a.motherId?.let { mother ->
+                    val list = getOrPut(mother) { mutableListOf() }
+                    if (a.id !in list) list.add(a.id)
+                }
+                a.fatherId?.let { father ->
+                    val list = getOrPut(father) { mutableListOf() }
+                    if (a.id !in list) list.add(a.id)
+                }
+            }
+        }
 
         val damScores = kindlingsByMother.keys.mapNotNull { motherId ->
             val ks = kindlingsByMother[motherId].orEmpty()
@@ -86,7 +105,6 @@ object DecisionEngine {
             motherId to (survived.toDouble() / born * 100.0)
         }.toMap()
 
-        // ---- NEC : index + fin de gestation (convention module Croissance : ≤ 42 j) ----
         val bcsByAnimal = input.bcsScores.filter { it.deletedAt == null }.groupBy { it.animalId }
         val lateGestationIds = checks.filter { c ->
             val ekd = c.expectedKindlingDate
@@ -94,7 +112,6 @@ object DecisionEngine {
                 !ekd.isBefore(today) && !ekd.isAfter(today.plusDays(42))
         }.map { it.animalId }.toSet()
 
-        // ---- Lait ----
         val milkByAnimal = input.milkRecords.filter { it.deletedAt == null }.groupBy { it.animalId }
         val herdMedianMilk = if (input.milkEnabled) median(
             milkByAnimal.values.mapNotNull { recs ->
@@ -102,19 +119,16 @@ object DecisionEngine {
             },
         ) else null
 
-        // ---- GMQ pré-sevrage médian (proxy lait maternel) ----
         val herdMedianLambGmq = median(lambs.mapNotNull { l ->
             val aid = l.animalId ?: return@mapNotNull null
             val w = weighingsByAnimal[aid].orEmpty()
             if (w.size >= 2) GrowthMetrics.summarize(w.map { it.toWeightPoint() }).overallGmqKgPerDay else null
         })
 
-        // ---- Prior de fertilité troupeau (fraction) ----
         val cyclesForPrior = eweCycles.values.filter { it.exposed > 0 }
         val herdFertilityPrior = if (cyclesForPrior.isNotEmpty())
             cyclesForPrior.sumOf { it.lambed }.toDouble() / cyclesForPrior.sumOf { it.exposed } else null
 
-        // ---- Coût aliment attribué par tête (ESTIMATED) ----
         val feedCostByAnimal = attributeFeedCost(input, alive, today)
 
         val ctx = ScoringContext(
@@ -134,28 +148,27 @@ object DecisionEngine {
             milkEnabled = input.milkEnabled, bcsByAnimal = bcsByAnimal, lateGestationIds = lateGestationIds,
             milkByAnimal = milkByAnimal, herdMedianMilk = herdMedianMilk, herdMedianLambGmq = herdMedianLambGmq,
             herdFertilityPrior = herdFertilityPrior, feedCostByAnimal = feedCostByAnimal,
+            gestationByBreed = gestationByBreed, breedOfAnimal = alive.associate { it.id to it.breedId },
         )
 
         val evaluations = alive.map { AnimalScoring.evaluate(it, ctx) }
             .sortedWith(compareByDescending<AnimalEvaluation> { it.globalScore ?: -1.0 }.thenBy { it.code })
         val baseRecommendations = ActionPlanner.plan(input, evaluations, ctx)
 
-        // ---- LOT DECISION+ : rations par groupe, plan alimentaire, programme & routines ----
         val groupRations = RationAdvisor.advise(input, alive, lateGestationIds)
         val feedPlan = FeedInventoryPlanner.plan(input, groupRations)
         val extraRecommendations =
-            FeedInventoryPlanner.recommendations(input, feedPlan) + RationAdvisor.recommendations(input, groupRations)
-        // COPILOT A2/A3 : cohérence AVANT organisation (programme et actions restent alignés).
-        val coherent = coherence(input, alive, baseRecommendations + extraRecommendations, ctx)
+            FeedInventoryPlanner.recommendations(input, feedPlan) + RationAdvisor.recommendations(input, groupRations) +
+                anomalyRecommendation(input, alive)
+        // COPILOT A2/A3 + v2 : cohérence AVANT organisation (programme et actions restent alignés).
+        val coherent = coherence(input, alive, baseRecommendations + extraRecommendations, ctx, evaluations, feedPlan)
         val organized = TaskProgramPlanner.organize(input, coherent)
 
-        // ---- LOT DECISION COPILOT : scénarios économiques, stratégie génétique, prévisions 90 j ----
         val market = ScenarioPlanner.marketPrice(input)
         val scenarios = ScenarioPlanner.plan(input, alive, evaluations, ctx, groupRations, market)
         val strategy = BreedingStrategyPlanner.plan(input, alive, evaluations, ctx)
         val forecast = ForecastPlanner.plan(input, alive, feedPlan)
 
-        // ---- KPIs ----
         val cycles = eweCycles.values.filter { it.exposed > 0 }
         val exposedEwes = cycles.size
         val fertility = if (cycles.isNotEmpty())
@@ -239,25 +252,74 @@ object DecisionEngine {
     }
 
     /**
-     * COPILOT — passe de cohérence (anti-contradictions / anti-redondances, A2/A3) :
+     * COPILOT v2 (correctif A9) — anomalies de données, action de correction unique et ciblée.
+     * Détections LOCALES au module (mêmes règles documentées que DashboardIntelligence, pas de
+     * dépendance à son IntelligenceInput) + audit de généalogie HerdGenetics RÉUTILISÉ.
+     * Une seule recommandation agrégée ; le premier animal fautif porte le raccourci de saisie.
+     */
+    private fun anomalyRecommendation(
+        input: DecisionInput,
+        alive: List<com.ovigest.core.domain.model.Animal>,
+    ): List<Recommendation> {
+        val today = input.today
+        val futureBirths = alive.filter { it.birthDate?.isAfter(today) == true }.map { it.id }
+        val kindlingDates = input.kindlings.filter { it.deletedAt == null }.associate { it.id to it.kindlingDate }
+        val deathBeforeBirth = input.lambs.filter { l ->
+            l.deletedAt == null && l.deathDate != null &&
+                kindlingDates[l.kindlingId]?.let { l.deathDate!!.isBefore(it) } == true
+        }.mapNotNull { it.animalId }
+        val pedigreeMap = input.pedigree.associate { it.id to PedigreeAnimal(it.id, it.fatherId, it.motherId) }
+        val pedigreeIssues = HerdGenetics.audit(pedigreeMap, alive).map { it.animalId }
+        val ids = (futureBirths + deathBeforeBirth + pedigreeIssues).distinct()
+        if (ids.isEmpty()) return emptyList()
+        return listOf(
+            Recommendation(
+                ActionKind.DATA_ANOMALY, DecisionHorizon.SHORT_TERM, DecisionPriority.HIGH, DecisionDomain.DATA,
+                animalIds = ids, evidence = EvidenceLevel.ESTABLISHED,
+                sourceIds = listOf(DecisionSourceIds.FAO, DecisionSourceIds.ILRI),
+                params = mapOf("count" to ids.size.toString()),
+            ),
+        )
+    }
+
+    /**
+     * COPILOT — passe de cohérence (anti-contradictions / anti-redondances, A2/A3 + v2 A5/A6) :
      *  - DATA_WEIGHING retiré si WEIGHING_STALE couvre déjà la même demande (une seule action) ;
      *  - COMMERCIAL_READY : jamais d'animal sous délai d'attente ou quarantaine ACTIVE
-     *    (sécurité alimentaire — la recommandation « vendre » ne contredit plus « ne pas vendre ») ;
-     *    effectif et échéance recalculés sur les animaux restants via le moteur zootech existant.
+     *    (sécurité alimentaire), ni d'animal SELL_OR_CULL (déjà couvert par CULL_REVIEW +
+     *    scénario de réforme : « engraisser » et « réformer » ne se contredisent plus) ;
+     *    effectif et échéance recalculés sur les animaux restants via le moteur zootech existant ;
+     *  - STOCK_RUNOUT retiré pour les stocks d'un aliment qui a déjà une COMMANDE chiffrée
+     *    (STOCK_ORDER : quantité + date + coût) — une seule action « acheter » par aliment ;
+     *  - LOW_STOCK : effectif recalculé hors aliments déjà commandés ; supprimée si vide.
      */
     private fun coherence(
         input: DecisionInput,
         alive: List<com.ovigest.core.domain.model.Animal>,
         recs: List<Recommendation>,
         ctx: ScoringContext,
+        evals: List<AnimalEvaluation>,
+        feedPlan: FeedPlan,
     ): List<Recommendation> {
         val hasStaleWeighing = recs.any { it.kind == ActionKind.WEIGHING_STALE }
         val blocked = ctx.activeQuarantineIds + ctx.activeWithdrawalIds
+        val cullIds = evals.filter { it.classification == AnimalClass.SELL_OR_CULL }.map { it.animalId }.toSet()
+        val orderedFeedIds = recs.filter { it.kind == ActionKind.STOCK_ORDER }.mapNotNull { it.lotId }.toSet()
+        val orderedStockIds = feedPlan.stocks.filter { it.feedstuffId in orderedFeedIds }.flatMap { it.stockIds }.toSet()
         return recs.mapNotNull { rec ->
             when {
                 rec.kind == ActionKind.DATA_WEIGHING && hasStaleWeighing -> null
-                rec.kind == ActionKind.COMMERCIAL_READY && rec.animalIds.any { it in blocked } -> {
-                    val ids = rec.animalIds.filterNot { it in blocked }
+                rec.kind == ActionKind.STOCK_RUNOUT && rec.lotId != null && rec.lotId in orderedStockIds -> null
+                rec.kind == ActionKind.LOW_STOCK && orderedFeedIds.isNotEmpty() -> {
+                    val remaining = input.stocks.filter {
+                        it.deletedAt == null && it.id in input.lowStockIds &&
+                            it.feedstuffId !in orderedFeedIds
+                    }
+                    if (remaining.isEmpty()) null
+                    else rec.copy(params = rec.params + ("count" to remaining.size.toString()))
+                }
+                rec.kind == ActionKind.COMMERCIAL_READY && rec.animalIds.any { it in blocked || it in cullIds } -> {
+                    val ids = rec.animalIds.filterNot { it in blocked || it in cullIds }
                     if (ids.isEmpty()) null
                     else {
                         val pipeline = DashboardIntelligence.commercialPipeline(

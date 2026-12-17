@@ -88,12 +88,15 @@ internal object ActionPlanner {
             sourceIds = listOf(DecisionSourceIds.INRA, DecisionSourceIds.BCS_OSU), params = mapOf("count" to bcsStale.size.toString()))
 
         // ── Parasitisme ciblé (OPG / FAMACHA) ──
+        // COPILOT v2 (A4) : test FRAIS uniquement (≤ COPRO_FRESH_DAYS, même convention que le
+        // scoring — Kaplan 2012 : ne pas traiter sur un diagnostic périmé ; résistance).
         val parasiteAnimals = input.coprology.filter { it.deletedAt == null && it.animalId in aliveIds }
             .groupBy { it.animalId }
             .mapNotNull { (id, tests) ->
-                val last = tests.maxByOrNull { it.testDate }
-                val epg = last?.epg
-                val fam = last?.famachaScore
+                val last = tests.maxByOrNull { it.testDate } ?: return@mapNotNull null
+                if (last.testDate.isBefore(today.minusDays(AnimalScoring.COPRO_FRESH_DAYS))) return@mapNotNull null
+                val epg = last.epg
+                val fam = last.famachaScore
                 if ((epg != null && epg >= AnimalScoring.HIGH_EPG) || (fam != null && fam >= AnimalScoring.HIGH_FAMACHA)) id else null
             }
         if (parasiteAnimals.size >= 3) out += Recommendation(ActionKind.PARASITE_CLUSTER, DecisionHorizon.IMMEDIATE, DecisionPriority.HIGH, DecisionDomain.HEALTH,
@@ -127,7 +130,6 @@ internal object ActionPlanner {
         if (dueV.isNotEmpty()) out += Recommendation(ActionKind.VACCINE_DUE, DecisionHorizon.SHORT_TERM, DecisionPriority.MEDIUM, DecisionDomain.HEALTH,
             animalIds = dueV.map { it.animalId }.distinct(), dueDate = dueV.mapNotNull { it.nextDueDate }.minOrNull(),
             evidence = EvidenceLevel.ESTABLISHED, sourceIds = listOf(DecisionSourceIds.WOAH, DecisionSourceIds.PUGH), params = mapOf("count" to dueV.size.toString()))
-        // Fenêtre 30–60 j (vaccinesDue déjà chargé, enfin exploité) → moyen terme.
         val midV = input.vaccinesDue.filter { v -> val due = v.nextDueDate ?: return@filter false; due.isAfter(today.plusDays(30)) && !due.isAfter(today.plusDays(60)) && v.animalId in aliveIds }
         if (midV.isNotEmpty()) out += Recommendation(ActionKind.VACCINE_DUE, DecisionHorizon.MEDIUM_TERM, DecisionPriority.LOW, DecisionDomain.HEALTH,
             animalIds = midV.map { it.animalId }.distinct(), dueDate = midV.mapNotNull { it.nextDueDate }.minOrNull(),
@@ -147,7 +149,6 @@ internal object ActionPlanner {
                 sourceIds = listOf(DecisionSourceIds.INRA, DecisionSourceIds.PUGH, DecisionSourceIds.FAO),
                 params = mapOf("count" to upcoming.size.toString(), "days" to days.toString()))
         }
-        // Agnelage ESTIMÉ depuis saillie sans diagnostic.
         val checkedIds = input.pregnancyChecks.filter { it.deletedAt == null }.map { it.animalId }.toSet()
         val gestationByBreed = input.breeds.associate { it.id to it.gestationLengthDays }
         val breedOf = alive.associate { it.id to it.breedId }
@@ -312,7 +313,6 @@ internal object ActionPlanner {
             out += Recommendation(ActionKind.SIRE_ROTATION, DecisionHorizon.LONG_TERM, DecisionPriority.MEDIUM, DecisionDomain.GENETICS,
                 evidence = EvidenceLevel.ESTABLISHED, sourceIds = listOf(DecisionSourceIds.FAO, DecisionSourceIds.SAFARI, DecisionSourceIds.MASSEY), params = mapOf("value" to fmt1(meanF)))
 
-        // Plan d'accouplement anti-consanguinité (HerdGenetics réutilisé, aucun doublon).
         val openEwes = alive.filter { it.sex == Sex.FEMALE && it.category == AnimalCategory.BREEDING_EWE && it.physiologicalStatus != PhysiologicalStatus.PREGNANT }.map { it.id }
         val activeRams = alive.filter { it.category == AnimalCategory.RAM && it.sex == Sex.MALE }.map { it.id }
         if (openEwes.isNotEmpty() && activeRams.isNotEmpty()) {
@@ -330,14 +330,12 @@ internal object ActionPlanner {
                 evidence = EvidenceLevel.ESTABLISHED, sourceIds = listOf(DecisionSourceIds.FAO, DecisionSourceIds.SAFARI, DecisionSourceIds.MASSEY), params = mapOf("value" to fmt1(agedPct)))
         }
 
-        // Sélection des agnelles de renouvellement (meilleures mères + score KEEP).
         val candidates = evals.filter { it.category == AnimalCategory.EWE_LAMB && it.classification == AnimalClass.KEEP }
             .sortedByDescending { it.globalScore ?: 0.0 }.take(10)
         if (candidates.isNotEmpty()) out += Recommendation(ActionKind.REPLACEMENT_SELECTION, DecisionHorizon.LONG_TERM, DecisionPriority.LOW, DecisionDomain.GENETICS,
             animalIds = candidates.map { it.animalId }, evidence = EvidenceLevel.ESTIMATED,
             sourceIds = listOf(DecisionSourceIds.FAO, DecisionSourceIds.SAFARI, DecisionSourceIds.MASSEY), params = mapOf("count" to candidates.size.toString()))
 
-        // Proposition de réforme à statuquer (décision finale à l'éleveur).
         val culls = evals.filter { it.classification == AnimalClass.SELL_OR_CULL }
         if (culls.isNotEmpty()) out += Recommendation(ActionKind.CULL_REVIEW, DecisionHorizon.MEDIUM_TERM, DecisionPriority.MEDIUM, DecisionDomain.MANAGEMENT,
             animalIds = culls.map { it.animalId }, evidence = EvidenceLevel.ESTABLISHED,

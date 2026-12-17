@@ -2,21 +2,22 @@ package com.ovigest.core.decision
 
 import com.ovigest.core.domain.model.PregnancyResult
 import com.ovigest.core.domain.model.TaskDomain
-import com.ovigest.core.domain.model.TaskStatus
 import java.time.LocalDate
 
 /**
  * LOT DECISION+ — programme quotidien/hebdomadaire, routines et déduplication (pur, JVM).
  *
- * - Matériel : table exhaustive ActionKind → matériel nécessaire (libellés traduits côté feature).
- * - Déduplication : une recommandation dont l'action correspond à une clé du catalogue de
- *   l'Assistant tâches (contrat de clés existant, AUCUNE duplication de catalogue) déjà couverte
- *   par un plan ACTIF est marquée alreadyPlanned et retirée du programme (l'occurrence suffit).
- * - Programme : retards (occurrences ouvertes en retard + recommandations échues), aujourd'hui
- *   (actions IMMÉDIATES + échéances du jour + occurrences du jour), semaine (J+1 à J+7).
- * - Routines : quotidien/hebdo/mensuel/trimestriel/semestriel/annuel/saisonnier, marquées
- *   « planifiées » si un plan actif porte la clé ; saisonnières actives seulement si un
- *   agnelage réel/estimé tombe dans les 60 jours.
+ * LOT COPILOT v2 :
+ *  - A1 : toute recommandation COURT TERME sans échéance est programmée AUJOURD'HUI
+ *    (« à faire dès que possible ») — plus aucune action prioritaire invisible du programme ;
+ *  - A8 : les occurrences portent planId/occurrenceId → ouverture directe de l'exécution
+ *    côté UI (navigation à câbler au lot suivant) ;
+ *  - charge de travail : champs réservés (null tant que la source n'est pas vérifiée —
+ *    aucune donnée inventée, aucun champ TaskPlan supposé) ;
+ *  - matériel des nouveaux ActionKind (DATA_ANOMALY, RATION_COST_SWAP).
+ *
+ * Déduplication INCHANGÉE : une recommandation couverte par un plan ACTIF du catalogue
+ * Assistant est marquée alreadyPlanned et retirée du programme (l'occurrence suffit).
  */
 internal object TaskProgramPlanner {
 
@@ -55,6 +56,7 @@ internal object TaskProgramPlanner {
                 taskTitle = plan?.titleOverride, taskDomain = plan?.domain?.let { mapDomain(it) },
                 taskStatusKey = if (occ.isOverdue(today)) "overdue" else occ.status.name.lowercase(),
                 overdue = occ.isOverdue(today),
+                planId = occ.planId, occurrenceId = occ.id,
             )
             when {
                 occ.isOverdue(today) -> overdue += item
@@ -74,6 +76,9 @@ internal object TaskProgramPlanner {
                 rec.dueDate != null && rec.dueDate!!.isBefore(today) -> overdue += item
                 rec.dueDate == today -> todayItems += item
                 rec.dueDate != null && !rec.dueDate!!.isAfter(weekEnd) -> week += item
+                // COPILOT v2 (A1) : court terme sans échéance = à faire dès aujourd'hui.
+                rec.dueDate == null && rec.horizon == DecisionHorizon.SHORT_TERM ->
+                    todayItems += item.copy(date = today)
             }
         }
         val itemOrder = compareBy<ProgramItem>({ it.date }, { it.recommendation?.priority?.ordinal ?: 99 }, { it.id })
@@ -81,9 +86,10 @@ internal object TaskProgramPlanner {
             overdue = overdue.sortedWith(itemOrder),
             today = todayItems.sortedWith(itemOrder),
             week = week.sortedWith(itemOrder),
+            todayEstimatedMinutes = todayItems.mapNotNull { it.estimatedMinutes }.takeIf { it.isNotEmpty() }?.sum(),
+            weekEstimatedMinutes = week.mapNotNull { it.estimatedMinutes }.takeIf { it.isNotEmpty() }?.sum(),
         )
 
-        // Routines saisonnières : agnelage confirmé ou estimé ≤ 60 j.
         val gestationByBreed = input.breeds.associate { it.id to it.gestationLengthDays }
         val breedOf = input.animals.associate { it.id to it.breedId }
         val checkedIds = input.pregnancyChecks.filter { it.deletedAt == null }.map { it.animalId }.toSet()
@@ -127,7 +133,7 @@ internal object TaskProgramPlanner {
         ActionKind.VACCINE_OVERDUE, ActionKind.VACCINE_DUE, ActionKind.PRE_LAMBING_VACCINE -> "health_vaccine"
         ActionKind.PARASITE_WATCH, ActionKind.PARASITE_CLUSTER -> "health_deworm"
         ActionKind.LOW_STOCK, ActionKind.STOCK_RUNOUT, ActionKind.STOCK_ORDER, ActionKind.DATA_STOCK_USAGE -> "nutrition_stock"
-        ActionKind.RATION_IMBALANCE, ActionKind.RATION_TRANSITION -> "nutrition_ration"
+        ActionKind.RATION_IMBALANCE, ActionKind.RATION_TRANSITION, ActionKind.RATION_COST_SWAP -> "nutrition_ration"
         ActionKind.KINDLING_SOON, ActionKind.KINDLING_ESTIMATED -> "lambing_prep"
         ActionKind.WITHDRAWAL_ACTIVE -> "health_withdrawal_end"
         ActionKind.QUARANTINE_OVERDUE -> "health_quarantine_release"
@@ -203,5 +209,8 @@ internal object TaskProgramPlanner {
         ActionKind.WATER_SUPPLY -> listOf(MaterialKind.WATER_TROUGH, MaterialKind.SHADE)
         ActionKind.DATA_FEED_PRICES, ActionKind.DATA_EXPIRY -> listOf(MaterialKind.RECORDS)
         ActionKind.DATA_FEED_ANALYSIS, ActionKind.DATA_STOCK_USAGE -> listOf(MaterialKind.FEED_SCALE, MaterialKind.RECORDS)
+        // ---- LOT COPILOT v2 ----
+        ActionKind.DATA_ANOMALY -> listOf(MaterialKind.RECORDS, MaterialKind.EAR_TAG)
+        ActionKind.RATION_COST_SWAP -> listOf(MaterialKind.FEED_SCALE, MaterialKind.RECORDS)
     }
 }

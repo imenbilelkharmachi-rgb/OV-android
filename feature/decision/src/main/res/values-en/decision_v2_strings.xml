@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="decv2_anomaly_t">Fix inconsistent records</string>
+    <string name="decv2_anomaly_w">Impossible records were detected (future birth, death before birth, cyclic pedigree). They distort scores, inbreeding and forecasts.</string>
+    <string name="decv2_anomaly_b">Reliable analyses and sound decisions: each corrected record immediately improves recommendations.</string>
+    <string name="decv2_anomaly_r">Until these anomalies are fixed, genetic and growth indicators may be wrong.</string>
+    <string name="decv2_swap_t">Swap to a cheaper feed</string>
+    <string name="decv2_swap_w">A feed in stock provides the same energy (DM basis) and equivalent protein (±3 points) at least 20% cheaper.</string>
+    <string name="decv2_swap_b">Quantified daily saving without unbalancing the ration; available stock covers the swap.</string>
+    <string name="decv2_swap_r">Iso-energy estimate: check palatability and run a 10–14 day transition. The full optimizer remains in the Nutrition module.</string>
+</resources>

@@ -5,6 +5,7 @@ import com.ovigest.core.domain.model.FeedCategory
 import com.ovigest.core.domain.model.LocationKind
 import com.ovigest.core.zootech.DashboardIntelligence
 import java.time.LocalDate
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -20,6 +21,10 @@ import kotlin.math.floor
  *    et conditions de stockage NON enregistrées par l'app → lacunes honnêtes, jamais inventées ;
  *  - comparaison des aliments : coût/MJ EM et coût/kg PB (null si prix inconnu) ;
  *  - eau du troupeau = somme des besoins de groupe (facteur chaleur saisonnier).
+ *
+ * LOT COPILOT v2 : substitutions iso-énergie moins coûteuses (heuristique bornée, ESTIMATED),
+ * chiffrées en économie/jour, avec garde-fous rumen/protéines/stock. Ce n'est PAS une
+ * formulation : l'optimiseur simplexe exact reste dans le module Nutrition.
  */
 internal object FeedInventoryPlanner {
 
@@ -30,6 +35,12 @@ internal object FeedInventoryPlanner {
     const val RUNOUT_DAYS = 7.0
     const val ORDER_WINDOW_DAYS = 14.0
     const val MIN_ORDER_KG = 1.0
+
+    // ---- LOT COPILOT v2 : substitution iso-énergie (heuristique bornée, ESTIMATED) ----
+    const val SWAP_MIN_SAVING_SHARE = 0.20
+    const val SWAP_MAX_CP_DELTA = 3.0
+    const val SWAP_STOCK_GUARD_DAYS = 7.0
+    const val SWAP_MAX_PER_GROUP = 2
 
     fun plan(input: DecisionInput, groups: List<GroupRationAdvice>): FeedPlan {
         val today = input.today
@@ -112,7 +123,6 @@ internal object FeedInventoryPlanner {
             )
         }.sortedWith(compareBy({ it.costPerMjMe ?: Double.MAX_VALUE }, { it.feedName }))
 
-        // ---- Agrégats troupeau ----
         val withReq = groups.filter { it.requirements != null }
         val dmNeed = withReq.sumOf { it.requirements!!.dryMatterIntakeKg * it.headCount }.takeIf { withReq.isNotEmpty() }
         val projAsFed = groups.filter { it.ingredients.isNotEmpty() }
@@ -155,6 +165,7 @@ internal object FeedInventoryPlanner {
             herdObservedDailyFeedCost = observedCost, waterLitersPerDay = water,
             minAutonomyDays = minAutonomy, totalOrderCost = totalOrderCost,
             unpricedFeedCount = feeds.count { it.pricePerKgAsFed == null }, dataGapKeys = gaps,
+            swapSuggestions = swapSuggestions(groups, comparisons),
         )
     }
 
@@ -214,7 +225,78 @@ internal object FeedInventoryPlanner {
             out += dataReq(ActionKind.DATA_STOCK_USAGE, plan.stocks.count { it.availableKg > 0.0 }, DecisionSourceIds.INRA)
         if ("gap_expiry" in plan.dataGapKeys)
             out += dataReq(ActionKind.DATA_EXPIRY, plan.stocks.count { it.availableKg > 0.0 }, DecisionSourceIds.FAO)
+
+        // COPILOT v2 : substitution économique chiffrée (une recommandation par piste).
+        plan.swapSuggestions.forEach { s ->
+            out += Recommendation(
+                ActionKind.RATION_COST_SWAP, DecisionHorizon.SHORT_TERM, DecisionPriority.MEDIUM,
+                DecisionDomain.ECONOMICS, dueDate = today.plusDays(7), evidence = EvidenceLevel.ESTIMATED,
+                sourceIds = listOf(DecisionSourceIds.INRA, DecisionSourceIds.NRC, DecisionSourceIds.FAO),
+                params = mapOf(
+                    "label" to s.fromFeedName + " → " + s.toFeedName,
+                    "value" to ActionPlanner.fmt1(s.dailySaving),
+                    "count" to fmt0(s.toQuantityKgPerDay),
+                    "days" to fmt0(s.availableDaysAtSwapRate),
+                ),
+            )
+        }
         return out
+    }
+
+    /**
+     * COPILOT v2 — substitutions ISO-ÉNERGIE moins coûteuses, par groupe.
+     * Méthode DOCUMENTÉE : quantité alternative (base MS) = MS utilisée × ME_MS utilisé /
+     * ME_MS alternatif, puis reconvertie tel quel via la fraction MS de l'alternatif.
+     * Garde-fous : même catégorie (jamais fourrage↔concentré : le rumen n'est pas négociable),
+     * PB à ±3 points, deux prix connus, alternatif en stock ≥ 7 jours, gain ≥ 20 % du coût
+     * remplacé. ESTIMATED — l'optimiseur exact reste dans le module Nutrition.
+     */
+    private fun swapSuggestions(groups: List<GroupRationAdvice>, comparisons: List<FeedComparison>): List<FeedSwapSuggestion> {
+        val byId = comparisons.associateBy { it.feedstuffId }
+        val out = mutableListOf<FeedSwapSuggestion>()
+        groups.forEach { g ->
+            val perGroup = mutableListOf<FeedSwapSuggestion>()
+            g.ingredients.forEach { used ->
+                val u = byId[used.feedstuffId] ?: return@forEach
+                val uPrice = u.pricePerKgAsFed ?: return@forEach
+                val uMePerKgDm = u.energyMeMjPerKgDm
+                if (uMePerKgDm <= 0.0 || used.dryMatterKg <= 0.0) return@forEach
+                val usedDailyCost = uPrice * used.quantityKgPerHeadDay * g.headCount
+                if (usedDailyCost <= 0.0) return@forEach
+                val best = comparisons.asSequence()
+                    .filter { alt ->
+                        alt.feedstuffId != u.feedstuffId && alt.category == u.category &&
+                            alt.category != FeedCategory.MINERAL &&
+                            alt.inStock && alt.pricePerKgAsFed != null &&
+                            abs(alt.crudeProteinPctDm - u.crudeProteinPctDm) <= SWAP_MAX_CP_DELTA
+                    }
+                    .mapNotNull { alt ->
+                        val altDmFrac = alt.dryMatterPct / 100.0
+                        if (altDmFrac <= 0.0 || alt.energyMeMjPerKgDm <= 0.0) return@mapNotNull null
+                        // Iso-énergie en base MS, puis reconversion tel quel.
+                        val altKgPerHeadDay = used.dryMatterKg * uMePerKgDm / alt.energyMeMjPerKgDm / altDmFrac
+                        if (altKgPerHeadDay <= 0.0) return@mapNotNull null
+                        val altDailyCost = alt.pricePerKgAsFed!! * altKgPerHeadDay * g.headCount
+                        val saving = usedDailyCost - altDailyCost
+                        val totalAltPerDay = altKgPerHeadDay * g.headCount
+                        val days = alt.availableKg / totalAltPerDay
+                        if (saving < usedDailyCost * SWAP_MIN_SAVING_SHARE || days < SWAP_STOCK_GUARD_DAYS) null
+                        else FeedSwapSuggestion(
+                            groupKey = g.groupKey,
+                            fromFeedstuffId = u.feedstuffId, fromFeedName = u.feedName,
+                            toFeedstuffId = alt.feedstuffId, toFeedName = alt.feedName,
+                            fromQuantityKgPerDay = used.quantityKgPerHeadDay * g.headCount,
+                            toQuantityKgPerDay = totalAltPerDay,
+                            dailySaving = saving, availableDaysAtSwapRate = days,
+                            evidence = EvidenceLevel.ESTIMATED,
+                        )
+                    }
+                    .maxByOrNull { it.dailySaving }
+                if (best != null) perGroup += best
+            }
+            out += perGroup.sortedByDescending { it.dailySaving }.take(SWAP_MAX_PER_GROUP)
+        }
+        return out.sortedByDescending { it.dailySaving }
     }
 
     private fun dataReq(kind: ActionKind, count: Int, source: String): Recommendation =

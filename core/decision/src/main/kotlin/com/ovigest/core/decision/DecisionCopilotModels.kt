@@ -9,8 +9,6 @@ import java.time.LocalDate
  * jamais persistés, jamais synchronisés (aucun impact Room / contrat de sync).
  */
 
-// ================= SCÉNARIOS ÉCONOMIQUES =================
-
 /** Nature du scénario comparé : fenêtre de vente (engraissement) ou arbitrage de réforme. */
 enum class ScenarioKind { SELL_TIMING, CULL_TIMING }
 
@@ -70,12 +68,12 @@ data class MarketPrice(
     val evidence: EvidenceLevel,
 )
 
-// ================= STRATÉGIE D'ÉLEVAGE =================
-
 /**
  * Plan de renouvellement chiffré. Besoin = réformes proposées ∪ brebis âgées (sans double
  * compte), plancher 15 % de l'effectif reproducteur (renouvellement minimal viable,
  * FAO / Massey — ESTIMATED). Candidates = agnelles classées KEEP, triées par score.
+ * LOT COPILOT v2 : [watchCandidateIds] = agnelles WATCH les mieux notées (« à confirmer »),
+ * proposées quand le seuil KEEP de fiabilité est inatteignable sur petit troupeau.
  */
 data class ReplacementPlan(
     val eweCount: Int,
@@ -117,6 +115,30 @@ data class MatingAssignment(
     val riskKey: String,
 )
 
+/**
+ * LOT COPILOT v2 — évaluation multicritère d'un bélier reproducteur (ESTIMATED).
+ * Score individuel, fertilité observée, performance moyenne des descendants (GMQ vs
+ * médiane troupeau), consanguinité attendue moyenne avec les brebis ouvertes, pression
+ * d'usage. [recommendationKey] ∈ {"sire_keep","sire_watch","sire_rotate"} : « keep »
+ * exige croissance ET santé documentées (jamais un seul indicateur).
+ */
+data class SireEvaluation(
+    val ramId: String,
+    val code: String,
+    val ageDays: Int?,
+    val globalScore: Double?,
+    val fertilityPercent: Double?,
+    val fertilitySample: Int,
+    val offspringCount: Int,
+    val offspringMeanGmqKgPerDay: Double?,
+    val herdMedianGmqKgPerDay: Double?,
+    val meanMateInbreedingPercent: Double?,
+    val usageSharePercent: Double?,
+    val recommendationKey: String,
+    val dataGapKeys: List<String>,
+    val evidence: EvidenceLevel,
+)
+
 data class BreedingStrategy(
     val replacement: ReplacementPlan,
     val gains: List<GeneticGainProjection>,
@@ -129,11 +151,12 @@ data class BreedingStrategy(
     val ramCapacityPerRam: Int,
     val sireRotationDue: Boolean,
     val topSireSharePercent: Double?,
+    // ---- LOT COPILOT v2 (défauts = compatibilité ascendante intégrale) ----
+    val sireEvaluations: List<SireEvaluation> = emptyList(),
+    val watchCandidateIds: List<String> = emptyList(),
     val dataGapKeys: List<String>,
     val evidence: EvidenceLevel,
 )
-
-// ================= PRÉVISIONS 90 JOURS =================
 
 enum class ForecastKind {
     KINDLING, KINDLING_ESTIMATED, WEANING, DRY_OFF, VACCINE_BOOSTER, PREGNANCY_CHECK,

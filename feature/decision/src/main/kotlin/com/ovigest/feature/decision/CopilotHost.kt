@@ -21,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  * [CopilotAssistantButton] : bouton PERMANENT de la barre supérieure → visible dans
  * CHAQUE module sans modifier aucun écran métier ; badge = nouvelles recommandations
  * pertinentes + actions suivies en retard.
+ * CORRECTIF AUDIT A10 : la description accessible ANNONCE le nombre d'éléments à traiter
+ * (lecteurs d'écran) — le badge visuel seul n'était pas vocalisé.
  *
  * [CopilotPopupHost] : overlay Dialog global (au-dessus de la navigation) déclenché
  * automatiquement après CRUD (CopilotCenter.events) ou manuellement (bouton).
@@ -41,7 +43,11 @@ fun CopilotAssistantButton(viewModel: CopilotViewModel) {
         ) {
             Icon(
                 imageVector = Icons.Filled.Psychology,
-                contentDescription = stringResource(R.string.cop_button_desc),
+                contentDescription = if (digest.badgeCount > 0) {
+                    stringResource(R.string.cop_button_desc_badge, digest.badgeCount)
+                } else {
+                    stringResource(R.string.cop_button_desc)
+                },
                 tint = MaterialTheme.colorScheme.primary,
             )
         }

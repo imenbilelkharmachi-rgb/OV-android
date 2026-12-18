@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT COPILOT TRANSVERSAL — AUDIT 80bf0c2 : libellés ADDITIFS (fichier séparé pour
+     ne pas réécrire les catalogues existants ; fusion Android standard, aucun doublon). -->
+<resources>
+    <!-- A6 : demande de permission de notification à l'activation des rappels. -->
+    <string name="cop_notif_allow">Autoriser les notifications</string>
+    <!-- A10 : description accessible du bouton (badge annoncé aux lecteurs d’écran). -->
+    <string name="cop_button_desc_badge">Copilote d’élevage — %1$d nouveautés ou retards à traiter</string>
+    <!-- A10 : reports courts pour la gestion quotidienne. -->
+    <string name="cop_postpone_tomorrow">Demain</string>
+    <string name="cop_postpone_3days">+3 jours</string>
+</resources>

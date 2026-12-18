@@ -1,5 +1,9 @@
 package com.ovigest.feature.decision
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,10 +47,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ovigest.core.copilot.CopilotDecision
 import com.ovigest.core.copilot.CopilotDecisionStatus
@@ -79,9 +85,16 @@ import java.util.Locale
  * Ajouts propres : impact transversal du dernier CRUD, cycle de vie (valider / reporter /
  * réaliser / ignorer avec motif), réglages popup + rappels, séquence interactive.
  *
- * CORRECTIFS INTÉGRÉS : imports invalides/inutilisés supprimés ; libellés KPI cop_kpi_*
- * (copilot_strings.xml) ; appels sécurisés decision?.* dans le when(decision?.status)
- * (pas de smart-cast sur une propriété nullable) ; FlowRow pour les puces de report.
+ * CORRECTIFS AUDIT 80bf0c2 :
+ *  - A6 : permission POST_NOTIFICATIONS demandée À L'ACTIVATION des rappels (miroir strict
+ *    du pattern TaskAssistantScreen) + bouton « Autoriser » si refusée — sans elle, les
+ *    rappels restaient muets sur API 33+ ;
+ *  - A8 : le curseur d'heure ne persiste QU'À LA FIN du glissement (onValueChangeFinished)
+ *    — plus d'écriture DataStore / ré-ancrage WorkManager à chaque pixel ;
+ *  - A7 : decisionAsRecommendationOrNull — reconstruction sûre des décisions persistées
+ *    (nom d'enum inconnu → repli nom brut, jamais de crash) ;
+ *  - A10 : ouverture automatique sur l'onglet ACTIONS (focusActions) ; reports courts
+ *    « Demain » / +3 jours en plus des 7/14/30/90 existants.
  */
 @Composable
 internal fun CopilotPopup(
@@ -92,7 +105,7 @@ internal fun CopilotPopup(
 ) {
     val digest by viewModel.digest.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(if (viewModel.focusActions.value) 1 else 0) }
     var ignoreTarget by remember { mutableStateOf<Recommendation?>(null) }
     var postponeTarget by remember { mutableStateOf<Recommendation?>(null) }
 
@@ -242,8 +255,21 @@ private fun signed(v: Double): String = String.format(Locale.getDefault(), "%+.1
 
 // ==================== Réglages ====================
 
+/**
+ * CORRECTIF A6 : activation des rappels → demande POST_NOTIFICATIONS (pattern
+ * TaskAssistantScreen) ; bouton « Autoriser » visible si la permission est refusée.
+ * CORRECTIF A8 : l'heure n'est persistée qu'à la FIN du glissement (état local draft).
+ */
 @Composable
 private fun CopilotSettingsRow(digest: CopilotDigest, viewModel: CopilotViewModel) {
+    val context = LocalContext.current
+    var granted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        if (ok) viewModel.setReminders(true, digest.reminderHour)
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.cop_auto_popup), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
         Switch(checked = digest.autoPopupEnabled, onCheckedChange = viewModel::setAutoPopup)
@@ -252,14 +278,24 @@ private fun CopilotSettingsRow(digest: CopilotDigest, viewModel: CopilotViewMode
         Text(stringResource(R.string.cop_reminders), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
         Switch(
             checked = digest.reminderEnabled,
-            onCheckedChange = { viewModel.setReminders(it, digest.reminderHour) },
+            onCheckedChange = { enable ->
+                if (enable && !granted) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else viewModel.setReminders(enable, digest.reminderHour)
+            },
         )
     }
     if (digest.reminderEnabled) {
-        Text(stringResource(R.string.cop_reminder_hour, digest.reminderHour), style = MaterialTheme.typography.bodySmall)
+        if (!granted) {
+            TextButton(onClick = { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                Text(stringResource(R.string.cop_notif_allow))
+            }
+        }
+        var hourDraft by remember(digest.reminderHour) { mutableStateOf(digest.reminderHour.toFloat()) }
+        Text(stringResource(R.string.cop_reminder_hour, hourDraft.toInt()), style = MaterialTheme.typography.bodySmall)
         Slider(
-            value = digest.reminderHour.toFloat(),
-            onValueChange = { viewModel.setReminders(true, it.toInt()) },
+            value = hourDraft,
+            onValueChange = { hourDraft = it },
+            onValueChangeFinished = { viewModel.setReminders(true, hourDraft.toInt()) },
             valueRange = 0f..23f,
             steps = 22,
         )
@@ -345,8 +381,8 @@ private fun CopilotActionsTab(
 
 /**
  * Barre de cycle de vie sous chaque carte d'action (états pilotés par CopilotCenter).
- * CORRECTIF : le sujet du when est `decision?.status` — `decision` n'est PAS smart-casté
- * dans les branches ; tous les accès passent par des appels sécurisés `decision?.*`.
+ * Le sujet du when est `decision?.status` — tous les accès passent par des appels
+ * sécurisés `decision?.*` (pas de smart-cast sur une propriété nullable inter-module).
  */
 @Composable
 internal fun CopilotLifecycleRow(
@@ -421,6 +457,7 @@ private fun IgnoreDialog(onConfirm: (String?) -> Unit, onDismiss: () -> Unit) {
     )
 }
 
+/** CORRECTIF A10 : reports courts « Demain » / +3 j (usage quotidien) + 7/14/30/90 existants. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PostponeDialog(today: LocalDate, onConfirm: (LocalDate) -> Unit, onDismiss: () -> Unit) {
@@ -429,6 +466,16 @@ private fun PostponeDialog(today: LocalDate, onConfirm: (LocalDate) -> Unit, onD
         title = { Text(stringResource(R.string.cop_postpone_title)) },
         text = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = false,
+                    onClick = { onConfirm(today.plusDays(1)) },
+                    label = { Text(stringResource(R.string.cop_postpone_tomorrow)) },
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = { onConfirm(today.plusDays(3)) },
+                    label = { Text(stringResource(R.string.cop_postpone_3days)) },
+                )
                 listOf(7, 14, 30, 90).forEach { days ->
                     FilterChip(
                         selected = false,
@@ -467,6 +514,13 @@ internal fun decisionAsRecommendation(d: CopilotDecision): Recommendation = Reco
     sourceIds = emptyList(),
     params = d.params,
 )
+
+/**
+ * CORRECTIF A7 : version SÛRE pour l'UI — un nom d'enum inconnu (données d'une version
+ * antérieure/postérieure) retourne null : l'appelant affiche le nom brut, jamais de crash.
+ */
+internal fun decisionAsRecommendationOrNull(d: CopilotDecision): Recommendation? =
+    runCatching { decisionAsRecommendation(d) }.getOrNull()
 
 @StringRes internal fun CopilotHistoryAction.label(): Int = when (this) {
     CopilotHistoryAction.VALIDATED -> R.string.cop_status_validated

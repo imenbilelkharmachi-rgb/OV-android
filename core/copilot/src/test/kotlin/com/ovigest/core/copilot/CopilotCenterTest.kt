@@ -48,10 +48,18 @@ import java.time.ZoneId
 
 /**
  * LOT COPILOT TRANSVERSAL — tests d'intégration JVM du centre (CRUD simulé par émissions
- * de rapports, faux adaptateurs Assistant). Couvre : baseline silencieuse, popup sur
- * nouveauté pertinente, cooldown, anti-doublon de plan à la validation, report qui
- * re-date le plan, clôture d'occurrence à la réalisation, suppression des ignorées,
- * historique et reconsidération.
+ * de rapports, faux adaptateurs Assistant).
+ *
+ * CORRECTIF AUDIT : FakeTasks est désormais un MIROIR FIDÈLE de TaskRepositoryImpl :
+ *  - savePlan ne tombstone les occurrences ouvertes QU'À LA DÉSACTIVATION du plan
+ *    (jamais sur simple re-planification — l'ancien faux simulant ce tombstone masquait
+ *    le bug A1 des doublons après report) ;
+ *  - materializeHorizon respecte la fenêtre réelle from = max(start, today − graceDays)
+ *    et l'unicité planId+date (tombstones inclus, comme l'index unique) ;
+ *  - setOccurrenceStatus est implémenté (SKIPPED / réouverture PLANNED).
+ *
+ * Nouveaux tests : A1 (report sans doublon), A2 (routine protégée), A3 (retard planifié
+ * aujourd'hui), A4 (clôture via planId), A5 (réarmement des situations récurrentes).
  */
 class CopilotCenterTest {
 
@@ -94,16 +102,31 @@ class CopilotCenterTest {
         override suspend fun savePlan(plan: TaskPlan): AppResult<TaskPlan> {
             savePlanCalls++
             plans.update { list -> list.filterNot { it.id == plan.id } + plan }
-            // Tombstone des occurrences ouvertes du plan re-daté (comportement repository réel).
-            occurrences.update { list ->
-                list.map { if (it.planId == plan.id && it.isOpen) it.copy(deletedAt = fixedNowMillis()) else it }
+            // MIROIR du repository réel : tombstone des occurrences ouvertes UNIQUEMENT
+            // à la désactivation du plan — JAMAIS sur simple re-planification.
+            if (!plan.active) {
+                occurrences.update { list ->
+                    list.map { if (it.planId == plan.id && it.isOpen) it.copy(deletedAt = Instant.ofEpochMilli(fixedNowMillis())) else it }
+                }
             }
             return AppResult.success(plan)
         }
 
         override suspend fun deletePlan(id: String): AppResult<Unit> = TODO()
         override suspend fun startOccurrence(id: String): AppResult<Unit> = TODO()
-        override suspend fun setOccurrenceStatus(id: String, status: TaskStatus): AppResult<Unit> = TODO()
+
+        override suspend fun setOccurrenceStatus(id: String, status: TaskStatus): AppResult<Unit> {
+            occurrences.update { list ->
+                list.map {
+                    if (it.id == id) it.copy(
+                        status = status,
+                        completedAt = if (status == TaskStatus.SKIPPED || status == TaskStatus.DONE) Instant.ofEpochMilli(fixedNowMillis()) else null,
+                    ) else it
+                }
+            }
+            return AppResult.success(Unit)
+        }
+
         override suspend fun setStepDone(id: String, stepId: String, done: Boolean): AppResult<Unit> = TODO()
         override suspend fun setOccurrenceAssignee(id: String, workerId: String?): AppResult<Unit> = TODO()
         override suspend fun setOccurrenceNotes(id: String, notes: String?): AppResult<Unit> = TODO()
@@ -121,17 +144,13 @@ class CopilotCenterTest {
                 val rec = plan.recurrence
                 if (rec is TaskRecurrence.Once) {
                     val date = LocalDate.ofEpochDay(rec.epochDay)
-                    if (!date.isBefore(today) && !date.isAfter(today.plusDays(horizonDays.toLong())) &&
-                        occurrences.value.none { it.planId == plan.id && it.dueDate == date && it.deletedAt == null }
+                    // Fenêtre RÉELLE du repository : from = max(start, today − graceDays).
+                    val from = maxOf(plan.startDate, today.minusDays(plan.graceDays.toLong()))
+                    val to = today.plusDays(horizonDays.toLong())
+                    if (!date.isBefore(from) && !date.isAfter(to) &&
+                        occurrences.value.none { it.planId == plan.id && it.dueDate == date }
                     ) {
-                        val occ = TaskOccurrence(
-                            id = plan.id + ":" + date, planId = plan.id, dueDate = date,
-                            status = TaskStatus.PLANNED, startedAt = null, completedAt = null,
-                            doneStepIds = emptySet(), assigneeId = null, notes = null,
-                            costAmount = null, expenseId = null,
-                            createdAt = Instant.ofEpochMilli(fixedNowMillis()), updatedAt = Instant.ofEpochMilli(fixedNowMillis()), deletedAt = null,
-                        )
-                        occurrences.update { it + occ }
+                        addOccurrence(plan.id, date)
                         created++
                     }
                 }
@@ -140,6 +159,19 @@ class CopilotCenterTest {
         }
 
         override suspend fun dueReminders(day: LocalDate): List<Pair<TaskOccurrence, TaskPlan>> = emptyList()
+
+        /** Simulation de la matérialisation différée par le worker quotidien. */
+        fun addOccurrence(planId: String, date: LocalDate): TaskOccurrence {
+            val occ = TaskOccurrence(
+                id = planId + ":" + date, planId = planId, dueDate = date,
+                status = TaskStatus.PLANNED, startedAt = null, completedAt = null,
+                doneStepIds = emptySet(), assigneeId = null, notes = null,
+                costAmount = null, expenseId = null,
+                createdAt = Instant.ofEpochMilli(fixedNowMillis()), updatedAt = Instant.ofEpochMilli(fixedNowMillis()), deletedAt = null,
+            )
+            occurrences.update { it + occ }
+            return occ
+        }
 
         private fun fixedNowMillis(): Long = Instant.parse("2026-12-18T08:00:00Z").toEpochMilli()
     }
@@ -273,6 +305,116 @@ class CopilotCenterTest {
         val decision = store.flow.value.decisions[r.trackingKey]!!
         assertEquals(CopilotDecisionStatus.POSTPONED, decision.status)
         assertEquals(until.toEpochDay(), decision.snoozeUntilEpochDay)
+    }
+
+    /** A1 : l'ancien créneau est SKIPPED, un seul créneau ouvert subsiste (pas de doublon). */
+    @Test
+    fun postponeSkipsOldOccurrenceAndKeepsSingleOpenTask() = runTest {
+        val source = FakeSource(); val store = FakeStore(); val tasks = FakeTasks()
+        val c = center(backgroundScope, StandardTestDispatcher(testScheduler), source, store, tasks)
+        val r = rec()
+        c.validate(r); advanceUntilIdle()
+        val oldOccId = store.flow.value.decisions[r.trackingKey]!!.occurrenceId!!
+        val until = today.plusDays(14)
+        assertTrue(c.postpone(r, until) is AppResult.Success)
+        advanceUntilIdle()
+        assertEquals(TaskStatus.SKIPPED, tasks.occurrences.value.single { it.id == oldOccId }.status)
+        val open = tasks.occurrences.value.filter { it.deletedAt == null && it.isOpen }
+        assertEquals(1, open.size)
+        assertEquals(until, open.single().dueDate)
+        assertEquals(open.single().id, store.flow.value.decisions[r.trackingKey]!!.occurrenceId)
+    }
+
+    /** A2 : une routine RÉCURRENTE liée n'est jamais convertie en ponctuel par un report. */
+    @Test
+    fun postponeNeverConvertsRoutineToOneShot() = runTest {
+        val source = FakeSource(); val store = FakeStore(); val tasks = FakeTasks()
+        val c = center(backgroundScope, StandardTestDispatcher(testScheduler), source, store, tasks)
+        val now = fixedNow
+        val routine = TaskPlan(
+            id = "routine-1", catalogKey = "health_vaccine", templateId = null, titleOverride = null,
+            domain = com.ovigest.core.domain.model.TaskDomain.HEALTH,
+            recurrence = TaskRecurrence.Weekly(setOf(1)), startDate = today.minusDays(30),
+            graceDays = 7, reminderEnabled = true, assigneeId = null, lotId = null,
+            active = true, notes = null, createdAt = now, updatedAt = now, deletedAt = null,
+        )
+        tasks.plans.value = listOf(routine)
+        val r = rec()
+        assertTrue(c.validate(r) is AppResult.Success)
+        advanceUntilIdle()
+        assertEquals(0, tasks.savePlanCalls) // liaison à la routine, aucune création
+        val until = today.plusDays(14)
+        assertTrue(c.postpone(r, until) is AppResult.Success)
+        advanceUntilIdle()
+        assertEquals(TaskRecurrence.Weekly(setOf(1)), tasks.plans.value.single().recurrence)
+        assertEquals(0, tasks.savePlanCalls) // routine intacte
+        val decision = store.flow.value.decisions[r.trackingKey]!!
+        assertEquals(CopilotDecisionStatus.POSTPONED, decision.status)
+        assertEquals(until.toEpochDay(), decision.snoozeUntilEpochDay)
+    }
+
+    /** A3 : une action en retard est planifiée AUJOURD'HUI ; l'échéance d'origine (retard) est conservée. */
+    @Test
+    fun validateOverdueSchedulesTodayAndKeepsOverdueDueDate() = runTest {
+        val source = FakeSource(); val store = FakeStore(); val tasks = FakeTasks()
+        val c = center(backgroundScope, StandardTestDispatcher(testScheduler), source, store, tasks)
+        val r = rec(due = today.minusDays(30)) // retard > tolérance catalogue (7 j)
+        assertTrue(c.validate(r) is AppResult.Success)
+        advanceUntilIdle()
+        val plan = tasks.plans.value.single()
+        assertEquals(today, plan.startDate)
+        assertEquals(TaskRecurrence.Once(today.toEpochDay()), plan.recurrence)
+        val decision = store.flow.value.decisions[r.trackingKey]!!
+        assertEquals(today.minusDays(30).toEpochDay(), decision.dueDateEpochDay)
+        assertNotNull(decision.occurrenceId)
+        assertEquals(today, tasks.occurrences.value.single { it.id == decision.occurrenceId }.dueDate)
+    }
+
+    /** A4 : markDone retrouve et clôture l'occurrence via planId quand le lien n'existait pas. */
+    @Test
+    fun markDoneResolvesOccurrenceViaPlanWhenNotYetLinked() = runTest {
+        val source = FakeSource(); val store = FakeStore(); val tasks = FakeTasks()
+        val c = center(backgroundScope, StandardTestDispatcher(testScheduler), source, store, tasks)
+        val r = rec(kind = ActionKind.KINDLING_SOON, due = today.plusDays(120)) // au-delà de l'horizon 90 j
+        assertTrue(c.validate(r) is AppResult.Success)
+        advanceUntilIdle()
+        val decision = store.flow.value.decisions[r.trackingKey]!!
+        assertNull(decision.occurrenceId)
+        assertNotNull(decision.planId)
+        // Le worker quotidien matérialise plus tard l'occurrence :
+        val occ = tasks.addOccurrence(decision.planId!!, today.plusDays(120))
+        assertTrue(c.markDone(r) is AppResult.Success)
+        advanceUntilIdle()
+        assertEquals(TaskStatus.DONE, tasks.occurrences.value.single { it.id == occ.id }.status)
+        assertEquals(occ.id, store.flow.value.decisions[r.trackingKey]!!.occurrenceId)
+        assertEquals(CopilotDecisionStatus.DONE, store.flow.value.decisions[r.trackingKey]!!.status)
+    }
+
+    /** A5 : une situation résolue puis réapparue redevient une nouveauté (réarmement). */
+    @Test
+    fun resolvedDoneDecisionRearmsWhenSituationReturns() = runTest {
+        val source = FakeSource(); val store = FakeStore(); val tasks = FakeTasks()
+        val c = center(backgroundScope, StandardTestDispatcher(testScheduler), source, store, tasks)
+        val events = mutableListOf<CopilotPopupRequest>()
+        val digests = mutableListOf<CopilotDigest>()
+        backgroundScope.launch { c.events.collect { events += it } }
+        backgroundScope.launch { c.digest.collect { digests += it } }
+        val r = rec()
+        source.emit(report(listOf(r)))
+        advanceUntilIdle()
+        assertTrue(c.markDone(r) is AppResult.Success)
+        advanceUntilIdle()
+        assertNotNull(store.flow.value.decisions[r.trackingKey]) // situation encore présente : conservée
+        source.emit(report(emptyList())) // résolution observée
+        advanceUntilIdle()
+        assertNull(store.flow.value.decisions[r.trackingKey]) // archivée (historique conservé)
+        assertTrue(store.flow.value.history.any { it.action == CopilotHistoryAction.DONE })
+        source.emit(report(listOf(r))) // la situation réapparaît plus tard
+        advanceUntilIdle()
+        val item = digests.last().items.single { it.trackingKey == r.trackingKey }
+        assertFalse(item.suppressed)
+        assertTrue(digests.any { d -> d.items.any { it.trackingKey == r.trackingKey && it.isNew } })
+        assertTrue(events.any { r.trackingKey in it.keys })
     }
 
     @Test

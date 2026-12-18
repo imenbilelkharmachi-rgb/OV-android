@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT COPILOT TRANSVERSAL — AUDIT 80bf0c2 : تسميات إضافية (ملف منفصل، دمج موارد
+     أندرويد القياسي، بدون أسماء مكررة). -->
+<resources>
+    <string name="cop_notif_allow">السماح بالإشعارات</string>
+    <string name="cop_button_desc_badge">مساعد التربية — %1$d عناصر جديدة أو إجراءات متأخرة</string>
+    <string name="cop_postpone_tomorrow">غداً</string>
+    <string name="cop_postpone_3days">+3 أيام</string>
+</resources>

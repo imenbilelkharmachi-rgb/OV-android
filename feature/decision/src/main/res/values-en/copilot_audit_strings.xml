@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LOT COPILOT TRANSVERSAL — AUDIT 80bf0c2: ADDITIVE labels (separate file, standard
+     Android resource merge, no duplicate names). -->
+<resources>
+    <string name="cop_notif_allow">Allow notifications</string>
+    <string name="cop_button_desc_badge">Breeding copilot — %1$d new items or overdue actions</string>
+    <string name="cop_postpone_tomorrow">Tomorrow</string>
+    <string name="cop_postpone_3days">+3 days</string>
+</resources>

@@ -23,6 +23,10 @@ import javax.inject.Inject
  * Les décisions sont déléguées à CopilotCenter (écriture Assistant sans doublon,
  * historique, séquence). Une erreur métier est surface via [error] (bandeau discret),
  * jamais un crash ni une donnée inventée.
+ *
+ * CORRECTIF AUDIT A10 : [focusActions] — une popup déclenchée AUTOMATIQUEMENT par de
+ * nouvelles actions s'ouvre sur l'onglet Actions (l'éleveur va droit au but) ; une
+ * ouverture manuelle conserve l'onglet mémorisé.
  */
 @HiltViewModel
 class CopilotViewModel @Inject constructor(
@@ -35,17 +39,24 @@ class CopilotViewModel @Inject constructor(
     private val _showPopup = MutableStateFlow(false)
     val showPopup: StateFlow<Boolean> = _showPopup
 
+    private val _focusActions = MutableStateFlow(false)
+    val focusActions: StateFlow<Boolean> = _focusActions
+
     private val _error = MutableStateFlow(false)
     val error: StateFlow<Boolean> = _error
 
     init {
         viewModelScope.launch {
-            center.events.collect { _showPopup.value = true }
+            center.events.collect {
+                _focusActions.value = true
+                _showPopup.value = true
+            }
         }
     }
 
     /** Ouverture manuelle (bouton de la barre supérieure, tous modules). */
     fun open() {
+        _focusActions.value = false
         _showPopup.value = true
         val keys = digest.value.items.filter { it.isNew && !it.suppressed }.map { it.trackingKey }.toSet()
         viewModelScope.launch { center.markPopupShown(keys) }

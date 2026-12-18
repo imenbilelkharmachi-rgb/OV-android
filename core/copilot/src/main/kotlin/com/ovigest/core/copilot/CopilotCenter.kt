@@ -16,6 +16,7 @@ import com.ovigest.core.decision.SequencePlanner
 import com.ovigest.core.decision.trackingKey
 import com.ovigest.core.domain.model.TaskPlan
 import com.ovigest.core.domain.model.TaskRecurrence
+import com.ovigest.core.domain.model.TaskStatus
 import com.ovigest.core.domain.repository.TaskAssistantRepository
 import com.ovigest.core.domain.repository.TaskFarmSignals
 import com.ovigest.core.domain.task.TaskRecurrenceEngine
@@ -59,6 +60,26 @@ import javax.inject.Singleton
  * Aucune écriture Room propre : les seules écritures métier passent par
  * TaskAssistantRepository (mêmes gardes, même changelog de synchronisation que l'Assistant).
  * Les décisions du copilot vivent dans DataStore (locales, comme les préférences).
+ *
+ * CORRECTIFS AUDIT 80bf0c2 :
+ *  - A1 : le repository réel ne tombstone les occurrences ouvertes qu'à la
+ *    suppression/DÉSACTIVATION d'un plan (TaskRepositoryImpl.savePlan), JAMAIS sur
+ *    simple re-planification. postpone() marque donc EXPLICITEMENT l'ancien créneau
+ *    ouvert SKIPPED (traçabilité changelog conservée) avant de re-dater : plus aucun
+ *    doublon ni rappel fantôme à l'ancienne date dans l'Assistant.
+ *  - A2 : un plan RÉCURRENT (routine de l'éleveur liée par catalogKey) n'est JAMAIS
+ *    converti en ponctuel par un report : seule la décision copilot porte le report.
+ *  - A3 : une action EN RETARD validée est planifiée AUJOURD'HUI (« dès que possible ») :
+ *    Once(datePassée) au-delà de la tolérance catalogue n'était jamais matérialisé
+ *    (from = max(start, today − graceDays), grace clampée 0..60) → action invisible.
+ *    L'échéance d'ORIGINE reste dans la décision (retard affiché, rappel « en retard »).
+ *  - A4 : markDone retrouve l'occurrence via planId quand le lien n'existait pas encore
+ *    (échéance au-delà de l'horizon, matérialisation différée par le worker quotidien) ;
+ *    reminderDigest rattache paresseusement les occurrences matérialisées après coup.
+ *  - A5 : réarmement automatique des situations récurrentes — une décision DONE dont la
+ *    situation a disparu du rapport est archivée (historique conservé) ; une décision
+ *    IGNORED n'est archivée que sur résolution OBSERVÉE (présente → absente). Une
+ *    situation qui réapparaît plus tard redevient « nouvelle » (pas de mutisme à vie).
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @Singleton
@@ -89,12 +110,42 @@ class CopilotCenter @Inject constructor(
         combine(source.report.debounce(DEBOUNCE_MILLIS), store.state) { r, s -> r to s }
             .collect { (report, state) ->
                 val p = previous
-                if (p !== report) {
+                val reportChanged = p !== report
+                if (reportChanged) {
                     lastImpact = if (p == null) null else CopilotTriggerPolicy.impact(p, report)
                 }
-                val d = buildDigest(report, state, lastImpact)
+                // CORRECTIF A5 — réarmement des situations récurrentes :
+                //  - DONE + situation absente du rapport → archivée (rien à suivre, l'historique garde la trace) ;
+                //  - IGNORED → archivée UNIQUEMENT si la résolution est observée dans CE diff
+                //    (un refus posé alors que la situation est absente reste un refus debout).
+                val currentKeys = report.recommendations.map { it.trackingKey }.toSet()
+                val freshResolved = if (p != null && reportChanged) lastImpact?.resolvedKeys.orEmpty() else emptySet()
+                val archivable = state.decisions.values
+                    .filter { d ->
+                        when (d.status) {
+                            CopilotDecisionStatus.DONE -> d.trackingKey !in currentKeys
+                            CopilotDecisionStatus.IGNORED -> d.trackingKey in freshResolved
+                            else -> false
+                        }
+                    }
+                    .map { it.trackingKey }
+                    .toSet()
+                var effectiveState = state
+                if (archivable.isNotEmpty()) {
+                    effectiveState = state.copy(
+                        decisions = state.decisions - archivable,
+                        seenKeys = state.seenKeys.filterNot { it in archivable },
+                    )
+                    store.update { s ->
+                        s.copy(
+                            decisions = s.decisions - archivable,
+                            seenKeys = s.seenKeys.filterNot { it in archivable },
+                        )
+                    }
+                }
+                val d = buildDigest(report, effectiveState, lastImpact)
                 previous = report
-                maybeTriggerPopup(d, state)
+                maybeTriggerPopup(d, effectiveState)
                 emit(d)
             }
     }.flowOn(dispatcher).stateIn(scope, SharingStarted.WhileSubscribed(5_000), CopilotDigest())
@@ -107,6 +158,9 @@ class CopilotCenter @Inject constructor(
      * matérialisation idempotente → l'action apparaît dans l'Assistant SANS doublon et
      * hérite des rappels existants. Sinon : engagement suivi (VALIDATED) réalisé via les
      * raccourcis module, clôture manuelle.
+     *
+     * CORRECTIF A3 : une échéance PASSÉE est planifiée aujourd'hui (on n'exécute pas dans
+     * le passé) ; la décision conserve l'échéance d'origine pour afficher le retard.
      */
     suspend fun validate(rec: Recommendation): AppResult<Unit> = appResultOf {
         val key = rec.trackingKey
@@ -118,7 +172,8 @@ class CopilotCenter @Inject constructor(
             saveDecision(rec, CopilotDecisionStatus.VALIDATED, historyAction = CopilotHistoryAction.VALIDATED)
             return@appResultOf Unit
         }
-        val date = rec.dueDate ?: today
+        val requested = rec.dueDate ?: today
+        val date = if (requested.isBefore(today)) today else requested
         val activePlan = tasks.observePlans().first()
             .firstOrNull { it.deletedAt == null && it.active && it.catalogKey == catalogKey }
         val now = clock.now()
@@ -142,21 +197,40 @@ class CopilotCenter @Inject constructor(
         // Matérialisation idempotente (best effort : le worker quotidien complète sinon).
         val anchors = TaskRecurrenceEngine.anchorsFrom(today, signals.campaigns().first())
         tasks.materializeHorizon(today, HORIZON_DAYS, anchors)
-        val occurrenceId = tasks.observeOccurrences(date, date).first()
-            .firstOrNull { it.planId == plan.id && it.deletedAt == null }?.id ?: existing?.occurrenceId
+        val occurrenceId = linkOccurrence(plan.id, date, today) ?: existing?.occurrenceId
         saveDecision(rec, CopilotDecisionStatus.PLANNED, planId = plan.id, occurrenceId = occurrenceId, historyAction = CopilotHistoryAction.PLANNED)
     }
 
-    /** Reporter à [until] : re-date le plan Assistant lié (tombstones + rematérialisation). */
+    /**
+     * Reporter à [until].
+     * CORRECTIF A1 : l'ancien créneau OUVERT du plan ponctuel lié est marqué SKIPPED
+     * (le repository ne le fait PAS sur re-planification) puis le plan est re-daté et
+     * rematérialisé — un seul créneau ouvert, aucun rappel fantôme.
+     * CORRECTIF A2 : un plan RÉCURRENT (routine existante liée par catalogKey) reste
+     * INTACT ; le report ne vit que dans la décision copilot (séquence + rappels).
+     */
     suspend fun postpone(rec: Recommendation, until: LocalDate): AppResult<Unit> = appResultOf {
         val key = rec.trackingKey
         val existing = store.state.first().decisions[key]
         var planId = existing?.planId
         var occurrenceId: String? = null
         val today = today()
-        if (planId != null) {
-            val plan = tasks.observePlans().first().firstOrNull { it.id == planId && it.deletedAt == null }
-            if (plan != null) {
+        val pid = planId
+        if (pid != null) {
+            val plan = tasks.observePlans().first().firstOrNull { it.id == pid && it.deletedAt == null }
+            if (plan == null) {
+                planId = null
+            } else if (plan.recurrence is TaskRecurrence.Once) {
+                val from = minOf(today, until).minusDays(LOOKBACK_DAYS)
+                val to = maxOf(today, until).plusDays(LOOKBACK_DAYS)
+                tasks.observeOccurrences(from, to).first()
+                    .filter { it.planId == plan.id && it.deletedAt == null && it.isOpen && it.dueDate != until }
+                    .forEach { occ ->
+                        when (val r = tasks.setOccurrenceStatus(occ.id, TaskStatus.SKIPPED)) {
+                            is AppResult.Success -> Unit
+                            is AppResult.Failure -> throw AppException(r.error)
+                        }
+                    }
                 val updated = plan.copy(recurrence = TaskRecurrence.Once(until.toEpochDay()), startDate = until, updatedAt = clock.now())
                 when (val r = tasks.savePlan(updated)) {
                     is AppResult.Success -> Unit
@@ -164,29 +238,37 @@ class CopilotCenter @Inject constructor(
                 }
                 val anchors = TaskRecurrenceEngine.anchorsFrom(today, signals.campaigns().first())
                 tasks.materializeHorizon(today, HORIZON_DAYS, anchors)
-                occurrenceId = tasks.observeOccurrences(until, until).first()
-                    .firstOrNull { it.planId == plan.id && it.deletedAt == null }?.id
-            } else {
-                planId = null
+                occurrenceId = linkOccurrence(plan.id, until, today)
             }
+            // else : routine RÉCURRENTE → jamais convertie en ponctuel (A2).
         }
         saveDecision(rec, CopilotDecisionStatus.POSTPONED, snoozeUntil = until, planId = planId, occurrenceId = occurrenceId ?: existing?.occurrenceId, historyAction = CopilotHistoryAction.POSTPONED)
     }
 
-    /** Marquer réalisée : clôture l'occurrence Assistant liée si encore ouverte (aucun doublon). */
+    /**
+     * Marquer réalisée : clôture l'occurrence Assistant liée si encore ouverte (aucun doublon).
+     * CORRECTIF A4 : si le lien n'existait pas (matérialisation différée), l'occurrence est
+     * retrouvée via planId puis clôturée — la tâche Assistant ne reste jamais ouverte en double.
+     */
     suspend fun markDone(rec: Recommendation): AppResult<Unit> = appResultOf {
         val existing = store.state.first().decisions[rec.trackingKey]
-        val occId = existing?.occurrenceId
-        if (occId != null) {
-            val occ = tasks.observeOccurrence(occId).first()
+        var occId = existing?.occurrenceId
+        val pid = existing?.planId
+        if (occId == null && pid != null) {
+            val today = today()
+            occId = linkOccurrence(pid, rec.dueDate ?: today, today)
+        }
+        val finalOccId = occId
+        if (finalOccId != null) {
+            val occ = tasks.observeOccurrence(finalOccId).first()
             if (occ != null && occ.isOpen && occ.deletedAt == null) {
-                when (val r = tasks.completeOccurrence(occId, null, null)) {
+                when (val r = tasks.completeOccurrence(finalOccId, null, null)) {
                     is AppResult.Success -> Unit
                     is AppResult.Failure -> throw AppException(r.error)
                 }
             }
         }
-        saveDecision(rec, CopilotDecisionStatus.DONE, planId = existing?.planId, occurrenceId = existing?.occurrenceId, historyAction = CopilotHistoryAction.DONE)
+        saveDecision(rec, CopilotDecisionStatus.DONE, planId = existing?.planId, occurrenceId = finalOccId ?: existing?.occurrenceId, historyAction = CopilotHistoryAction.DONE)
     }
 
     /** Ignorer avec justification facultative. Un plan Assistant déjà créé n'est JAMAIS supprimé silencieusement. */
@@ -236,6 +318,8 @@ class CopilotCenter @Inject constructor(
      * Actions SUIVIES (validées/planifiées/reportées) à échéance ≤ J+2 ou dépassée.
      * Une action dont la situation a disparu du rapport ET sans plan lié est retirée
      * (anti-obsolescence) ; un engagement planifié reste notifié jusqu'à clôture.
+     * CORRECTIF A4 : rattachement paresseux des occurrences matérialisées après coup
+     * (worker quotidien) → le lien « Ouvrir la tâche » et la clôture restent justes.
      */
     suspend fun reminderDigest(): List<CopilotReminderItem> {
         val report = source.report.first()
@@ -243,8 +327,26 @@ class CopilotCenter @Inject constructor(
         val today = today()
         val currentKeys = report.recommendations.map { it.trackingKey }.toSet()
         val limit = today.plusDays(2).toEpochDay()
-        return state.decisions.values
-            .filter { it.status in setOf(CopilotDecisionStatus.VALIDATED, CopilotDecisionStatus.PLANNED, CopilotDecisionStatus.POSTPONED) }
+        val trackedStatuses = setOf(CopilotDecisionStatus.VALIDATED, CopilotDecisionStatus.PLANNED, CopilotDecisionStatus.POSTPONED)
+        var decisions = state.decisions
+        val needingLink = decisions.values.filter { it.status in trackedStatuses && it.planId != null && it.occurrenceId == null }
+        if (needingLink.isNotEmpty()) {
+            val open = tasks.observeOccurrences(today.minusDays(GRACE_LOOKBACK_DAYS), today.plusDays(HORIZON_DAYS.toLong())).first()
+                .filter { it.deletedAt == null && it.isOpen }
+            val links = needingLink.mapNotNull { d ->
+                val pid = d.planId ?: return@mapNotNull null
+                val occ = open.filter { it.planId == pid }.minByOrNull { it.dueDate } ?: return@mapNotNull null
+                d.trackingKey to occ.id
+            }.toMap()
+            if (links.isNotEmpty()) {
+                store.update { s ->
+                    s.copy(decisions = s.decisions.mapValues { (k, d) -> links[k]?.let { d.copy(occurrenceId = it) } ?: d })
+                }
+                decisions = decisions.mapValues { (k, d) -> links[k]?.let { d.copy(occurrenceId = it) } ?: d }
+            }
+        }
+        return decisions.values
+            .filter { it.status in trackedStatuses }
             .filter { it.trackingKey in currentKeys || it.planId != null }
             .mapNotNull { d ->
                 val due = effectiveDueEpochDay(d) ?: return@mapNotNull null
@@ -260,6 +362,28 @@ class CopilotCenter @Inject constructor(
 
     private fun effectiveDueEpochDay(d: CopilotDecision): Long? =
         (if (d.status == CopilotDecisionStatus.POSTPONED) d.snoozeUntilEpochDay else null) ?: d.dueDateEpochDay
+
+    /**
+     * Lien occurrence ↔ décision : créneau OUVERT à la date exacte en priorité ; un créneau
+     * SKIPPED à cette date est rouvert (report revenu à une date déjà passée par SKIPPED —
+     * l'index unique planId+date empêche toute recréation) ; sinon plus ancienne occurrence
+     * ouverte du plan dans la fenêtre matérialisable (routine couvrante).
+     */
+    private suspend fun linkOccurrence(planId: String, date: LocalDate, today: LocalDate): String? {
+        val atDate = tasks.observeOccurrences(date, date).first()
+            .filter { it.planId == planId && it.deletedAt == null }
+        atDate.firstOrNull { it.isOpen }?.let { return it.id }
+        val skipped = atDate.firstOrNull { it.status == TaskStatus.SKIPPED }
+        if (skipped != null) {
+            when (val r = tasks.setOccurrenceStatus(skipped.id, TaskStatus.PLANNED)) {
+                is AppResult.Success -> return skipped.id
+                is AppResult.Failure -> throw AppException(r.error)
+            }
+        }
+        return tasks.observeOccurrences(today.minusDays(GRACE_LOOKBACK_DAYS), today.plusDays(HORIZON_DAYS.toLong())).first()
+            .filter { it.planId == planId && it.deletedAt == null && it.isOpen }
+            .minByOrNull { it.dueDate }?.id
+    }
 
     private fun buildDigest(report: DecisionReport, state: CopilotPersistedState, impact: CopilotImpact?): CopilotDigest {
         val today = today()
@@ -369,5 +493,9 @@ class CopilotCenter @Inject constructor(
     private companion object {
         const val DEBOUNCE_MILLIS = 400L
         const val HORIZON_DAYS = 90
+        /** Tolérance maximale de matérialisation du repository (graceDays clampée 0..60). */
+        const val GRACE_LOOKBACK_DAYS = 60L
+        /** Fenêtre large de recherche des créneaux ouverts d'un plan ponctuel (report). */
+        const val LOOKBACK_DAYS = 400L
     }
 }

@@ -79,6 +79,9 @@ import com.ovigest.feature.decision.CopilotAssistantButton
 import com.ovigest.feature.decision.CopilotPopupHost
 import com.ovigest.feature.decision.CopilotViewModel
 import com.ovigest.feature.decision.DecisionRoute
+// CORRECTIF AUDIT A9 : titre de l'écran Décision (ressource EXISTANTE du module, alias
+// dédié — nonTransitiveRClass : chaque R est celui de son propre module).
+import com.ovigest.feature.decision.R as DecisionR
 import com.ovigest.feature.economics.EconomicsRoute
 import com.ovigest.feature.flock.AnimalDetailRoute
 import com.ovigest.feature.flock.AnimalEditRoute
@@ -140,6 +143,9 @@ import com.ovigest.feature.taskassistant.R as TaskAssistantR
  *    les cartographies internal du NavHost (aucun mapping dupliqué, alias d'import) ;
  *  - le ViewModel est obtenu ici (portée activité) : une seule instance pour le
  *    bouton et la popup ; l'analyse partagée s'arrête quand l'UI passe en arrière-plan.
+ *
+ * CORRECTIF AUDIT A9 — titre de l'écran Décision (atteint via « Ouvrir Décision » de la
+ * popup) : sans branche dédiée, la barre supérieure retombait sur le nom de l'app.
  */
 @Composable
 fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
@@ -405,6 +411,9 @@ private fun titleResFor(entry: NavBackStackEntry?): Int {
         destination.hasRoute(EconomicsRoute::class) -> R.string.module_economics
         destination.hasRoute(InfrastructureRoute::class) -> R.string.module_infrastructure
         destination.hasRoute(ReportsRoute::class) -> R.string.module_reports
+
+        // CORRECTIF AUDIT A9 — écran Décision (popup copilot « Ouvrir Décision »).
+        destination.hasRoute(DecisionRoute::class) -> DecisionR.string.dec_title
 
         // LOT COMMUNICATION
         destination.hasRoute(CommunicationRoute::class) -> R.string.module_communication

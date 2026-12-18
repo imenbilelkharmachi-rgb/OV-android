@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ovigest.core.decision.ActionCatalog
 import com.ovigest.core.decision.ActionKind
 import com.ovigest.core.decision.DecisionReport
 import com.ovigest.core.decision.Recommendation
@@ -33,6 +34,10 @@ import com.ovigest.core.decision.Recommendation
  *
  * LOT COPILOT v2 : raccourcis des nouvelles actions DATA_ANOMALY (fiche à corriger) et
  * RATION_COST_SWAP (ration + stock). Aucune route existante modifiée.
+ *
+ * LOT COPILOT TRANSVERSAL : [catalogKeyFor] délègue à ActionCatalog (source UNIQUE) ;
+ * ajout additif TASK_EXECUTION + occurrenceId → ouverture DIRECTE de l'exécution d'une
+ * tâche créée par validation d'une recommandation (défaut null : tout appelant compile).
  */
 
 enum class DecisionShortcutKind {
@@ -42,6 +47,8 @@ enum class DecisionShortcutKind {
     MILK_RECORD, TRANSACTION,
     FEED_EDITOR, FEED_STOCK, FEED_DISTRIBUTION, RATION,
     PEDIGREE, TASK_PLAN, MODULE,
+    // LOT COPILOT TRANSVERSAL (ajout pur en fin d'enum).
+    TASK_EXECUTION,
 }
 
 data class DecisionShortcut(
@@ -49,6 +56,8 @@ data class DecisionShortcut(
     val animalId: String? = null,
     val catalogKey: String? = null,
     val module: DecisionTarget? = null,
+    // LOT COPILOT TRANSVERSAL (additif, défaut null = compatibilité ascendante intégrale).
+    val occurrenceId: String? = null,
 )
 
 /** Gestionnaire injecté par l'écran (fourni par l'app via decisionScreen). No-op par défaut. */
@@ -69,24 +78,11 @@ internal object DecisionShortcutMap {
         report.evaluations.firstOrNull { e -> keys.any { it in e.dataGapKeys } }?.animalId
 
     /**
-     * Clé du catalogue Assistant tâches couvrant l'action — MIROIR VOLONTAIRE des clés de
-     * déduplication de TaskProgramPlanner (contrat de chaînes du catalogue, pas une logique
-     * dupliquée) : sert au préremplissage du plan de tâche (TaskPlanEditRoute(catalogKey)).
+     * Clé du catalogue Assistant tâches couvrant l'action — délègue à ActionCatalog
+     * (core:decision) : source UNIQUE partagée avec TaskProgramPlanner et le copilot
+     * (contrat de chaînes du catalogue, table strictement identique à l'historique).
      */
-    fun catalogKeyFor(kind: ActionKind): String? = when (kind) {
-        ActionKind.WEIGHING_STALE, ActionKind.DATA_WEIGHING -> "growth_weigh"
-        ActionKind.BCS_SCORING_DUE, ActionKind.DATA_BCS -> "repro_bcs"
-        ActionKind.VACCINE_OVERDUE, ActionKind.VACCINE_DUE, ActionKind.PRE_LAMBING_VACCINE -> "health_vaccine"
-        ActionKind.PARASITE_WATCH, ActionKind.PARASITE_CLUSTER -> "health_deworm"
-        ActionKind.LOW_STOCK, ActionKind.STOCK_RUNOUT, ActionKind.STOCK_ORDER, ActionKind.DATA_STOCK_USAGE -> "nutrition_stock"
-        ActionKind.RATION_IMBALANCE, ActionKind.RATION_TRANSITION, ActionKind.RATION_COST_SWAP -> "nutrition_ration"
-        ActionKind.KINDLING_SOON, ActionKind.KINDLING_ESTIMATED -> "lambing_prep"
-        ActionKind.WITHDRAWAL_ACTIVE -> "health_withdrawal_end"
-        ActionKind.QUARANTINE_OVERDUE -> "health_quarantine_release"
-        ActionKind.MARGIN_REVIEW, ActionKind.FEED_COST_REVIEW, ActionKind.DATA_ECON -> "economics_review"
-        ActionKind.STORAGE_CHECK -> "infra_clean"
-        else -> null
-    }
+    fun catalogKeyFor(kind: ActionKind): String? = ActionCatalog.catalogKeyFor(kind)
 
     /** Raccourcis contextuels d'une recommandation (1 à 2 cibles, préremplies si possible). */
     fun forRecommendation(rec: Recommendation, report: DecisionReport): List<DecisionShortcut> {

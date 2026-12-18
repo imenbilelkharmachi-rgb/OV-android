@@ -25,6 +25,8 @@ import androidx.annotation.StringRes
     DecisionShortcutKind.PEDIGREE -> R.string.decs_sc_pedigree
     DecisionShortcutKind.TASK_PLAN -> R.string.decs_sc_plan
     DecisionShortcutKind.MODULE -> R.string.decs_sc_module
+    // LOT COPILOT TRANSVERSAL (additif).
+    DecisionShortcutKind.TASK_EXECUTION -> R.string.cop_sc_execution
 }
 
 @StringRes internal fun DecisionGapSeverity.label(): Int = when (this) {

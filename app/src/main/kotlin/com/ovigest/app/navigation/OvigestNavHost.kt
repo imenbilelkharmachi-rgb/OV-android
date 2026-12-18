@@ -122,6 +122,11 @@ data object MoreRoute
  * les écrans EXISTANTS : fiche/édition animal préremplie, entrée Croissance paramétrée
  * (onglet + animal + dialogue de pesée), saisie d'agnelage, plan de tâche prérempli par
  * clé catalogue, modules métier. Aucune route existante modifiée, aucun écran dupliqué.
+ *
+ * LOT COPILOT TRANSVERSAL — les deux cartographies typées ci-dessous passent en
+ * visibilité `internal` pour être RÉUTILISÉES par la coquille (popup du copilote dans
+ * OvigestApp) : aucune duplication de mapping ; branche additive TASK_EXECUTION →
+ * exécution directe d'une occurrence créée par validation d'une recommandation.
  */
 @Composable
 fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifier) {
@@ -223,7 +228,7 @@ fun OvigestNavHost(navController: NavHostController, modifier: Modifier = Modifi
         )
         reportPreviewScreen(onBack = { navController.popBackStack() })
 
-        // ── Agnelage : liste, détail, saisie ──────────────────────────────────────
+        // ── Agnelage : liste, détail, saisie ───────────────────────────────────────
         lambingScreen(
             onKindlingClick = { kindlingId ->
                 navController.navigate(LambingDetailRoute(kindlingId)) { launchSingleTop = true }
@@ -317,8 +322,9 @@ private fun DashboardDomain.toRouteOrNull(): Any? = when (this) {
     else -> null // domaine ajouté ultérieurement : navigation ignorée, aucun crash
 }
 
-/** Correspondance unique DecisionTarget → route (modules métier, pattern découplé). */
-private fun DecisionTarget.toRoute(): Any = when (this) {
+/** Correspondance unique DecisionTarget → route (modules métier, pattern découplé).
+ *  LOT COPILOT TRANSVERSAL : `internal` — réutilisée par la popup copilot (OvigestApp). */
+internal fun DecisionTarget.toRoute(): Any = when (this) {
     DecisionTarget.HEALTH -> HealthRoute
     DecisionTarget.NUTRITION -> NutritionRoute
     DecisionTarget.REPRODUCTION -> ReproductionRoute
@@ -336,8 +342,10 @@ private fun DecisionTarget.toRoute(): Any = when (this) {
  * formulaire animal prérempli, pesée/NEC via l'entrée Croissance paramétrée, saisie
  * d'agnelage, plan de tâche prérempli (clé catalogue), modules métier. `null` = cible
  * sans identifiant requis : navigation ignorée, aucun crash.
+ * LOT COPILOT TRANSVERSAL : `internal` (réutilisée par la popup) + branche additive
+ * TASK_EXECUTION → exécution directe de l'occurrence liée à une recommandation validée.
  */
-private fun DecisionShortcut.toRouteOrNull(): Any? = when (kind) {
+internal fun DecisionShortcut.toRouteOrNull(): Any? = when (kind) {
     DecisionShortcutKind.ANIMAL_FICHE -> animalId?.let { AnimalDetailRoute(it) }
     DecisionShortcutKind.ANIMAL_EDIT, DecisionShortcutKind.PEDIGREE -> AnimalEditRoute(animalId)
     DecisionShortcutKind.WEIGHING -> GrowthEntryRoute(initialTab = 0, animalId = animalId, openWeighing = true)
@@ -352,4 +360,6 @@ private fun DecisionShortcut.toRouteOrNull(): Any? = when (kind) {
     DecisionShortcutKind.FEED_DISTRIBUTION, DecisionShortcutKind.RATION -> NutritionRoute
     DecisionShortcutKind.TASK_PLAN -> TaskPlanEditRoute(catalogKey = catalogKey)
     DecisionShortcutKind.MODULE -> module?.toRoute()
+    // LOT COPILOT TRANSVERSAL (additif).
+    DecisionShortcutKind.TASK_EXECUTION -> occurrenceId?.let { TaskExecutionRoute(it) }
 }

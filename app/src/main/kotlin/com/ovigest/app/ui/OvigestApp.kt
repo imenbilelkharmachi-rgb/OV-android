@@ -8,6 +8,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -50,6 +51,11 @@ import androidx.navigation.toRoute
 import com.ovigest.app.navigation.MoreRoute
 import com.ovigest.app.navigation.OvigestNavHost
 import com.ovigest.app.navigation.TopLevelDestination
+// LOT COPILOT TRANSVERSAL — cartographies typées RÉUTILISÉES (internal, aucune duplication).
+// Alias d'import : lève toute ambiguïté avec androidx.navigation.toRoute (résolution
+// déterministe, aucun renommage requis dans OvigestNavHost.kt).
+import com.ovigest.app.navigation.toRoute as toNavigationRoute
+import com.ovigest.app.navigation.toRouteOrNull
 import com.ovigest.core.advice.AdviceModule
 import com.ovigest.core.advice.R as AdviceR
 import com.ovigest.core.designsystem.R as R
@@ -68,6 +74,11 @@ import com.ovigest.feature.communication.ContactDetailRoute
 import com.ovigest.feature.communication.ContactEditRoute
 import com.ovigest.feature.communication.R as CommunicationR
 import com.ovigest.feature.dashboard.DashboardRoute
+// LOT COPILOT TRANSVERSAL — bouton + popup + ViewModel du copilote (portée activité).
+import com.ovigest.feature.decision.CopilotAssistantButton
+import com.ovigest.feature.decision.CopilotPopupHost
+import com.ovigest.feature.decision.CopilotViewModel
+import com.ovigest.feature.decision.DecisionRoute
 import com.ovigest.feature.economics.EconomicsRoute
 import com.ovigest.feature.flock.AnimalDetailRoute
 import com.ovigest.feature.flock.AnimalEditRoute
@@ -120,6 +131,15 @@ import com.ovigest.feature.taskassistant.R as TaskAssistantR
  *    maîtrisée par route ([contentWidthFor]) — pattern « site web responsive »,
  *    jamais d'étirement des composants portrait. Les écrans à grilles (cheptel,
  *    modules, réglages) reflowent en multi-colonnes dans le gabarit Wide.
+ *
+ * LOT COPILOT TRANSVERSAL — intégration STRICTEMENT ADDITIVE du copilote :
+ *  - bouton assistant (badge) dans la barre supérieure → accessible dans CHAQUE
+ *    module sans modifier aucun écran métier ;
+ *  - CopilotPopupHost en overlay global : popup automatique après CRUD (nouvelles
+ *    recommandations pertinentes) ou ouverture manuelle ; navigation découplée via
+ *    les cartographies internal du NavHost (aucun mapping dupliqué, alias d'import) ;
+ *  - le ViewModel est obtenu ici (portée activité) : une seule instance pour le
+ *    bouton et la popup ; l'analyse partagée s'arrête quand l'UI passe en arrière-plan.
  */
 @Composable
 fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
@@ -158,6 +178,10 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
         val isTopLevel = currentDestination != null &&
             TopLevelDestination.entries.any { currentDestination.hasRoute(it.route::class) }
 
+        // LOT COPILOT TRANSVERSAL — ViewModel du copilote (portée activité, instance unique
+        // partagée entre le bouton de la barre supérieure et la popup globale).
+        val copilotViewModel: CopilotViewModel = hiltViewModel()
+
         // LOT PAYSAGE — rail latérale dès 600 dp de large (paysage téléphone inclus).
         val windowInfo = LocalOvigestWindowInfo.current
         val useNavigationRail = windowInfo.widthClass != OvigestWidthClass.COMPACT
@@ -176,6 +200,7 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
                     titleRes = titleResFor(backStackEntry),
                     showBack = !isTopLevel,
                     onBack = { navController.popBackStack() },
+                    actions = { CopilotAssistantButton(copilotViewModel) },
                 )
             },
             bottomBar = {
@@ -263,6 +288,27 @@ fun OvigestApp(viewModel: AppViewModel = hiltViewModel()) {
                 }
             }
         }
+
+        // LOT COPILOT TRANSVERSAL — overlay global (au-dessus de la navigation) :
+        // popup automatique post-CRUD ou manuelle ; callbacks découplés → routes réelles
+        // via les cartographies internal du NavHost (alias toNavigationRoute).
+        CopilotPopupHost(
+            viewModel = copilotViewModel,
+            onOpenAnimal = { animalId ->
+                navController.navigate(AnimalDetailRoute(animalId)) { launchSingleTop = true }
+            },
+            onOpenTarget = { target ->
+                navController.navigate(target.toNavigationRoute()) { launchSingleTop = true }
+            },
+            onShortcut = { shortcut ->
+                shortcut.toRouteOrNull()?.let { route ->
+                    navController.navigate(route) { launchSingleTop = true }
+                }
+            },
+            onOpenDecision = {
+                navController.navigate(DecisionRoute) { launchSingleTop = true }
+            },
+        )
     }
 }
 
@@ -314,6 +360,8 @@ private fun OvigestTopBar(
     @StringRes titleRes: Int,
     showBack: Boolean,
     onBack: () -> Unit,
+    // LOT COPILOT TRANSVERSAL (additif, défaut vide = tout appelant existant compile).
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     TopAppBar(
         title = {
@@ -333,6 +381,7 @@ private fun OvigestTopBar(
                 }
             }
         },
+        actions = actions,
     )
 }
 

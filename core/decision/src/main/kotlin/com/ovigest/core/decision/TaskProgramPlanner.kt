@@ -126,21 +126,12 @@ internal object TaskProgramPlanner {
         TaskDomain.GENERAL -> DecisionDomain.MANAGEMENT
     }
 
-    /** Clé du catalogue Assistant tâches couvrant l'action (null = pas de routine équivalente). */
-    private fun catalogKeyFor(kind: ActionKind): String? = when (kind) {
-        ActionKind.WEIGHING_STALE, ActionKind.DATA_WEIGHING -> "growth_weigh"
-        ActionKind.BCS_SCORING_DUE, ActionKind.DATA_BCS -> "repro_bcs"
-        ActionKind.VACCINE_OVERDUE, ActionKind.VACCINE_DUE, ActionKind.PRE_LAMBING_VACCINE -> "health_vaccine"
-        ActionKind.PARASITE_WATCH, ActionKind.PARASITE_CLUSTER -> "health_deworm"
-        ActionKind.LOW_STOCK, ActionKind.STOCK_RUNOUT, ActionKind.STOCK_ORDER, ActionKind.DATA_STOCK_USAGE -> "nutrition_stock"
-        ActionKind.RATION_IMBALANCE, ActionKind.RATION_TRANSITION, ActionKind.RATION_COST_SWAP -> "nutrition_ration"
-        ActionKind.KINDLING_SOON, ActionKind.KINDLING_ESTIMATED -> "lambing_prep"
-        ActionKind.WITHDRAWAL_ACTIVE -> "health_withdrawal_end"
-        ActionKind.QUARANTINE_OVERDUE -> "health_quarantine_release"
-        ActionKind.MARGIN_REVIEW, ActionKind.FEED_COST_REVIEW, ActionKind.DATA_ECON -> "economics_review"
-        ActionKind.STORAGE_CHECK -> "infra_clean"
-        else -> null
-    }
+    /**
+     * Clé du catalogue Assistant tâches couvrant l'action — délègue à [ActionCatalog]
+     * (LOT COPILOT TRANSVERSAL : source UNIQUE partagée avec le copilot et les raccourcis,
+     * table strictement identique à l'historique, aucun doublon de logique).
+     */
+    private fun catalogKeyFor(kind: ActionKind): String? = ActionCatalog.catalogKeyFor(kind)
 
     /** Routines = vue en lecture du catalogue Assistant (mêmes clés, aucun contenu dupliqué). */
     private val routineCatalog: List<Triple<String, RoutineCadence, DecisionDomain>> = listOf(

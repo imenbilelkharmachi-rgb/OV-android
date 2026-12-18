@@ -36,6 +36,8 @@ include(
     ":core:backup",
     ":core:advice",
     ":core:decision",
+    // LOT COPILOT TRANSVERSAL — orchestration intelligente post-CRUD (ajout strictement additif).
+    ":core:copilot",
     ":core:testing",
 )
 include(

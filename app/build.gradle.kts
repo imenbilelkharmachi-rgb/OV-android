@@ -58,4 +58,6 @@ dependencies {
     implementation(projects.feature.taskassistant)
     // LOT DECISION — module intelligent d'aide à la décision (ajout strictement additif).
     implementation(projects.feature.decision)
+    // LOT COPILOT TRANSVERSAL — orchestrateur post-CRUD (collecteur de rappels dans l'Application).
+    implementation(projects.core.copilot)
 }

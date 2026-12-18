@@ -11,11 +11,13 @@ import com.ovigest.core.domain.repository.CategoryTotal
 import com.ovigest.core.domain.repository.DashboardDomainRepository
 import com.ovigest.core.domain.repository.EconomicsRepository
 import com.ovigest.core.domain.repository.FlockRepository
+import com.ovigest.core.domain.repository.NutritionRepository
 import com.ovigest.core.domain.repository.ProductionRepository
 import com.ovigest.core.domain.repository.SettingsRepository
 import com.ovigest.core.zootech.DashboardDomainMetrics
 import com.ovigest.core.zootech.DateRange
 import com.ovigest.core.zootech.EconomicsMetrics
+import com.ovigest.core.zootech.FeedCostValuation
 import com.ovigest.core.zootech.valueOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -125,6 +127,26 @@ data class SettlementsUiState(
 )
 
 /**
+ * E8 — état de comptabilité analytique RÉELLE de la période (lecture seule).
+ * [feedSummary] : valorisation achats réels / stock / consommation (FeedCostValuation,
+ * core/zootech) ; [summary] : marges réelles par lot + rapprochement (EconomicsCostAccounting).
+ * Modèles de résultat PUBLICS de premier niveau (pattern ProfitabilitySummary) : une
+ * data class publique ne peut pas exposer un type internal via son copy généré.
+ * E7 : transactions filtrées sur la DEVISE ACTIVE avant tout calcul ; [foreignCount] /
+ * [foreignCurrencies] signalent les transactions étrangères exclues.
+ */
+data class CostAccountingUiState(
+    val loading: Boolean = true,
+    val period: Period,
+    val currencyCode: String = "TND",
+    val lotNames: Map<String, String> = emptyMap(),
+    val summary: CostAccountingSummary? = null,
+    val feedSummary: FeedCostValuation.FeedCostSummary? = null,
+    val foreignCount: Int = 0,
+    val foreignCurrencies: List<String> = emptyList(),
+)
+
+/**
  * Module Économie : transactions CRUD (upsert + suppression logique), partenaires gardés,
  * vente animal transactionnelle, agrégats par période et par catégorie.
  * Marge et marge % CALCULÉES par EconomicsMetrics (moteur pur testé) ; devise active des réglages.
@@ -166,6 +188,21 @@ data class SettlementsUiState(
  *  - saisie multi-devises à la création d'une transaction (devise d'édition FIGÉE) ;
  *  - liaison d'un règlement : transaction de la devise active uniquement (garde ViewModel).
  * En mono-devise (cas nominal), tous les résultats sont identiques à l'historique.
+ *
+ * LOT E8 (additif) : COÛTS RÉELS & MARGES PAR LOT — comptabilité analytique.
+ *  - flux `costs` : FeedCostValuation (core/zootech, pur testé) valorise stock et
+ *    consommation au coût moyen pondéré des achats RÉELS (feed_stock_movements.unitCost,
+ *    saisis via NutritionRepository.recordFeedPurchase — enfin consommés) ;
+ *  - EconomicsCostAccounting (pur testé) : marge brute réelle par lot (recettes liées −
+ *    charges directes − aliment valorisé), garde anti-double-comptage des achats en stock,
+ *    repli journal FEED lié, coût aliment/kg gain, prix plancher/kg gain, rapprochement
+ *    achats ↔ consommation ↔ variation de stock ;
+ *  - lectures SEULES via des ports EXISTANTS (NutritionRepository.observeStocks /
+ *    observeMovements / observeFeedstuffs / observeDistributions, FlockRepository,
+ *    DashboardDomainRepository) : AUCUNE migration Room, AUCUNE écriture, aucun autre
+ *    module modifié. Les mouvements IN valorisés sont collectés par stock actif
+ *    (flatMapLatest + combine) — pas de nouvelle requête DAO, volume borné par le
+ *    nombre de stocks (petit par construction).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -175,6 +212,7 @@ class EconomicsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val dashboardDomainRepository: DashboardDomainRepository,
     private val productionRepository: ProductionRepository,
+    private val nutritionRepository: NutritionRepository,
     private val preferences: EconomicsPreferences,
     private val clock: AppClock,
 ) : ViewModel() {
@@ -325,6 +363,109 @@ class EconomicsViewModel @Inject constructor(
     }.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000),
         ProfitabilityUiState(period = Period(today.withDayOfMonth(1), today)),
+    )
+
+    // ==================== E8 : coûts réels & marges par lot (additif, lecture seule) ====================
+
+    private data class CostRefs(
+        val period: Period,
+        val currency: String,
+        val lots: List<Lot>,
+        val animals: List<Animal>,
+        val feedstuffs: List<Feedstuff>,
+        val stocks: List<FeedStock>,
+        val movements: List<FeedStockMovement>,
+        val distributions: List<FeedDistribution>,
+        val weighings: List<Weighing>,
+    )
+
+    /**
+     * E8 — stocks actifs + mouvements de CHAQUE stock (ports existants observeStocks /
+     * observeMovements). flatMapLatest : la liste des observateurs suit les stocks
+     * (création/suppression) ; volume borné par le nombre de stocks (petit par construction).
+     * Aucune requête DAO ni signature de repository ajoutée : zéro risque de régression.
+     */
+    private val stocksAndMovements = nutritionRepository.observeStocks().flatMapLatest { stocks ->
+        if (stocks.isEmpty()) {
+            flowOf(stocks to emptyList<FeedStockMovement>())
+        } else {
+            combine(stocks.map { nutritionRepository.observeMovements(it.id) }) { arrays ->
+                stocks to arrays.flatMap { it }
+            }
+        }
+    }
+
+    private val costRefs = combine(
+        combine(period, settingsRepository.observePreferences()) { p, prefs -> p to prefs.currencyCode },
+        combine(
+            flockRepository.observeLots(),
+            flockRepository.observeAnimals(AnimalFilter(lifeStatus = LifeStatus.ALIVE)),
+        ) { lots, animals -> lots to animals },
+        combine(nutritionRepository.observeFeedstuffs(), stocksAndMovements) { feeds, sm ->
+            Triple(feeds, sm.first, sm.second)
+        },
+        nutritionRepository.observeDistributions(),
+        allWeighings,
+    ) { periodCurrency, lotsAnimals, feedStockMovements, distributions, weighings ->
+        CostRefs(
+            period = periodCurrency.first,
+            currency = periodCurrency.second,
+            lots = lotsAnimals.first,
+            animals = lotsAnimals.second,
+            feedstuffs = feedStockMovements.first,
+            stocks = feedStockMovements.second,
+            movements = feedStockMovements.third,
+            distributions = distributions,
+            weighings = weighings,
+        )
+    }
+
+    /**
+     * E8 — valorisation réelle (achats IN unitCost → CMP glissant → stock → distributions)
+     * puis marges par lot. E7 : transactions filtrées DEVISE ACTIVE avant tout calcul.
+     * Les mouvements IN valorisés sont filtrés ici (contrat FeedCostValuation) ; le
+     * moteur répète le filtrage défensivement. Aucune écriture, aucune donnée inventée.
+     */
+    val costs: StateFlow<CostAccountingUiState> = combine(
+        costRefs,
+        transactions,
+    ) { refs, txs ->
+        val activeTx = CurrencyIntegrity.active(txs, refs.currency)
+        val range = DateRange(refs.period.from, refs.period.to)
+        val valuedIn = refs.movements.filter {
+            it.deletedAt == null && it.type == StockMovementType.IN && it.unitCost != null
+        }
+        val feedSummary = FeedCostValuation.summarize(
+            feedstuffs = refs.feedstuffs,
+            stocks = refs.stocks,
+            valuedInMovements = valuedIn,
+            distributions = refs.distributions,
+            range = range,
+            today = today,
+        )
+        val summary = EconomicsCostAccounting.summarize(
+            periodTransactions = activeTx,
+            animals = refs.animals,
+            lots = refs.lots,
+            weighings = refs.weighings,
+            feed = feedSummary,
+            movements = refs.movements,
+            range = range,
+        )
+        val foreign = CurrencyIntegrity.foreignFlows(txs, refs.currency)
+        CostAccountingUiState(
+            loading = false,
+            period = refs.period,
+            currencyCode = refs.currency,
+            lotNames = refs.lots.associate { it.id to it.name },
+            summary = summary,
+            feedSummary = feedSummary,
+            foreignCount = foreign.sumOf { it.count },
+            foreignCurrencies = foreign.map { it.currency },
+        )
+    }.stateIn(
+        viewModelScope, SharingStarted.WhileSubscribed(5_000),
+        CostAccountingUiState(period = Period(today.withDayOfMonth(1), today)),
     )
 
     /** E5 — filtres combinables de la LISTE (les agrégats restent sur la période complète). */

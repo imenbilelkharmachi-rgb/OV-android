@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E8 الاقتصاد: التكاليف الحقيقية وهوامش الدُفعات (العربية). إضافة فقط. -->
+<resources>
+    <string name="economics_tab_costs">التكاليف والهوامش</string>
+    <string name="economics_costs_loading">جارٍ الحساب…</string>
+    <string name="economics_costs_foreign_note">%1$d معاملة بعملات أجنبية (%2$s) مستثناة من الحسابات (العملة النشطة: %3$s).</string>
+    <string name="economics_costs_stock_title">قيمة مخزون الأعلاف</string>
+    <string name="economics_costs_stock_hint">رأس المال المجمّد، مُقيّماً بمتوسط التكلفة المرجّح للمشتريات الحقيقية المسجّلة (التغذية ← المشتريات). عند غيابها: سعر الكتالوج (تقديري).</string>
+    <string name="economics_costs_stock_value">القيمة الإجمالية للمخزون</string>
+    <string name="economics_costs_stock_partial">%1$d علف غير مُقيّم — المجموع الجزئي: %2$s. سجّل سعر الشراء للإكمال.</string>
+    <string name="economics_costs_stock_empty">لا يوجد مخزون علف نشط.</string>
+    <string name="economics_costs_qty">الكمية</string>
+    <string name="economics_costs_unit_cost">التكلفة للوحدة / كغ</string>
+    <string name="economics_costs_value">القيمة</string>
+    <string name="economics_costs_basis_actual">شراء حقيقي</string>
+    <string name="economics_costs_basis_catalog">سعر الكتالوج</string>
+    <string name="economics_costs_basis_unpriced">غير مُقيّم</string>
+    <string name="economics_costs_basis_unresolved">مخزون غير محدد</string>
+    <string name="economics_costs_purchases_title">تكلفة الشراء الحقيقية لكل علف</string>
+    <string name="economics_costs_purchases_hint">متوسط مرجّح بالكميات للمشتريات المُقيّمة (السجل الكامل). يقارن الانحراف آخر سعر حقيقي بسعر الكتالوج.</string>
+    <string name="economics_costs_purchases_empty">لا توجد مشتريات مُقيّمة. التغذية ← المخزون ← شراء: أدخل الكمية والسعر الحقيقي للوحدة.</string>
+    <string name="economics_costs_cmp">متوسط التكلفة المرجّح / كغ</string>
+    <string name="economics_costs_last_price">آخر شراء / كغ</string>
+    <string name="economics_costs_catalog_price">سعر الكتالوج / كغ</string>
+    <string name="economics_costs_drift">آخر سعر حقيقي مقابل الكتالوج: %1$s %% — يُنصح بتحديث سعر الكتالوج (تستخدمه الحصص والتوقعات).</string>
+    <string name="economics_costs_purchase_sample">%1$d عملية شراء · %2$s كغ إجمالاً</string>
+    <string name="economics_costs_reconciliation_title">المشتريات مقابل الاستهلاك (الفترة)</string>
+    <string name="economics_costs_feed_purchases">مشتريات الأعلاف (السجل)</string>
+    <string name="economics_costs_consumption">الاستهلاك المُقيّم (التوزيعات)</string>
+    <string name="economics_costs_stock_change">الفارق ≈ تغيّر المخزون + غير المتتبَّع</string>
+    <string name="economics_costs_actual_share">استهلاك بتكلفة الشراء الحقيقية</string>
+    <string name="economics_costs_catalog_share">استهلاك بسعر الكتالوج (تقديري)</string>
+    <string name="economics_costs_reconciliation_hint">فارق موجب = مخزون متزايد أو توزيعات غير متتبَّعة؛ فارق سالب = مخزون يُستهلك. «—» إذا تعذّر تقييم أي توزيع.</string>
+    <string name="economics_costs_lots_title">الهوامش الحقيقية لكل دُفعة</string>
+    <string name="economics_costs_lots_hint">الإيرادات المرتبطة − التكاليف المباشرة المرتبطة − تكلفة علف الدُفعة (الاستهلاك المتتبَّع المُقيّم، وإلا مصاريف العلف المرتبطة). تُحتسب مشتريات المخزون مرة واحدة عبر الاستهلاك. الأسوأ أولاً؛ الخسارة نتيجة صحيحة.</string>
+    <string name="economics_costs_lots_empty">لا توجد دُفعة نشطة برؤوس أو نشاط خلال الفترة.</string>
+    <string name="economics_costs_lot_heads">%1$d رأس حالياً في الدُفعة</string>
+    <string name="economics_costs_income">الإيرادات المرتبطة</string>
+    <string name="economics_costs_direct">تكاليف مباشرة (دون العلف)</string>
+    <string name="economics_costs_feed">تكلفة علف الدُفعة</string>
+    <string name="economics_costs_feed_ledger_note">بديل: مصاريف علف مرتبطة مباشرة بالدُفعة (لا يوجد توزيع متتبَّع).</string>
+    <string name="economics_costs_feed_traced_note">%1$d توزيع متتبَّع · %2$s مُقيّم بالمشتريات الحقيقية.</string>
+    <string name="economics_costs_feed_unpriced_note">%1$d توزيع غير قابل للتقييم: تكلفة العلف والهامش غير متاحين.</string>
+    <string name="economics_costs_partial_margin_note">الهامش المعروض = جزئي (دون العلف): لا توزيع متتبَّع ولا مصروف علف مرتبط. تتبّع التوزيعات (التغذية) للحصول على الهامش الحقيقي.</string>
+    <string name="economics_costs_gain">الزيادة الحية للدُفعة (الفترة)</string>
+    <string name="economics_costs_feed_per_kg">تكلفة العلف / كغ زيادة</string>
+    <string name="economics_costs_break_even">سعر التعادل / كغ زيادة (إرشادي)</string>
+    <string name="economics_costs_gain_sample">%1$d حيوان بوزنتين على الأقل بتاريخين مختلفين خلال الفترة. سعر التعادل = (التكاليف + العلف) / الزيادة: قاعدة توزيع معروضة وليس سعر سوق.</string>
+    <string name="economics_costs_gaps_title">بيانات ناقصة (اختصارات)</string>
+    <string name="economics_costs_gap_purchases">لا مشتريات مُقيّمة: التغذية ← المخزون ← شراء علف (كمية + سعر وحدة حقيقيان).</string>
+    <string name="economics_costs_gap_prices">أعلاف بلا شراء مُقيّم ولا سعر كتالوج: حدّد السعر (التغذية ← الأعلاف) أو سجّل الشراء الحقيقي.</string>
+    <string name="economics_costs_gap_distributions">دُفعات بلا توزيع متتبَّع: التغذية ← توزيع حصة (لكل دُفعة) لتكلفة علف حقيقية.</string>
+    <string name="economics_costs_gap_weighings">دُفعات بلا زيادة قابلة للحساب: النمو ← وزن (وزنتان على الأقل بتاريخين مختلفين خلال الفترة).</string>
+    <string name="economics_costs_gap_unresolved">توزيعات/مشتريات تشير إلى مخزون محذوف: لا تُقيَّم أبداً (فجوة مُبلّغة، بلا تكلفة مختلقة).</string>
+</resources>

@@ -36,6 +36,9 @@ import java.util.Locale
  * E7 — intégrité multi-devises : totaux en devise active uniquement, bandeau et section
  * « Devises de la période » (détail par devise + conversion à taux saisis, ESTIMÉE),
  * choix de la devise à la CRÉATION d'une transaction (figée à l'édition).
+ * E8 — onglet « Coûts & marges » (indice 6, AJOUTÉ en fin) : valorisation réelle du stock
+ * et de la consommation (CMP des achats réels), marges brutes réelles par lot, coût
+ * aliment/kg gain, prix plancher/kg gain, rapprochement achats ↔ consommation.
  * Les onglets historiques et leurs fonctions sont STRICTEMENT préservés (indices inchangés).
  */
 @Composable
@@ -44,6 +47,7 @@ fun EconomicsScreen(viewModel: EconomicsViewModel = hiltViewModel()) {
     val planning by viewModel.planning.collectAsStateWithLifecycle()
     val profitability by viewModel.profitability.collectAsStateWithLifecycle()
     val settlements by viewModel.settlements.collectAsStateWithLifecycle()
+    val costs by viewModel.costs.collectAsStateWithLifecycle()
     // E4 : l'onglet survit à la rotation / au changement de langue (pattern ProductionScreen).
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val titles = listOf(
@@ -53,6 +57,7 @@ fun EconomicsScreen(viewModel: EconomicsViewModel = hiltViewModel()) {
         EconR.string.economics_tab_profitability,
         EconR.string.economics_tab_planning,
         EconR.string.economics_tab_settlements,
+        EconR.string.economics_tab_costs,
     )
     val effectiveTab = tab.coerceIn(0, titles.lastIndex)
     Column(Modifier.fillMaxSize()) {
@@ -71,7 +76,8 @@ fun EconomicsScreen(viewModel: EconomicsViewModel = hiltViewModel()) {
             2 -> SummaryTab(state, viewModel, planning)
             3 -> EconomicsProfitabilityTab(profitability, viewModel)
             4 -> EconomicsPlanningTab(planning, viewModel)
-            else -> EconomicsSettlementsTab(settlements, viewModel)
+            5 -> EconomicsSettlementsTab(settlements, viewModel)
+            else -> EconomicsCostsTab(costs, viewModel)
         }
     }
 }

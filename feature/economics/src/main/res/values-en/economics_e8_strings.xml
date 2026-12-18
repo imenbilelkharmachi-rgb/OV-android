@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E8 Economics: real costs & lot margins (English). Additive. -->
+<resources>
+    <string name="economics_tab_costs">Costs &amp; margins</string>
+    <string name="economics_costs_loading">Computing…</string>
+    <string name="economics_costs_foreign_note">%1$d transaction(s) in foreign currency (%2$s) excluded from calculations (active currency: %3$s).</string>
+    <string name="economics_costs_stock_title">Feed stock value</string>
+    <string name="economics_costs_stock_hint">Working capital tied up, valued at the weighted average of RECORDED real purchases (Nutrition → Purchases). Fallback: catalog price (estimated).</string>
+    <string name="economics_costs_stock_value">Total stock value</string>
+    <string name="economics_costs_stock_partial">%1$d feed(s) unvalued — partial total: %2$s. Record the purchase price to complete.</string>
+    <string name="economics_costs_stock_empty">No active feed stock.</string>
+    <string name="economics_costs_qty">Quantity</string>
+    <string name="economics_costs_unit_cost">Unit cost / kg</string>
+    <string name="economics_costs_value">Value</string>
+    <string name="economics_costs_basis_actual">Real purchase</string>
+    <string name="economics_costs_basis_catalog">Catalog price</string>
+    <string name="economics_costs_basis_unpriced">Unvalued</string>
+    <string name="economics_costs_basis_unresolved">Unresolved stock</string>
+    <string name="economics_costs_purchases_title">Real purchase cost per feed</string>
+    <string name="economics_costs_purchases_hint">Quantity-weighted average of valued purchases (full history). Drift compares the LATEST real price with the catalog price.</string>
+    <string name="economics_costs_purchases_empty">No valued purchase recorded. Nutrition → Stocks → Purchase: enter quantity and real unit price.</string>
+    <string name="economics_costs_cmp">Weighted average cost / kg</string>
+    <string name="economics_costs_last_price">Latest purchase / kg</string>
+    <string name="economics_costs_catalog_price">Catalog price / kg</string>
+    <string name="economics_costs_drift">Latest real price vs catalog: %1$s %% — consider updating the catalog price (rations and forecasts use it).</string>
+    <string name="economics_costs_purchase_sample">%1$d purchase(s) · %2$s kg total</string>
+    <string name="economics_costs_reconciliation_title">Purchases vs consumption (period)</string>
+    <string name="economics_costs_feed_purchases">Feed purchases (ledger)</string>
+    <string name="economics_costs_consumption">Valued consumption (distributions)</string>
+    <string name="economics_costs_stock_change">Gap ≈ stock change + untraced</string>
+    <string name="economics_costs_actual_share">Consumption at real purchase cost</string>
+    <string name="economics_costs_catalog_share">Consumption at catalog price (estimated)</string>
+    <string name="economics_costs_reconciliation_hint">A positive gap = growing stock or untraced distributions; a negative gap = stock being drawn down. “—” if any distribution cannot be valued.</string>
+    <string name="economics_costs_lots_title">Real margins per lot</string>
+    <string name="economics_costs_lots_hint">Linked income − linked direct costs − lot feed cost (valued traced consumption, otherwise linked feed expenses). Stock purchases are counted once, through consumption. Worst first; a loss is a valid result.</string>
+    <string name="economics_costs_lots_empty">No active lot with heads or activity in the period.</string>
+    <string name="economics_costs_lot_heads">%1$d head(s) currently in the lot</string>
+    <string name="economics_costs_income">Linked income</string>
+    <string name="economics_costs_direct">Direct costs (excl. feed)</string>
+    <string name="economics_costs_feed">Lot feed cost</string>
+    <string name="economics_costs_feed_ledger_note">Fallback: feed expenses directly linked to the lot (no traced distribution).</string>
+    <string name="economics_costs_feed_traced_note">%1$d traced distribution(s) · %2$s valued at real purchases.</string>
+    <string name="economics_costs_feed_unpriced_note">%1$d unvalued distribution(s): feed cost and margin unavailable.</string>
+    <string name="economics_costs_partial_margin_note">Displayed margin = PARTIAL (excl. feed): no traced distribution and no linked feed expense. Trace distributions (Nutrition) for the real margin.</string>
+    <string name="economics_costs_gain">Lot live gain (period)</string>
+    <string name="economics_costs_feed_per_kg">Feed cost / kg gain</string>
+    <string name="economics_costs_break_even">Break-even / kg gain (indicative)</string>
+    <string name="economics_costs_gain_sample">%1$d animal(s) with ≥ 2 weighings on distinct dates in the period. Break-even = (costs + feed) / gain: a displayed allocation convention, not a market price.</string>
+    <string name="economics_costs_gaps_title">Data to complete (shortcuts)</string>
+    <string name="economics_costs_gap_purchases">No valued purchase: Nutrition → Stocks → Feed purchase (real quantity + unit price).</string>
+    <string name="economics_costs_gap_prices">Some feeds have neither a valued purchase nor a catalog price: set the price (Nutrition → Feeds) or record the real purchase.</string>
+    <string name="economics_costs_gap_distributions">Some lots have no traced distribution: Nutrition → Distribute a ration (per lot) for a real feed cost.</string>
+    <string name="economics_costs_gap_weighings">Some lots have no computable gain: Growth → Weighing (≥ 2 weighings on distinct dates in the period).</string>
+    <string name="economics_costs_gap_unresolved">Some distributions/purchases point to a deleted stock: they are never valued (gap reported, no invented cost).</string>
+</resources>

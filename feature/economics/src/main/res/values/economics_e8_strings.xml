@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- E8 Économie : coûts réels & marges par lot (français, défaut). Additif. -->
+<resources>
+    <string name="economics_tab_costs">Coûts &amp; marges</string>
+    <string name="economics_costs_loading">Calcul en cours…</string>
+    <string name="economics_costs_foreign_note">%1$d transaction(s) en devise(s) étrangère(s) (%2$s) exclues des calculs (devise active : %3$s).</string>
+    <!-- Stock -->
+    <string name="economics_costs_stock_title">Valeur du stock d’aliments</string>
+    <string name="economics_costs_stock_hint">Capital immobilisé, valorisé au coût moyen pondéré des achats RÉELS enregistrés (module Nutrition → Achats). À défaut : prix catalogue (estimé).</string>
+    <string name="economics_costs_stock_value">Valeur totale du stock</string>
+    <string name="economics_costs_stock_partial">%1$d aliment(s) non valorisé(s) — total partiel : %2$s. Saisissez le prix à l’achat pour compléter.</string>
+    <string name="economics_costs_stock_empty">Aucun stock d’aliment actif.</string>
+    <string name="economics_costs_qty">Quantité</string>
+    <string name="economics_costs_unit_cost">Coût unitaire / kg</string>
+    <string name="economics_costs_value">Valeur</string>
+    <string name="economics_costs_basis_actual">Achat réel</string>
+    <string name="economics_costs_basis_catalog">Prix catalogue</string>
+    <string name="economics_costs_basis_unpriced">Non valorisé</string>
+    <string name="economics_costs_basis_unresolved">Stock non résolu</string>
+    <!-- Achats -->
+    <string name="economics_costs_purchases_title">Coût d’achat réel par aliment</string>
+    <string name="economics_costs_purchases_hint">Moyenne pondérée par les quantités des achats valorisés (historique complet). La dérive compare le DERNIER prix réel au prix catalogue.</string>
+    <string name="economics_costs_purchases_empty">Aucun achat valorisé enregistré. Nutrition → Stocks → Achat : saisissez quantité et prix unitaire.</string>
+    <string name="economics_costs_cmp">Coût moyen pondéré / kg</string>
+    <string name="economics_costs_last_price">Dernier achat / kg</string>
+    <string name="economics_costs_catalog_price">Prix catalogue / kg</string>
+    <string name="economics_costs_drift">Dernier prix réel vs catalogue : %1$s %% — pensez à mettre à jour le prix catalogue (rations et prévisions l’utilisent).</string>
+    <string name="economics_costs_purchase_sample">%1$d achat(s) · %2$s kg au total</string>
+    <!-- Rapprochement -->
+    <string name="economics_costs_reconciliation_title">Achats vs consommation (période)</string>
+    <string name="economics_costs_feed_purchases">Achats d’aliment (journal)</string>
+    <string name="economics_costs_consumption">Consommation valorisée (distributions)</string>
+    <string name="economics_costs_stock_change">Écart ≈ variation de stock + non tracé</string>
+    <string name="economics_costs_actual_share">Consommation aux achats réels</string>
+    <string name="economics_costs_catalog_share">Consommation au prix catalogue (estimé)</string>
+    <string name="economics_costs_reconciliation_hint">Un écart positif = stock qui augmente ou distributions non tracées ; un écart négatif = stock entamé. « — » si une distribution n’est pas valorisable.</string>
+    <!-- Marges par lot -->
+    <string name="economics_costs_lots_title">Marges réelles par lot</string>
+    <string name="economics_costs_lots_hint">Recettes liées − charges directes liées − aliment du lot (consommation tracée valorisée, sinon dépenses aliment liées). Les achats entrés en stock ne sont comptés qu’une fois, via la consommation. Pires d’abord ; une perte est un résultat valide.</string>
+    <string name="economics_costs_lots_empty">Aucun lot actif avec effectif ou activité sur la période.</string>
+    <string name="economics_costs_lot_heads">%1$d tête(s) actuellement dans le lot</string>
+    <string name="economics_costs_income">Recettes liées</string>
+    <string name="economics_costs_direct">Charges directes (hors aliment)</string>
+    <string name="economics_costs_feed">Coût alimentaire du lot</string>
+    <string name="economics_costs_feed_ledger_note">Repli : dépenses aliment directement liées au lot (aucune distribution tracée).</string>
+    <string name="economics_costs_feed_traced_note">%1$d distribution(s) tracée(s) · %2$s valorisée aux achats réels.</string>
+    <string name="economics_costs_feed_unpriced_note">%1$d distribution(s) non valorisable(s) : coût aliment et marge indisponibles.</string>
+    <string name="economics_costs_partial_margin_note">Marge affichée = PARTIELLE (hors aliment) : ni distribution tracée ni dépense aliment liée. Tracez les distributions (Nutrition) pour la marge réelle.</string>
+    <string name="economics_costs_gain">Gain vif du lot (période)</string>
+    <string name="economics_costs_feed_per_kg">Coût aliment / kg de gain</string>
+    <string name="economics_costs_break_even">Prix plancher / kg de gain (indicatif)</string>
+    <string name="economics_costs_gain_sample">%1$d animal(aux) avec ≥ 2 pesées de dates distinctes sur la période. Prix plancher = (charges + aliment) / gain : convention de répartition affichée, pas un prix de marché.</string>
+    <!-- Lacunes -->
+    <string name="economics_costs_gaps_title">Données à compléter (raccourcis)</string>
+    <string name="economics_costs_gap_purchases">Aucun achat valorisé : Nutrition → Stocks → Achat d’aliment (quantité + prix unitaire réels).</string>
+    <string name="economics_costs_gap_prices">Des aliments n’ont ni achat valorisé ni prix catalogue : complétez le prix (Nutrition → Aliments) ou saisissez l’achat réel.</string>
+    <string name="economics_costs_gap_distributions">Des lots n’ont aucune distribution tracée : Nutrition → Distribuer une ration (par lot) pour un coût aliment réel.</string>
+    <string name="economics_costs_gap_weighings">Des lots sans gain calculable : Croissance → Pesée (≥ 2 pesées de dates distinctes sur la période).</string>
+    <string name="economics_costs_gap_unresolved">Des distributions/achats pointent vers un stock supprimé : ils ne sont jamais valorisés (lacune signalée, aucun coût inventé).</string>
+</resources>

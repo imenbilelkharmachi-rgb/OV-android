@@ -244,7 +244,8 @@ class BackupManager @Inject constructor(
         database.attachmentDao().allActive().forEach { attachment ->
             if (!include(attachment.id)) return@forEach
             val source = runCatching { storage.resolve(attachment.relativePath) }.getOrNull() ?: return@forEach
-            if (!source.isFile) return@forEach // fichier absent : la ligne voyage, pas le binaire (toléré, tracé)
+            if (!source.isFile) return@forEach // binaire absent : toléré ici pour ne pas bloquer la sauvegarde ;
+            // la restauration refuse explicitement si le fichier reste introuvable (validateAttachmentPayloads).
             val target = File(staging, BackupFormat.FILES_PREFIX + attachment.relativePath)
             target.parentFile?.mkdirs()
             source.copyTo(target, overwrite = true)
@@ -332,6 +333,10 @@ class BackupManager @Inject constructor(
                     if (incremental != (selection is RestoreSelection.ApplyIncremental)) {
                         throw AppException(appError("backup_kind_mismatch", "error_backup_kind_mismatch"))
                     }
+                    // CORRECTIF RESTORE-FILES — validation sémantique AVANT toute mutation (y compris
+                    // la sauvegarde de sécurité) : plus aucun succès partiel silencieux avec des
+                    // pièces jointes actives dont le binaire est introuvable.
+                    validateAttachmentPayloads(staging, selection)
                     // Sauvegarde de sécurité OBLIGATOIRE avant toute modification (procédure contrôlée).
                     val safety = createBackup(password, BackupKind.PRE_RESTORE)
                     if (safety is AppResult.Failure) {
@@ -502,6 +507,47 @@ class BackupManager @Inject constructor(
     }
 
     /**
+     * CORRECTIF RESTORE-FILES — chaque ligne `attachments` ACTIVE dumpée dans l'archive doit
+     * référencer un binaire présent soit dans l'archive (files/attachments/…), soit DÉJÀ dans le
+     * stockage privé (chaîne incrémentale sur l'appareil source, fusion). Le SHA-256 porté par la
+     * ligne doit correspondre au binaire de l'archive. Les tombstones (deletedAt non nul) ne
+     * requièrent aucun fichier. Sans ce contrôle, une archive produite alors qu'un binaire avait
+     * disparu du disque (stageAttachmentFiles tolère l'absence) se restaurait « avec succès » en
+     * laissant des références pendantes : perte de données silencieuse. Échec AVANT toute mutation.
+     */
+    private fun validateAttachmentPayloads(staging: File, selection: RestoreSelection) {
+        val dumpsAttachments = selection is RestoreSelection.Full ||
+            selection is RestoreSelection.ApplyIncremental ||
+            (selection is RestoreSelection.Selective && BackupDomain.SUPPORT in selection.domains)
+        if (!dumpsAttachments) return
+        val dump = loadDump(staging, "${BackupFormat.DB_PREFIX}attachments.json") ?: return
+        val pathIndex = dump.columns.indexOf("relativePath")
+        val deletedIndex = dump.columns.indexOf("deletedAt")
+        val shaIndex = dump.columns.indexOf("sha256")
+        if (pathIndex < 0 || deletedIndex < 0 || shaIndex < 0) {
+            throw AppException(appError("backup_invalid", "error_backup_invalid"))
+        }
+        dump.rows.forEach { row ->
+            if (row[deletedIndex].t != "n") return@forEach // tombstone : aucun binaire requis
+            val relativePath = row[pathIndex].v
+                ?: throw AppException(appError("backup_invalid", "error_backup_invalid"))
+            // Anti zip-slip : resolve applique les MÊMES règles de validation que applyFiles.
+            val local = runCatching { storage.resolve(relativePath) }.getOrNull()
+                ?: throw AppException(appError("backup_invalid", "error_backup_invalid"))
+            val staged = File(staging, BackupFormat.FILES_PREFIX + relativePath.replace('\\', '/'))
+            if (staged.isFile) {
+                if (Sha256.ofFile(staged) != row[shaIndex].v) {
+                    throw AppException(appError("backup_invalid", "error_backup_invalid"))
+                }
+                return@forEach
+            }
+            if (!local.isFile) {
+                throw AppException(appError("backup_file_missing", "error_backup_file_missing"))
+            }
+        }
+    }
+
+    /**
      * CORRECTIF RESTORE-ATOMIC — purge des seuls fichiers NON référencés par les lignes actives
      * restaurées (appelée APRÈS le commit, uniquement pour une restauration complète). Un échec
      * de purge laisse des orphelins inoffensifs : jamais de perte de donnée référencée.
@@ -529,7 +575,7 @@ class BackupManager @Inject constructor(
             if (entity.filePath.isNotBlank()) {
                 runCatching { storage.delete(entity.filePath) }
             }
-            database.backupDao().deleteById(id)
+            database.backupDao().deleteById(entity.id)
         }
     }
 
